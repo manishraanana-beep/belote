@@ -1,6 +1,9 @@
 // Session : le jeton renvoyé par le serveur (en-tête X-Session-Token) est gardé et renvoyé en Authorization, ce qui évite de
 // dépendre du cookie (web view iPad/iPhone qui ne le conserve pas toujours : retour à l'écran de connexion).
 const SESSION_KEY = "beloteSession";
+// Adresse publique des liens partagés (WhatsApp, parrainage, invitations) : l'app mobile charge le site depuis l'adresse
+// technique de Railway, qu'on ne veut pas montrer aux joueurs.
+const siteOrigin = () => (/\.up\.railway\.app$/.test(location.hostname) ? "https://www.beloteprestige.com" : location.origin);
 let authTokenSeq = 0; // incrémenté à chaque jeton reçu d'une réponse /api/auth/*
 let authBusy = 0; // connexions / inscriptions / déconnexions en cours : on ne se reconnecte pas avant leur fin
 const sessionToken = () => {
@@ -1107,12 +1110,12 @@ function tournamentsPage() {
 // Invitation par WhatsApp : message prêt à envoyer, avec le lien direct vers le tournoi.
 // Invitation WhatsApp « Rejoins ma table » (table entre amis, avec son code).
 function tableWhatsapp(t) {
-  const link = location.origin + "/#" + encodeURIComponent(JSON.stringify({ code: t.code }));
+  const link = siteOrigin() + "/#" + encodeURIComponent(JSON.stringify({ code: t.code }));
   const text = `Rejoins ma table de belote sur Belote Prestige ! Code ${t.code} : ${link}`;
   return `<a class="line-btn wide wa-btn" href="https://wa.me/?text=${encodeURIComponent(text)}" target="_blank" rel="noopener"><span class="wa-ico" aria-hidden="true"></span>Rejoins ma table (WhatsApp)</a>`;
 }
 function whatsappInvite(t) {
-  const link = `${location.origin}/?tournoi=${encodeURIComponent(t.id)}`;
+  const link = `${siteOrigin()}/?tournoi=${encodeURIComponent(t.id)}`;
   const text = `Viens jouer au tournoi « ${t.name} » sur Belote Prestige ! Départ ${dt(t.start)}. Inscris-toi ici : ${link}`;
   return `<a class="line-btn wide wa-btn" href="https://wa.me/?text=${encodeURIComponent(text)}" target="_blank" rel="noopener"><span class="wa-ico" aria-hidden="true"></span>Inviter par WhatsApp</a>`;
 }
@@ -2027,7 +2030,7 @@ function showBonus(m) {
 
 // ———————————————————————————————————————————————————————————— parrainage
 function referralModal(r) {
-  const link = `${location.origin}/?ref=${r.code}`;
+  const link = `${siteOrigin()}/?ref=${r.code}`;
   modal(
     `<div class="ref-box"><div class="cp-icon">🎁</div><h2>Parrainez vos amis</h2>
     <p>Invitez un ami : dès qu’il a terminé ses 10 premières parties (adresse e-mail vérifiée), vous recevez <b>chacun ${fmt(r.credits)} jetons</b>.</p>
@@ -2096,7 +2099,7 @@ async function shareVictory() {
   const r = t.result;
   let code = null;
   if (state.player.account) code = await new Promise((ok) => (ask("refInfo", {}, (x) => ok(x.code)), setTimeout(() => ok(null), 2500)));
-  const link = `${location.origin}${code ? `/?ref=${code}` : ""}`;
+  const link = `${siteOrigin()}${code ? `/?ref=${code}` : ""}`;
   const W = 1080,
     cv = document.createElement("canvas");
   cv.width = cv.height = W;
@@ -2853,7 +2856,7 @@ document.addEventListener("click", async (ev) => {
       }
       break;
     case "shareInvite": {
-      const link = location.origin + "/#" + encodeURIComponent(JSON.stringify({ code: t.code }));
+      const link = siteOrigin() + "/#" + encodeURIComponent(JSON.stringify({ code: t.code }));
       try {
         if (navigator.share) await navigator.share({ title: t.name, text: `Rejoins ma table de contrée ! Code ${t.code}`, url: link });
         else {
@@ -3157,7 +3160,7 @@ document.addEventListener("click", async (ev) => {
       closeModal();
       break;
     case "copyInvite": {
-      const link = location.origin + "/#" + encodeURIComponent(JSON.stringify({ tableId: t.id, invite: t.invite }));
+      const link = siteOrigin() + "/#" + encodeURIComponent(JSON.stringify({ tableId: t.id, invite: t.invite }));
       try {
         await navigator.clipboard.writeText(link);
         toast("Lien d’invitation copié !");
