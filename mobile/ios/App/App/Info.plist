@@ -37,6 +37,10 @@
 	<false/>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
+	<key>NSCameraUsageDescription</key>
+	<string>Belote Prestige utilise la caméra pour prendre votre photo de profil.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>Belote Prestige accède à vos photos pour choisir votre photo de profil.</string>
 	<key>UIBackgroundModes</key>
 	<array>
 		<string>remote-notification</string>
