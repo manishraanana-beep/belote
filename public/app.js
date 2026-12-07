@@ -23,7 +23,8 @@ const sessionToken = () => {
     } catch {}
     if (tok && sameOrigin && typeof input === "string") {
       const h = init?.headers instanceof Headers ? Object.fromEntries(init.headers) : { ...(init?.headers ?? {}) };
-      init = { ...init, headers: { ...h, Authorization: `Bearer ${tok}` } };
+      // Ne jamais remplacer une autorisation déjà fournie (clé du back-office, par exemple).
+      if (!Object.keys(h).some((k) => k.toLowerCase() === "authorization")) init = { ...init, headers: { ...h, Authorization: `Bearer ${tok}` } };
     }
     const seqAtStart = authTokenSeq;
     const isAuth = sameOrigin && /\/api\/auth\//.test(typeof input === "string" ? input : input.url);
