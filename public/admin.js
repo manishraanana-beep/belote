@@ -367,7 +367,7 @@ export async function adminSubmit(f, d) {
           toast("Montant du bonus de connexion enregistré");
         return;
       case "admin-form":
-        adminToken = d.key;
+        adminToken = String(d.key ?? "").trim();
         f.reset();
         if (await adminRequest()) {
           f.hidden = true;
