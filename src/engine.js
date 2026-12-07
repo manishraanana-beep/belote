@@ -420,6 +420,48 @@ function response(hand, open) {
   if (open.amount === 80) return h.n >= 3 ? 10 : 0; // trois atouts
   return 0;
 }
+// Points de la défense contre un contrat (cahier de stratégie, section 4) : on ne compte que ce que
+// l'on voit dans sa main. Atouts maîtres de haut en bas (V, 9, A, 10), As hors atout au 1er tour,
+// 10 derrière son As (moitié : il dépend de la coupe), et chaque pli gagné ramasse aussi d'autres cartes.
+function defensePoints(hand, t) {
+  const tr = hand.filter((c) => suit(c) === t);
+  let sure = 0;
+  for (const r of ["J", "9", "A", "10"]) {
+    if (!tr.includes(r + t)) break;
+    sure += value(r + t, t);
+  }
+  // Atouts non maîtres : demi-valeur (ils tombent sous le Valet ou le 9 du preneur).
+  const loose = tr.filter((c) => value(c, t) > 0).reduce((n, c) => n + value(c, t), 0) - sure;
+  let side = 0;
+  for (const x of SUITS) {
+    if (x === t) continue;
+    if (hand.includes("A" + x)) side += 11 + (hand.includes("10" + x) ? 5 : 0);
+  }
+  // Contre « tentant » : avec un seul petit atout, les points hors atout seront coupés.
+  if (tr.length <= 1 && !sure) side *= 0.4;
+  const plis = (sure ? 1 + tr.length / 4 : 0) + side / 11; // plis probables de la défense
+  return Math.round(sure + loose / 2 + side + plis * 6);
+}
+// Décision de contre : les points de défense dépassent le seuil de chute (163 − contrat) avec une marge.
+function shouldCounter(hand, c) {
+  const need = 163 - c.amount;
+  return defensePoints(hand, c.suit) >= need + COUNTER_MARGIN;
+}
+const COUNTER_MARGIN = 20;
+// Surcontre (section 5) : seulement pour le preneur, avec Valet + 9 d'atout et une main qui vaut
+// nettement plus que le contrat ; jamais s'il risque de perdre la partie sur une chute, sauf main énorme.
+export function botSurcounter(v, me) {
+  const c = v.contract;
+  if (!c || c.seat !== me || v.phase !== "counter") return null;
+  const h = handFor(v.hand, c.suit);
+  const own = ownBid(v.hand, c.suit) ?? 0;
+  if (!(h.J && h.nine) || own < c.amount + 20) return null;
+  const target = v.rules?.target ?? 1000;
+  const oppScore = v.scores?.[1 - team(me)] ?? 0;
+  const loss = (160 + (v.rules?.scoring === "contract" ? 0 : c.amount)) * 4; // ce que la défense marque sur une chute
+  if (oppScore + loss >= target && own < c.amount + 40) return null;
+  return { type: "surcounter" };
+}
 function botBid(v, me) {
   const partner = (me + 2) % 4,
     c = v.contract,
@@ -454,9 +496,7 @@ function botBid(v, me) {
     const amount = roundBid(Math.min(mine.amount, c.amount + 20));
     if (amount && amount > c.amount) return { type: "bid", amount, suit: mine.s };
   }
-  const h = handFor(v.hand, c.suit);
-  const strongTrump = [h.J, h.nine, h.A].filter(Boolean).length;
-  const counter = c.amount <= 160 && ((c.amount >= 100 && strongTrump >= 2 && h.n >= 2) || (c.amount >= 120 && strongTrump >= 1 && h.sideAces >= 2));
+  const counter = c.amount <= 160 && shouldCounter(v.hand, c);
   if (counter && !(v.auction ?? []).some((a) => a.type === "counter")) return { type: "counter" };
   return { type: "pass" };
 }
@@ -517,6 +557,12 @@ function botPlay(v, me) {
       return myTrumps.some(master) ? myTrumps.filter(master).sort((a, b) => strength(b, t) - strength(a, t))[0] : [...myTrumps].sort((a, b) => strength(a, t) - strength(b, t))[0];
     // Preneur maître à l'atout : faire tomber les atouts adverses, tant qu'il en reste chez eux.
     if (takers && me === takerSeat && oppsHaveTrump && myTrumps.some(master)) return myTrumps.filter(master).sort((a, b) => strength(b, t) - strength(a, t))[0];
+    // Dernier atout en main alors que les adversaires en ont plus d'un : on le garde (coupe, dix de der).
+    if (myTrumps.length === 1 && trumpsOut > 1 && v.hand.length > 1 && legal.some((c) => suit(c) !== t)) {
+      const side = byCheap.filter((c) => suit(c) !== t);
+      const sideM = side.filter((c) => master(c) && value(c, t) >= 10);
+      return sideM.sort((a, b) => value(b, t) - value(a, t))[0] ?? side[0];
+    }
     // Les adversaires n'ont plus d'atout : on ne rejoue pas atout (on garde ses atouts pour couper).
     const pool = !oppsHaveTrump && legal.some((c) => suit(c) !== t) ? legal.filter((c) => suit(c) !== t) : legal;
     // Cartes maîtresses à côté de l'atout, tant que la couleur n'a pas trop circulé (risque de coupe).

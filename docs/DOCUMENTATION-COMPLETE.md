@@ -141,7 +141,11 @@ Tous les robots utilisent le même système, qu'ils soient partenaires ou advers
 
 ### 5.3 Contrat adverse
 - Par-dessus l'adversaire, **80/90/100 gardent leur sens** (jamais dans l'atout adverse).
-- Au-delà de 100 : surenchère seulement avec une vraie main ; sinon **contre** (contrat ≥ 100 avec 2 des 3 cartes Valet/9/As d'atout, ou ≥ 120 avec une maîtresse et 2 As).
+- Au-delà de 100 : surenchère seulement avec une vraie main ; sinon **contre**, calculé sur le **seuil de chute** (163 − contrat) : le robot compte ses points sûrs de défense (atouts maîtres V-9-A-10, As hors atout, 10 derrière son As, plis gagnés) et contre s'ils dépassent le seuil d'au moins 20 points. Le même jeu contre donc plus volontiers un 120 (seuil 43) qu'un 90 (seuil 73).
+- **Pas de contre « tentant »** : beaucoup de points hors atout avec un seul petit atout (ils seront coupés).
+- **Surcontre** (preneur robot uniquement) : Valet + 9 d'atout et une main valant au moins le contrat + 20 ; jamais si une chute surcontrée ferait perdre la partie, sauf main énorme (contrat + 40).
+- **Dernier atout** : un joueur qui n'a plus qu'un atout non maître le garde (coupe, dix de der) tant que les adversaires en ont plus d'un.
+- Réglage vérifié par simulation (6 000 parties nouveaux robots contre anciens : 50,7 % / 49,3 % ; contres réussis 27 % contre 11 %). Cahier de stratégie de référence : fourni par Jacques (déc. 2026).
 
 ### 5.4 Jeu de la carte
 - Le partenaire du preneur rejoue atout au 1er/2e pli si le contrat est à 90+.
