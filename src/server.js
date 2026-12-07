@@ -29,6 +29,7 @@ import {
   act,
   view,
   botAction,
+  botSurcounter,
   nextDeal,
   expireCounter,
   strongestCard,
@@ -2749,6 +2750,16 @@ export function createApp({
       if (expireCounter(g, now)) {
         update(t);
         dirty = true;
+      }
+      // Fenêtre de surcontre : le preneur robot décide une seule fois, après le délai des robots.
+      if (g.phase === "counter" && t.seats[g.contract.seat]?.bot && t.surcounterAsked !== g.version && now >= t.botAt) {
+        t.surcounterAsked = g.version;
+        const a = botSurcounter(view(g, g.contract.seat), g.contract.seat);
+        if (a) {
+          act(g, g.contract.seat, a);
+          update(t);
+          dirty = true;
+        }
       }
       if (["bidding", "playing"].includes(g.phase)) {
         const s = t.seats[g.turn];

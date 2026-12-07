@@ -374,3 +374,25 @@ test("robots : annonce collée, saut à 100, garder le 9, appels indirects, cart
   a = botAction({ ...play, turn: 3, contract: { seat: 0, amount: 80, suit: "S" }, tricks: [{ cards: [{ seat: 0, card: "AC" }, { seat: 1, card: "7C" }, { seat: 2, card: "8C" }, { seat: 3, card: "9C" }], winner: 0 }], trick: [{ seat: 0, card: "7H" }, { seat: 1, card: "AH" }, { seat: 2, card: "8H" }], hand: ["7S", "10C", "KD"], legal: ["7S", "10C", "KD"] });
   assert.equal(a.card, "KD", "le 10 maître est gardé pour un pli plus tard");
 });
+
+test("robots : contre calculé sur le seuil de chute, pas de contre « tentant », surcontre prudent", async () => {
+  const { botAction, botSurcounter } = await import("../src/engine.js");
+  const bid = (hand, amount, suit = "H") => botAction({ phase: "bidding", turn: 1, hand, contract: { seat: 0, amount, suit }, auction: [{ seat: 0, type: "bid", amount, suit }], rules: {} });
+  // V, 9, A d'atout + As de pique : contre un 120 (seuil 43), pas un 90 (seuil 73).
+  const fort = ["JH", "9H", "AH", "AS", "7C", "8C", "7D", "8D"];
+  assert.equal(bid(fort, 120).type, "counter");
+  assert.equal(bid(fort, 90).type, "pass");
+  // Beaucoup de points hors atout avec un seul petit atout : pas de contre, même à 120.
+  assert.notEqual(bid(["7H", "AS", "10S", "AC", "10C", "AD", "KS", "KC"], 120).type, "counter");
+  // Surcontre : seulement le preneur avec Valet + 9 et une main bien supérieure au contrat.
+  const v = (hand, amount, scores = [0, 0]) => ({ phase: "counter", hand, contract: { seat: 0, amount, suit: "S" }, scores, rules: { target: 1000, scoring: "added" } });
+  const enorme = ["JS", "9S", "AS", "10S", "KS", "AH", "AD", "AC"];
+  assert.equal(botSurcounter(v(enorme, 80), 0)?.type, "surcounter");
+  assert.equal(botSurcounter(v(enorme, 100), 0), null, "une chute à 100 surcontré ferait perdre la partie (1 040 points)");
+  assert.equal(botSurcounter(v(["JS", "9S", "7S", "7H", "8H", "7D", "8D", "7C"], 80), 0), null, "main juste : pas de surcontre");
+  assert.equal(botSurcounter(v(enorme, 80), 2), null, "seul le preneur surcontre");
+  // Une chute ferait perdre la partie : pas de surcontre avec une main seulement bonne.
+  const bonne = ["JS", "9S", "AS", "10S", "7H", "AH", "8D", "7C"];
+  assert.equal(botSurcounter(v(bonne, 80, [100, 0]), 0)?.type, "surcounter");
+  assert.equal(botSurcounter(v(bonne, 80, [100, 700]), 0), null);
+});
