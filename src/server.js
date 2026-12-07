@@ -124,7 +124,7 @@ export function createApp({
   dataDir = process.env.BELOTE_DATA_DIR || process.env.RAILWAY_VOLUME_MOUNT_PATH || path.join(root, ".data"),
   tickMs = 250,
   botDelay = 800,
-  adminKey = process.env.BELOTE_ADMIN_KEY,
+  adminKey = (process.env.BELOTE_ADMIN_KEY ?? "").trim().replace(/^(["'])(.*)\1$/, "$2"),
   fillSeconds = Number(process.env.BELOTE_FILL_SECONDS) || 8,
   // Arrivée des robots dans le salon : un toutes les 0,7 s, puis départ 1,5 s après (plus court si l'attente l'est).
   botStepMs = Math.min(700, fillSeconds * 500),
@@ -2231,12 +2231,14 @@ export function createApp({
       return res.end(readFileSync(path.join(photoDir, photo[1] + ".jpg")));
     }
     if (url.pathname === "/api/admin") {
-      const supplied = req.headers.authorization?.replace(/^Bearer /, "") ?? "";
+      const supplied = (req.headers.authorization?.replace(/^Bearer /, "") ?? "").trim();
       if (
         !adminKey ||
         Buffer.byteLength(supplied) !== Buffer.byteLength(adminKey) ||
         !timingSafeEqual(Buffer.from(supplied), Buffer.from(adminKey))
       ) {
+        // Diagnostic : longueurs seulement, jamais les clés.
+        console.warn(`[admin] accès refusé : clé serveur ${adminKey ? adminKey.length + " car." : "ABSENTE"}, clé reçue ${supplied.length} car.`);
         res.writeHead(403);
         return res.end("Administration non autorisée");
       }
