@@ -215,8 +215,8 @@ export function createEconomy(db, config = economyConfig()) {
       for (let seat = 0; seat < 4; seat++) {
         const p = players[seat];
         if (!p && house) continue;
-        if (!p) throw Error("Les parties avec crédits se jouent à quatre joueurs");
-        if (available(p) < stake + fee) throw Error(`${p.name} n’a pas assez de crédits disponibles`);
+        if (!p) throw Error("Les parties avec jetons se jouent à quatre joueurs");
+        if (available(p) < stake + fee) throw Error(`${p.name} n’a pas assez de jetons disponibles`);
       }
       for (let seat = 0; seat < 4; seat++) {
         const p = players[seat];

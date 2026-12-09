@@ -309,13 +309,28 @@ const CITY_TITLE = { paris: "Titi parisien", cannes: "Star de la Croisette", mon
 const shopItem = (id) => state.player.shop?.items.find((x) => x.id === id);
 const ownedShop = (kind) => (state.player.shop?.items ?? []).filter((x) => x.owned && (!kind || x.kind === kind));
 const favEmojis = () => (state.player.shop?.favorites ?? []).map(shopItem).filter(Boolean);
-// Équivalent en euros d'un prix en jetons (au tarif du plus petit pack), seulement quand les achats sont ouverts.
+// App iPhone/iPad (Capacitor iOS) : les prix des packs viennent uniquement d'Apple (StoreKit, devise du joueur), jamais écrits en dur.
+const isIosApp = () => !!(window.Capacitor?.isNativePlatform?.() && window.Capacitor.getPlatform?.() === "ios");
+let applePrices = {}; // id du pack (« pack-10000 ») → prix localisé fourni par l'App Store
+async function loadApplePrices() {
+  const plugin = isIosApp() ? window.Capacitor.Plugins?.NativePurchases : null;
+  const ids = (shopConfig?.packs ?? []).map((x) => x.id.replace(/-/g, "_"));
+  if (!plugin?.getProducts || !ids.length) return;
+  try {
+    const r = await plugin.getProducts({ productIdentifiers: ids, productType: "inapp" });
+    applePrices = Object.fromEntries((r?.products ?? []).filter((x) => x.priceString).map((x) => [x.identifier.replace(/_/g, "-"), x.priceString]));
+  } catch {}
+}
+// Libellé du bouton d'achat : prix Apple sur iOS (« Acheter » tant qu'il n'est pas connu), prix du serveur ailleurs.
+const packPrice = (pk) => (isIosApp() ? applePrices[pk.id] ?? "Acheter" : pk.price);
+// Équivalent en euros d'un prix en jetons (au tarif du plus petit pack), seulement quand les achats sont ouverts ; jamais sur iOS.
 const euroOf = (n) => {
+  if (isIosApp()) return "";
   const pk = shopConfig?.purchases ? [...(shopConfig.packs ?? [])].filter((x) => x.priceCents && !x.founder).sort((a, b) => a.credits - b.credits)[0] : null;
   return pk ? ` <small class="euro">≈ ${((n * pk.priceCents) / pk.credits / 100).toLocaleString("fr-FR", { style: "currency", currency: "EUR" })}</small>` : "";
 };
 // iPhone (appli native) avec achats fermés : aucune offre payante affichée (règle 2.1 d’Apple).
-const iosShopClosed = () => !!(window.Capacitor?.isNativePlatform?.() && window.Capacitor.getPlatform?.() === "ios" && !(shopConfig?.purchases || shopConfig?.test));
+const iosShopClosed = () => isIosApp() && !(shopConfig?.purchases || shopConfig?.test);
 const jetons = (n) => `${fmt(n).replace(/\s/g, "\u00a0")} jetons`;
 function itemStatus(it) {
   if (!it.owned) return "available";
@@ -974,7 +989,7 @@ function legalPage() {
     <h3>Vos droits</h3><p>Vous pouvez modifier votre profil et supprimer votre compte à tout moment depuis les réglages : toutes vos données sont alors effacées.</p>
     <h3>Bonne conduite</h3><p>Respect, pas de triche ni d’arrangement entre comptes. Les messages injurieux sont masqués ; les signalements sont examinés par la modération.</p></div>
     <div class="text-card"><h3>Conditions de vente des jetons</h3>
-    <p>Les prix sont indiqués en euros, toutes taxes comprises, avant chaque achat. Un achat crédite immédiatement le nombre de jetons affiché.</p>
+    <p>Les prix sont indiqués avant chaque achat, toutes taxes comprises (en euros sur le site, dans votre devise sur l’App Store). Un achat crédite immédiatement le nombre de jetons affiché.</p>
     <p><b>Droit de rétractation :</b> vous disposez de 14 jours après l’achat pour demander le remboursement des jetons achetés qui n’ont pas encore été utilisés, en écrivant à l’aide (Réglages › Aide & contact). Les jetons remboursés sont retirés de votre solde.</p>
     <p>Sur iPhone, les achats passent par l’App Store (paiement et remboursement gérés par Apple, via reportaproblem.apple.com).</p><p>En cas de remboursement ou d’opposition bancaire, les jetons correspondants sont repris.</p>
     <p><b>Plafond de dépenses :</b> vous pouvez fixer un plafond mensuel dans votre portefeuille. L’historique de vos achats y est consultable à tout moment.</p></div>
@@ -1034,7 +1049,7 @@ function rewardsText(t) {
   const lines = [];
   const names = (ids) => ids.map((x) => REWARD_NAMES[x] ?? x).join(", ");
   if (t.entryFee) lines.push(`🎟️ Droit d’entrée : ${t.entryFee} jetons par joueur, payé au départ (rien si vous ne jouez pas)`);
-  if (t.entryFee) lines.push(`🏦 Cagnotte${t.pot != null ? ` : ${t.pot} jetons` : ""} — droits d’entrée moins ${t.houseCut} % pour la Maison ; 70 % aux vainqueurs, 30 % aux finalistes`);
+  if (t.entryFee) lines.push(`🏦 Cagnotte${t.pot != null ? ` : ${t.pot} jetons` : ""} — droits d’entrée moins ${t.houseCut} % (part du jeu) ; 70 % aux vainqueurs, 30 % aux finalistes`);
   if (t.prizes?.winner) lines.push(`💰 Enjeu vainqueurs : ${t.prizes.winner} jetons par joueur`);
   if (t.prizes?.finalist) lines.push(`💰 Enjeu finalistes : ${t.prizes.finalist} jetons par joueur`);
   if (t.rewards.winner.length) lines.push(`🏆 Vainqueurs : ${names(t.rewards.winner)}`);
@@ -1210,12 +1225,12 @@ function inboxModal() {
 }
 function piggyModal() {
   const w = state.player.wallet;
-  const price = w.piggyBreakPrice?.price ?? "2,99 €";
+  const price = isIosApp() ? "" : ` · ${w.piggyBreakPrice?.price ?? "2,99 €"}`;
   modal(
     `<div class="confirm"><span class="confirm-icon">🐷</span><h2>Ta tirelire est pleine</h2>
     <p class="piggy-amount">${fmt(w.piggyCap)} jetons</p>
     <p>Elle s’est remplie avec la commission de tes victoires.</p>
-    <div class="row">${btn(`Casser la tirelire · ${price}`, "close", "gold-btn wide", "", true)}${btn("Plus tard", "close", "line-btn wide")}</div>
+    <div class="row">${btn(`Casser la tirelire${price}`, "close", "gold-btn wide", "", true)}${btn("Plus tard", "close", "line-btn wide")}</div>
     <p class="muted small">Achats bientôt disponibles.</p></div>`,
     "confirm-modal",
   );
@@ -2220,7 +2235,7 @@ function wheelSvg(amounts) {
       const rot = (mid * 180) / Math.PI;
       return `<path d="M${c},${c} L${pt(a0)} A${R},${R} 0 0 1 ${pt(a1)} Z" fill="url(#${jackpot ? "wgold" : "wg" + (i % 4)})"/>
         <line x1="${c}" y1="${c}" x2="${pt(a0).split(",")[0]}" y2="${pt(a0).split(",")[1]}" stroke="#ffe08a" stroke-width="2.5"/>
-        <g transform="rotate(${rot} ${tx} ${ty})"><text x="${tx}" y="${ty}" text-anchor="middle" dominant-baseline="middle" class="wh-txt ${jackpot ? "jp" : ""}">${jackpot ? "JACKPOT" : fmt(amt)}</text>${jackpot ? `<text x="${tx}" y="${Number(ty) + 17}" text-anchor="middle" class="wh-sub">${fmt(amt)}</text>` : ""}</g>
+        <g transform="rotate(${rot} ${tx} ${ty})"><text x="${tx}" y="${ty}" text-anchor="middle" dominant-baseline="middle" class="wh-txt ${jackpot ? "jp" : ""}">${jackpot ? "×10" : fmt(amt)}</text>${jackpot ? `<text x="${tx}" y="${Number(ty) + 17}" text-anchor="middle" class="wh-sub">${fmt(amt)}</text>` : ""}</g>
         <g transform="rotate(${rot} ${cx} ${cy})"><circle cx="${cx}" cy="${cy}" r="9" class="wh-coin"/><circle cx="${cx}" cy="${cy}" r="5.5" class="wh-coin-in"/></g>`;
     })
     .join("");
@@ -2429,6 +2444,7 @@ async function shopModal() {
   try {
     setShopConfig(await (await fetch("/api/shop/config")).json());
   } catch {}
+  await loadApplePrices();
   const c = shopConfig ?? { packs: [], purchases: false };
   const open = c.purchases || c.test;
   const noBuy = iosShopClosed();
@@ -2448,22 +2464,22 @@ async function shopModal() {
     `<div class="modal-head"><span class="modal-icon">🪙</span><h2>Plus de jetons</h2></div>
     <p class="muted">Solde : ${coins(state.player.wallet.balance / 2)}</p>
     <h3 class="wallet-sub">Gratuit</h3><div class="menu-list wide">${free}</div>
-    ${noBuy ? '<p class="muted small">Les jetons se gagnent en jouant : roue du jour, défis et parties gratuites.</p>' : `${founder && state.player.founderOffer ? `<article class="founder-card"><span class="pack-tag">Lancement · jusqu’au ${new Date(c.founderUntil).toLocaleDateString("fr-FR")}</span><b>Pack Fondateur</b><p>${fmt(founder.credits)} jetons + cadre « Fondateur », qui ne sera plus jamais vendu. Une seule fois par compte.</p>${founder.note ? `<small class="pack-note">${e(founder.note)}</small>` : ""}${btn(open ? (c.test && !c.purchases ? "Acheter (test)" : e(founder.price)) : e(founder.price), "buy", "gold-btn small", `data-pack="${founder.id}"`, !open)}</article>` : ""}
+    ${noBuy ? '<p class="muted small">Les jetons se gagnent en jouant : roue du jour, défis et parties gratuites.</p>' : `${founder && state.player.founderOffer ? `<article class="founder-card"><span class="pack-tag">Lancement · jusqu’au ${new Date(c.founderUntil).toLocaleDateString("fr-FR")}</span><b>Pack Fondateur</b><p>${fmt(founder.credits)} jetons + cadre « Fondateur », qui ne sera plus jamais vendu. Une seule fois par compte.</p>${founder.note ? `<small class="pack-note">${e(founder.note)}</small>` : ""}${btn(open ? (c.test && !c.purchases ? "Acheter (test)" : e(packPrice(founder))) : e(packPrice(founder)), "buy", "gold-btn small", `data-pack="${founder.id}"`, !open)}</article>` : ""}
     ${firstDouble ? `<p class="free-line">🎉 Premier achat doublé : deux fois plus de jetons sur votre tout premier pack.</p>` : ""}
     <h3 class="wallet-sub">Packs de jetons</h3>
     <div class="packs">${packs.map((pk) => `<article class="pack ${/royal/i.test(pk.name) ? "royal" : ""}">${pk.bonus ? `<span class="pack-tag">${e(pk.bonus)}</span>` : ""}${pk.name ? `<small class="pack-name">${e(pk.name)}</small>` : ""}<span class="pack-coins">${"<i class=\"coin\"></i>".repeat(Math.min(4, 1 + Math.round(Math.log10(pk.credits / 500))))}</span><b>${fmt(firstDouble ? pk.credits * 2 : pk.credits)}</b><small>jetons</small>${firstDouble ? `<small class="pack-note">au lieu de ${fmt(pk.credits)}</small>` : pk.note ? `<small class="pack-note">${e(pk.note)}</small>` : ""}
-      ${btn(open ? (c.test && !c.purchases ? "Acheter (test)" : e(pk.price)) : e(pk.price), "buy", "gold-btn small", `data-pack="${pk.id}"`, !open || !state.player.account)}</article>`).join("")}</div>
+      ${btn(open ? (c.test && !c.purchases ? "Acheter (test)" : e(packPrice(pk))) : e(packPrice(pk)), "buy", "gold-btn small", `data-pack="${pk.id}"`, !open || !state.player.account)}</article>`).join("")}</div>
     ${
       villePacks.length
         ? `<h3 class="wallet-sub">Packs ville</h3><p class="muted small">Jetons + tapis de la ville offert.</p>
     <div class="packs">${villePacks.map((pk) => `<article class="pack">${pk.name ? `<small class="pack-name">${e(pk.name)}</small>` : ""}<span class="pack-coins">${"<i class=\"coin\"></i>".repeat(Math.min(4, 1 + Math.round(Math.log10(pk.credits / 500))))}</span><b>${fmt(pk.credits)}</b><small>jetons</small>${pk.note ? `<small class="pack-note">${e(pk.note)}</small>` : ""}
-      ${btn(open ? (c.test && !c.purchases ? "Acheter (test)" : e(pk.price)) : e(pk.price), "buy", "gold-btn small", `data-pack="${pk.id}"`, !open || !state.player.account)}</article>`).join("")}</div>`
+      ${btn(open ? (c.test && !c.purchases ? "Acheter (test)" : e(packPrice(pk))) : e(packPrice(pk)), "buy", "gold-btn small", `data-pack="${pk.id}"`, !open || !state.player.account)}</article>`).join("")}</div>`
         : ""
     }
     ${!state.player.account ? '<p class="warn">Créez un compte pour acheter des jetons.</p>' : open ? "" : '<p class="warn">Les achats ne sont pas encore ouverts. En attendant : bonus du jour, défis et entraînement gratuit.</p>'}
     ${c.test && !c.purchases ? '<p class="warn">Mode développement : paiement fictif, jamais disponible en production.</p>' : ""}
     ${prestigeCard()}
-    <p class="muted small">Achats vérifiés par le serveur (App Store sur iPhone, Google Play sur Android, paiement sécurisé sur le site). Jetons sans valeur monétaire, non transférables, utilisables uniquement dans le jeu. Rétractation de 14 jours sur les jetons non utilisés (conditions de vente). Réservé aux joueurs majeurs.</p>`}`,
+    <p class="muted small">Achats vérifiés par le serveur (${isIosApp() ? "App Store" : "App Store sur iPhone, Google Play sur Android, paiement sécurisé sur le site"}). Jetons virtuels sans valeur réelle : non échangeables contre de l’argent ou des lots, non transférables entre joueurs, utilisables uniquement dans le jeu. Rétractation de 14 jours sur les jetons non utilisés (conditions de vente). Réservé aux joueurs majeurs.</p>`}`,
     "sheet-modal",
   );
 }
@@ -2484,7 +2500,7 @@ async function historyModal() {
 function prestigeCard() {
   const m = state.player.prestige;
   return `<article class="prestige-card"><b>⭐ Membre Prestige</b>${
-    m ? `<p class="ok">Vous êtes membre jusqu’au ${new Date(m.until).toLocaleDateString("fr-FR")}.</p>` : "<p><b>4,99 € / mois</b>, sans engagement · bientôt disponible</p>"
+    m ? `<p class="ok">Vous êtes membre jusqu’au ${new Date(m.until).toLocaleDateString("fr-FR")}.</p>` : (isIosApp() ? "<p>Bientôt disponible</p>" : "<p><b>4,99 € / mois</b>, sans engagement · bientôt disponible</p>")
   }<ul><li>${fmt(m?.daily ?? 500)} jetons offerts chaque jour (avec la roue)</li><li>Cadre et étoile Prestige visibles à la table</li><li>Voix d’annonce : commentateur sportif, voix du Sud</li></ul></article>`;
 }
 // Le plus petit pack qui couvre un manque donné, en bouton direct avec le solde après achat.
@@ -2493,7 +2509,7 @@ function packSuggest(miss) {
   const pk = [...(shopConfig?.packs ?? [])].filter((x) => !x.founder && x.credits >= miss).sort((a, b) => a.credits - b.credits)[0];
   if (!pk) return "";
   const after = Math.floor(state.player.wallet.available / 2) + pk.credits;
-  return btn(`<span class="pb-main">${e(pk.name ?? "")} · ${fmt(pk.credits)} jetons · ${e(pk.price)}</span><small class="pb-note">Solde après achat : ${fmt(after)}</small>`, "buy", "gold-btn wide pack-btn", `data-pack="${pk.id}"`);
+  return btn(`<span class="pb-main">${e(pk.name ?? "")} · ${fmt(pk.credits)} jetons${isIosApp() && !applePrices[pk.id] ? "" : ` · ${e(packPrice(pk))}`}</span><small class="pb-note">Solde après achat : ${fmt(after)}</small>`, "buy", "gold-btn wide pack-btn", `data-pack="${pk.id}"`);
 }
 // « Il te manque X jetons pour … » : le plus petit pack qui suffit, en bouton direct, solde après achat.
 function missingLine(stake) {
@@ -3444,7 +3460,7 @@ async function connect() {
     dbg(`connect : session ${session.status}`);
     expectAccount = false;
     if (!session.ok) return toast("Accès au profil indisponible. Contactez l’administrateur.");
-    if (!shopConfig) fetch("/api/shop/config").then((r) => r.json()).then((c) => setShopConfig(c)).catch(() => {});
+    if (!shopConfig) fetch("/api/shop/config").then((r) => r.json()).then((c) => (setShopConfig(c), loadApplePrices())).catch(() => {});
     const sock = new WebSocket(`${location.protocol === "https:" ? "wss" : "ws"}://${location.host}/ws?delta=1${sessionToken() ? `&st=${encodeURIComponent(sessionToken())}` : ""}`); // delta : messages table / player / lobby
     setWs(sock);
     ws.onopen = () => {
