@@ -192,7 +192,7 @@ export function createApp({
       },
       prize: (p, credits, key, name) => {
         if (economy.post(p, key, "tournoi", toUnits(credits), { label: `Enjeu — ${name}` }))
-          deliver(p.id, { title: "Gain de tournoi", body: `${credits} crédits crédités pour « ${name} ».`, kind: "gain" });
+          deliver(p.id, { title: "Gain de tournoi", body: `${credits} jetons crédités pour « ${name} ».`, kind: "gain" });
       },
     },
   });
@@ -904,8 +904,8 @@ export function createApp({
       t.stake = humans.some((h) => !h?.accountId || economy.available(h) < toUnits(t.quickStake + economy.tableFee(t.quickStake))) ? 0 : t.quickStake;
     }
     if (t.stake) {
-      if (!t.houseBots) check(t.seats.every((s) => !s.bot), "Les parties avec crédits se jouent entre quatre joueurs");
-      check(t.seats.every((s) => s.bot || db.players[s.id]?.accountId), "Chaque joueur doit avoir un compte pour miser des crédits");
+      if (!t.houseBots) check(t.seats.every((s) => !s.bot), "Les parties avec jetons se jouent entre quatre joueurs");
+      check(t.seats.every((s) => s.bot || db.players[s.id]?.accountId), "Chaque joueur doit avoir un compte pour jouer avec des jetons");
       t.gameId = gameId;
       t.money = economy.reserve(t, t.seats.map((s) => (s.bot ? null : db.players[s.id])), { house: !!t.houseBots });
     } else t.money = null;
@@ -1065,10 +1065,10 @@ export function createApp({
   // Le joueur doit disposer de la mise, sans compter les crédits déjà réservés ailleurs.
   function canStake(p, stake) {
     if (!stake) return;
-    check(p.accountId, "Créez un compte pour jouer avec des crédits");
+    check(p.accountId, "Créez un compte pour jouer avec des jetons");
     const fee = economy.tableFee(stake);
     if (economy.available(p) < toUnits(stake + fee)) {
-      const e = Error(`Solde insuffisant : il faut ${stake + fee} crédits disponibles pour cette table${fee ? ` (mise ${stake} + droit de table ${fee})` : ""}.`);
+      const e = Error(`Solde insuffisant : il faut ${stake + fee} jetons disponibles pour cette table${fee ? ` (mise ${stake} + droit de table ${fee})` : ""}.`);
       e.code = "funds";
       e.required = stake + fee;
       e.balance = toCredits(economy.available(p));
@@ -1407,7 +1407,7 @@ export function createApp({
           t.rules = rules(d.rules);
           if (d.stake !== undefined) {
             const stake = stakeOf(d.stake);
-            check(!stake || t.seats.every((s) => !s?.bot), "Retirez les robots pour jouer avec des crédits");
+            check(!stake || t.seats.every((s) => !s?.bot), "Retirez les robots pour jouer avec des jetons");
             t.stake = stake;
           }
         }
@@ -2190,7 +2190,7 @@ export function createApp({
         }
         if (!sameOrigin(req)) throw Object.assign(Error("Origine refusée"), { status: 403 });
         const p = getPlayer(req);
-        check(p?.accountId, "Créez un compte pour acheter des crédits");
+        check(p?.accountId, "Créez un compte pour acheter des jetons");
         check(cfg.purchases || (action === "test" && cfg.testShop), "La boutique est fermée pour le moment");
         const d = JSON.parse(raw || "{}");
         let result;
@@ -2334,7 +2334,7 @@ export function createApp({
             const units = toUnits(amount);
             check(units > 0 || economy.available(p) + units >= 0, "Solde disponible insuffisant");
             economy.post(p, `admin:${randomBytes(9).toString("base64url")}`, "admin", units, { label: clean(d.reason || (units > 0 ? "Crédit manuel" : "Débit manuel"), 120) });
-            deliver(p.id, { title: units > 0 ? "Crédits ajoutés" : "Crédits retirés", body: `${Math.abs(amount)} crédits ${units > 0 ? "ajoutés à" : "retirés de"} votre compte par l’administration.`, kind: "admin" });
+            deliver(p.id, { title: units > 0 ? "Jetons ajoutés" : "Jetons retirés", body: `${Math.abs(amount)} jetons ${units > 0 ? "ajoutés à" : "retirés de"} votre compte par l’administration.`, kind: "admin" });
           } else if (d.type === "prestige") {
             // Attribuer (ou retirer avec 0 jour) l'abonnement Membre Prestige.
             const p = db.players[d.id];
