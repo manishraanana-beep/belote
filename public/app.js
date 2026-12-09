@@ -989,7 +989,7 @@ function legalPage() {
     <h3>Vos droits</h3><p>Vous pouvez modifier votre profil et supprimer votre compte à tout moment depuis les réglages : toutes vos données sont alors effacées.</p>
     <h3>Bonne conduite</h3><p>Respect, pas de triche ni d’arrangement entre comptes. Les messages injurieux sont masqués ; les signalements sont examinés par la modération.</p></div>
     <div class="text-card"><h3>Conditions de vente des jetons</h3>
-    <p>Les prix sont indiqués avant chaque achat, toutes taxes comprises (en euros sur le site, dans votre devise sur l’App Store). Un achat crédite immédiatement le nombre de jetons affiché.</p>
+    <p>${isIosApp() ? "Les prix sont indiqués par l’App Store avant chaque achat, toutes taxes comprises." : "Les prix sont indiqués en euros, toutes taxes comprises, avant chaque achat."} Un achat crédite immédiatement le nombre de jetons affiché.</p>
     <p><b>Droit de rétractation :</b> vous disposez de 14 jours après l’achat pour demander le remboursement des jetons achetés qui n’ont pas encore été utilisés, en écrivant à l’aide (Réglages › Aide & contact). Les jetons remboursés sont retirés de votre solde.</p>
     <p>Sur iPhone, les achats passent par l’App Store (paiement et remboursement gérés par Apple, via reportaproblem.apple.com).</p><p>En cas de remboursement ou d’opposition bancaire, les jetons correspondants sont repris.</p>
     <p><b>Plafond de dépenses :</b> vous pouvez fixer un plafond mensuel dans votre portefeuille. L’historique de vos achats y est consultable à tout moment.</p></div>
