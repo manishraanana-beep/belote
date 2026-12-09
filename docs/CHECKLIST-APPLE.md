@@ -8,7 +8,7 @@
 - [ ] **Connexion par e-mail** et **Sign in with Apple** : les deux aboutissent, sans retour à l'écran de connexion.
 - [ ] **Partie complète** (gratuite, puis avec jetons si possible) jusqu'au résultat.
 - [ ] **Boutique** : les packs affichent **le prix fourni par Apple** (devise du joueur), jamais un prix en euros écrit en dur ; aucun « ≈ x € » à côté des jetons ; aucune mention d'un paiement sur le site.
-- [ ] **Achat test en sandbox** (compte testeur Apple) : jetons crédités, solde mis à jour. Côté serveur, `APPLE_IAP_SANDBOX=on` tant que l'app n'est pas approuvée.
+- [ ] **Achat test en sandbox** (compte testeur Apple) : jetons crédités, solde mis à jour. Côté serveur, `APPLE_IAP_SANDBOX=on` (à conserver ensuite : voir section 3).
 - [ ] **Photo de profil** : « Prendre une photo » et « Choisir dans la photothèque » (clés caméra/photos dans Info.plist).
 - [ ] **Suppression du compte** depuis les réglages.
 - [ ] **Fermer puis rouvrir** l'app (session conservée), et mise en arrière-plan pendant une partie.
@@ -28,7 +28,9 @@
 - [ ] Après soumission : relever le statut dans « Vérification de l'app » ; ne répondre à Apple qu'après relecture du message.
 
 ## 3. Après approbation (rappel)
-1. `APPLE_IAP_SANDBOX=off` sur Railway.
+1. **Ne PAS repasser `APPLE_IAP_SANDBOX` à `off`** : Apple teste chaque mise à jour en Sandbox, des achats refusés = refus de la mise à jour. À la place (à faire APRÈS l'approbation, pas avant) :
+   - n'accepter les achats Sandbox que pour une **liste de comptes de test**, ou les **marquer dans le back-office** (pour qu'ils ne comptent pas comme du vrai chiffre d'affaires) ;
+   - ajouter l'**`appAccountToken`** (identifiant du joueur) à l'achat côté app, et ne créditer que ce joueur côté serveur (aujourd'hui l'achat est crédité au compte qui envoie la transaction en premier).
 2. Changer le mot de passe du compte de test et `BELOTE_ADMIN_KEY`.
 3. Révoquer la clé API App Store Connect `NY5Q3244H9` et supprimer son `.p8`.
 4. Retirer le mode diagnostic (5 touches sur le logo).
