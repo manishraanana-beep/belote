@@ -2286,3 +2286,39 @@ table.metrics .minus { color: #ff8f8f; }
 .scoreboard.split .us b, .scoreboard.split .us em { left: 6%; }
 .scoreboard.split .them b, .scoreboard.split .them em { left: 52%; }
 @media (orientation: landscape) and (max-height: 900px) { .scoreboard.split { --sbw: 150px; } }
+/* Panneau « Votre annonce » : image de Jacques telle quelle ; chaque touche reprend son propre morceau de l'image */
+#bid-form.bid-panel { position: relative; display: block; width: 100%; translate: none; left: auto; top: auto; flex: none; animation: none; height: auto; aspect-ratio: 1330 / 1182; padding: 0; margin: 0 auto; border: 0; border-radius: 0; box-shadow: none; background: url(/decor/annonce-fond.webp) center / 100% 100% no-repeat; filter: drop-shadow(0 8px 18px #000a); }
+#bid-form .bp-title, #bid-form .bp-sep { display: none; }
+#bid-form .bid-amounts, #bid-form .bid-suits, #bid-form .bid-actions { display: contents; }
+#bid-form button { position: absolute; margin: 0; padding: 0; min-height: 0; border: 0; border-radius: 0; box-shadow: none; text-shadow: none; background: center / 100% 100% no-repeat; color: transparent; font-family: var(--title); font-weight: 800; font-variant-numeric: lining-nums; font-feature-settings: "lnum" 1; line-height: 1; transform: none; filter: none; opacity: 1; }
+#bid-form button::before, #bid-form button::after { content: none; }
+#bid-form .amount[data-amount="80"] { left: 3.46%; top: 19.97%; width: 18.35%; height: 13.87%; background-image: url(/decor/annonce-a80.webp); }
+#bid-form .amount[data-amount="90"] { left: 22.56%; top: 19.97%; width: 17.59%; height: 13.87%; background-image: url(/decor/annonce-a90.webp); }
+#bid-form .amount[data-amount="100"] { left: 41.20%; top: 19.97%; width: 17.59%; height: 13.87%; background-image: url(/decor/annonce-a100.webp); }
+#bid-form .amount[data-amount="110"] { left: 60.00%; top: 19.97%; width: 17.59%; height: 13.87%; background-image: url(/decor/annonce-a110.webp); }
+#bid-form .amount[data-amount="120"] { left: 78.65%; top: 19.97%; width: 18.05%; height: 13.87%; background-image: url(/decor/annonce-a120.webp); }
+#bid-form .amount[data-amount="130"] { left: 3.46%; top: 35.36%; width: 18.35%; height: 14.04%; background-image: url(/decor/annonce-a130.webp); }
+#bid-form .amount[data-amount="140"] { left: 22.56%; top: 35.36%; width: 17.59%; height: 14.04%; background-image: url(/decor/annonce-a140.webp); }
+#bid-form .amount[data-amount="150"] { left: 41.20%; top: 35.36%; width: 17.59%; height: 14.04%; background-image: url(/decor/annonce-a150.webp); }
+#bid-form .amount[data-amount="160"] { left: 60.00%; top: 35.36%; width: 17.59%; height: 14.04%; background-image: url(/decor/annonce-a160.webp); }
+#bid-form .amount[data-amount="250"] { left: 78.65%; top: 35.36%; width: 18.05%; height: 14.04%; background-image: url(/decor/annonce-a250.webp); }
+#bid-form .suit-btn[data-suit="S"] { left: 3.61%; top: 51.78%; width: 22.11%; height: 15.91%; background-image: url(/decor/annonce-sS.webp); }
+#bid-form .suit-btn[data-suit="H"] { left: 27.44%; top: 51.78%; width: 21.95%; height: 15.91%; background-image: url(/decor/annonce-sH.webp); }
+#bid-form .suit-btn[data-suit="C"] { left: 50.98%; top: 51.78%; width: 22.11%; height: 15.91%; background-image: url(/decor/annonce-sC.webp); }
+#bid-form .suit-btn[data-suit="D"] { left: 74.51%; top: 51.78%; width: 22.26%; height: 15.91%; background-image: url(/decor/annonce-sD.webp); }
+#bid-form [data-action="pass"] { left: 2.86%; top: 74.28%; width: 29.77%; height: 18.61%; background-image: url(/decor/annonce-passer.webp); }
+#bid-form .announce { left: 33.98%; top: 74.28%; width: 32.03%; height: 18.61%; background-image: url(/decor/annonce-annoncer.webp); display: block; }
+#bid-form [data-action="counter"] { left: 67.29%; top: 74.28%; width: 30.00%; height: 18.61%; background-image: url(/decor/annonce-contrer.webp); }
+/* États : touche choisie en jaune, 80 non choisi en crème, montants interdits en crème pâle, chiffres et couleurs écrits par le jeu */
+#bid-form .amount.on, #bid-form .suit-btn.on { background-image: url(/decor/annonce-jaune.webp); color: #2a0f12; }
+#bid-form .amount[data-amount="80"]:not(.on), #bid-form .amount:disabled { background-image: url(/decor/annonce-blanc.webp); color: #2a0f12; }
+#bid-form .amount { font-size: clamp(16px, 7.4vw, 31px); } #bid-form .amount[data-amount="250"] { font-size: clamp(13px, 6vw, 25px); }
+#bid-form .amount:disabled { color: #2a0f1240; }
+#bid-form .suit-btn.on { font-size: clamp(26px, 11vw, 46px); color: #111; } #bid-form .suit-btn.red.on { color: #e0161e; }
+#bid-form .announce span { visibility: hidden; display: block; height: 42%; }
+#bid-form .announce b { display: block; color: #2a0f12; font-size: clamp(16px, 6.5vw, 28px); } #bid-form .announce b .red, #bid-form .announce b [class*="red"] { color: #e0161e; }
+#bid-form .announce:disabled b { opacity: 0.35; }
+#bid-form [data-action="counter"]:disabled { filter: grayscale(0.7) brightness(0.95); }
+@media (orientation: landscape) and (max-height: 500px) { .screen.game.bidding-me .bid-zone { width: min(40vw, 262px); } #bid-form .amount { font-size: 19px; } #bid-form .amount[data-amount="250"] { font-size: 15px; } #bid-form .announce b { font-size: 18px; } #bid-form .suit-btn.on { font-size: 28px; } }
+.screen.game.bidding-me .bid-zone { width: min(94vw, 400px); }
+@media (orientation: landscape) and (max-height: 500px) { .screen.game.bidding-me .bid-zone { width: min(40vw, 262px); top: calc(var(--av) + 14px); } #bid-form .amount, #bid-form .amount[data-amount="80"]:not(.on) { font-size: 19px; } #bid-form .amount[data-amount="250"] { font-size: 15px; } }
