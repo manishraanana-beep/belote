@@ -2314,11 +2314,11 @@ table.metrics .minus { color: #ff8f8f; }
 #bid-form .amount[data-amount="80"]:not(.on), #bid-form .amount:disabled { background-image: url(/decor/annonce-blanc.webp); color: #2a0f12; }
 #bid-form .amount { font-size: clamp(16px, 7.4vw, 31px); } #bid-form .amount[data-amount="250"] { font-size: clamp(13px, 6vw, 25px); }
 #bid-form .amount:disabled { color: #2a0f1240; }
-#bid-form .suit-btn.on { font-size: clamp(26px, 11vw, 46px); color: #111; } #bid-form .suit-btn.red.on { color: #e0161e; }
+#bid-form .suit-btn.on { font-size: clamp(36px, 15vw, 64px); color: #111; } #bid-form .suit-btn.red.on { color: #e0161e; }
 #bid-form .announce span { visibility: hidden; display: block; height: 42%; }
 #bid-form .announce b { display: block; color: #2a0f12; font-size: clamp(16px, 6.5vw, 28px); } #bid-form .announce b .red, #bid-form .announce b [class*="red"] { color: #e0161e; }
 #bid-form .announce:disabled b { opacity: 0.35; }
-#bid-form [data-action="counter"]:disabled { filter: grayscale(0.7) brightness(0.95); }
 @media (orientation: landscape) and (max-height: 500px) { .screen.game.bidding-me .bid-zone { width: min(40vw, 262px); } #bid-form .amount { font-size: 19px; } #bid-form .amount[data-amount="250"] { font-size: 15px; } #bid-form .announce b { font-size: 18px; } #bid-form .suit-btn.on { font-size: 28px; } }
 .screen.game.bidding-me .bid-zone { width: min(94vw, 400px); }
 @media (orientation: landscape) and (max-height: 500px) { .screen.game.bidding-me .bid-zone { width: min(40vw, 262px); top: calc(var(--av) + 14px); } #bid-form .amount, #bid-form .amount[data-amount="80"]:not(.on) { font-size: 19px; } #bid-form .amount[data-amount="250"] { font-size: 15px; } }
+@media (orientation: landscape) and (max-height: 500px) { #bid-form .suit-btn.on { font-size: 40px; } }
