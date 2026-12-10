@@ -278,7 +278,7 @@ test("compte : accueil, inscription, choix d’avatar, vérification, profil", a
   await page.locator('#register-form [name="terms"]').check({ force: true });
   await page.locator("#register-form button.gold-btn").click();
   await expect(page.locator(".page-title")).toHaveText("Choisir mon avatar");
-  await page.locator('[data-avatar="chat"]').first().click();
+  await page.locator('[data-avatar="isabelle"]').first().click();
   await page.locator('[data-action="useAvatar"]').click();
   // Sans envoi d'e-mails configuré, la vérification d'adresse est désactivée : direction l'accueil.
   await expect(page.locator(".page-home")).toBeVisible();
@@ -286,6 +286,6 @@ test("compte : accueil, inscription, choix d’avatar, vérification, profil", a
   await page.reload();
   await page.locator(".me-row .me").click();
   await expect(page.locator(".profile-hero h1")).toHaveText("Sophie");
-  await expect(page.locator(".profile-hero img").first()).toHaveAttribute("src", "/avatars/chat.webp");
+  await expect(page.locator(".profile-hero img").first()).toHaveAttribute("src", "/avatars/isabelle.webp");
   await page.screenshot({ path: `${shots}profil.png` });
 });

@@ -19,7 +19,7 @@ import { createEconomy, economyConfig, packBonuses, STAKES, toCredits, toUnits }
 import { createProgression, TOURNAMENT_REWARDS } from "./progression.js";
 import { createTournaments, validTimeZone } from "./tournaments.js";
 import { generateVapidKeys, pushConfig, sendFcm, sendWebPush } from "./push.js";
-import { createShop, isShopAvatar } from "./shop.js";
+import { createShop } from "./shop.js";
 import { createIntegrity, integrityConfig } from "./integrity.js";
 import { stripeCheckout, stripeEvent, stripePaidSessions, verifyAppleTransaction, verifyGooglePurchase } from "./purchases.js";
 import { createRegistry } from "./registry.js";
@@ -85,7 +85,10 @@ function rules(input = {}) {
   return r;
 }
 // Avatars illustrés repris des maquettes du graphiste (public/avatars/<id>.webp) ; les robots ont leurs mascottes SVG.
-export const AVATARS = ["jacques", "sophie", "camille", "emma", "malik", "henri", "leo", "chat", "chien"];
+export const AVATARS = ["marc", "isabelle", "david", "claire", "pierre", "lea", "raoul", "tony"];
+// Anciens avatars (dessins, avatars gratuits av-01..av-10) : remplacés par les portraits de Jacques (déc. 2026).
+const LEGACY_AVATARS = { jacques: "marc", sophie: "isabelle", camille: "lea", emma: "claire", malik: "david", henri: "raoul", leo: "tony", chat: "pierre", chien: "pierre" };
+export const legacyAvatar = (v) => LEGACY_AVATARS[v] ?? (/^av-\d\d$/.test(v ?? "") ? AVATARS[(Number(v.slice(3)) - 1) % AVATARS.length] : v);
 export const BOT_AVATARS = ["robot-bleu", "robot-corail", "robot-menthe", "robot-soleil"];
 // Robots : prénoms et avatars tirés au hasard, jamais deux fois les mêmes à une table.
 // Ils restent toujours signalés comme robots (badge « Robot ») : aucun ne se fait passer pour un joueur.
@@ -116,7 +119,7 @@ export const REPORT_REASONS = {
 // Les dix avatars classiques (av-01..av-10) sont gratuits (plan jetons/boutique, 30/10) : on vend
 // désormais les cadres, pas les visages.
 const validAvatar = (v, p) =>
-  AVATARS.includes(v) || /^av-\d\d$/.test(v ?? "") || (typeof v === "string" && v.startsWith("u:") && v === p?.photo);
+  AVATARS.includes(v) || (typeof v === "string" && v.startsWith("u:") && v === p?.photo);
 const hashPassword = (password, salt) =>
   scryptSync(password, salt, 32).toString("hex");
 export function createApp({
@@ -162,7 +165,7 @@ export function createApp({
   const shop = createShop({ db, economy });
   // Mise de « Jouer maintenant » (robots compris) ; 0 pour la désactiver.
   const QUICK_STAKE = Number(env.BELOTE_QUICK_STAKE ?? 200);
-  const avatarOk = (v, p) => validAvatar(v, p) || (isShopAvatar(v) && !!p && shop.owns(p, v));
+  const avatarOk = (v, p) => validAvatar(v, p);
   const integrity = createIntegrity(db, integrityConfig(env));
   const pushCfg = pushConfig(env);
   // Sans clés dans les variables d'environnement, le serveur crée sa propre paire une fois et la
@@ -199,11 +202,13 @@ export function createApp({
   const photoDir = path.join(dataDir, "avatars");
   mkdirSync(photoDir, { recursive: true, mode: 0o700 });
   // Anciens avatars (symboles) : remplacés par un avatar illustré.
-  for (const p of Object.values(db.players))
+  for (const p of Object.values(db.players)) {
+    p.avatar = legacyAvatar(p.avatar);
     if (!avatarOk(p.avatar, p)) p.avatar = AVATARS[0];
+  }
   for (const t of Object.values(db.tables))
     for (const s of t.seats)
-      if (s && !avatarOk(s.avatar, db.players[s.id]) && !BOT_AVATARS.includes(s.avatar))
+      if (s && (s.avatar = legacyAvatar(s.avatar)) && !avatarOk(s.avatar, db.players[s.id]) && !BOT_AVATARS.includes(s.avatar))
         s.avatar = s.bot ? BOT_AVATARS[0] : AVATARS[0];
   const tagOf = () => "MB-" + randomBytes(4).toString("hex").slice(0, 6).toUpperCase();
   function socialDefaults(p) {
