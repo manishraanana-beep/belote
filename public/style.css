@@ -2276,3 +2276,21 @@ table.metrics .minus { color: #ff8f8f; }
 .shop-modal-art.small .art-emoji { font-size: 56px; }
 .lost-funds { display: grid; gap: 8px; width: 100%; margin: 6px 0; }
 .perf-hud { position: fixed; left: 6px; bottom: 6px; z-index: 99999; margin: 0; padding: 6px 8px; border-radius: 8px; background: #000c; color: #9f9; font: 11px/1.35 ui-monospace, monospace; pointer-events: none; white-space: pre; }
+/* Paysage sur téléphone, tables de ville : décor de la ville derrière une table ovale dorée */
+@media (orientation: landscape) and (max-height: 500px) {
+  .screen.game.city { --city: url(/decor/ville-paris-1100.webp); background: linear-gradient(180deg, #0a0a1a33 0, #0a0a1a88 45%, #08060ef0 100%), var(--city) center 30% / cover no-repeat, #120a1c; }
+  .screen.game.city-monaco { --city: url(/decor/ville-monaco-1100.webp); }
+  .screen.game.city-dubai { --city: url(/decor/ville-dubai-1100.webp); }
+  .screen.game.city-vegas { --city: url(/decor/ville-vegas-1100.webp); }
+  .screen.game.city-cannes { --city: url(/decor/ville-cannes-hd.webp); }
+  .screen.game.city .felt { inset: 30% 13% -14% 13%; left: 13%; right: 13%; top: 30%; bottom: -14%; border-radius: 50%; box-shadow: 0 0 0 5px #e8c56a, 0 0 0 8px #7a5414, 0 0 0 10px #f3dc93, 0 18px 50px #000c, inset 0 0 60px #000b; }
+  .screen.game.city .game-top { background: linear-gradient(180deg, #0a0614cc, #0a061400); }
+  .screen.game.city .scoreboard { box-shadow: 0 0 0 2px #e8c56a, 0 6px 18px #000a; }
+  .screen.game.city .seat-name, .screen.game.city .gt-chip { box-shadow: 0 0 0 2px #e8c56a; }
+  .screen.game.city .bid-zone .bid-panel { background: linear-gradient(180deg, #1c1430f2, #0d0a1cf2); border: 2px solid #e8c56a; box-shadow: 0 10px 30px #000c; }
+  .screen.game.city .bid-zone .amount, .screen.game.city .bid-zone .suit-btn { border-radius: 10px; }
+  .screen.game.city .bid-actions [data-action="pass"] { background: linear-gradient(180deg, #4f8df5, #1f4fb8); color: #fff; border: 2px solid #a9c8ff; }
+  .screen.game.city .bid-actions button[name="go"] { background: linear-gradient(180deg, #4fd36a, #17892d); color: #fff; border: 2px solid #b6f5c0; }
+  .screen.game.city .bid-actions [data-action="counter"] { background: linear-gradient(180deg, #ffd85a, #d99a12); color: #3a2400; border: 2px solid #fff0b0; }
+  .screen.game.city .bid-actions [data-action="counter"]:disabled, .screen.game.city .bid-actions button[name="go"]:disabled { opacity: 0.55; }
+}
