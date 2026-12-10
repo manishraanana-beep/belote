@@ -16,7 +16,7 @@ export const TRUMP_STRENGTH = ["J", "9", "A", "10", "K", "Q", "8", "7"];
 export const PLAIN_STRENGTH = ["A", "10", "K", "Q", "J", "9", "8", "7"];
 export const RANKS = ["7", "8", "9", "10", "J", "Q", "K", "A"];
 export const RANK_NAMES = { J: "Valet", Q: "Dame", K: "Roi", A: "As" };
-export const AVATARS = ["jacques", "sophie", "camille", "emma", "malik", "henri", "leo", "chat", "chien"];
+export const AVATARS = ["marc", "isabelle", "david", "claire", "pierre", "lea", "raoul", "tony", "rosa"];
 export const BIDS = [80, 90, 100, 110, 120, 130, 140, 150, 160, 250];
 export const STAKES = [100, 200, 500, 1000, 2500, 10000];
 export const REACTIONS = [
@@ -62,12 +62,12 @@ export const avatarUrl = (v) =>
   typeof v === "string" && v.startsWith("u:")
     ? `/u/${v.slice(2)}.jpg`
     : /^robot-[a-z]+$/.test(v ?? "")
-      ? `/avatars/${v}.svg`
+      ? `/avatars/${v}.webp`
       : /^av-(?:\d\d|or-\d|roi-\d)$/.test(v ?? "")
         ? `/shop/avatars/${v}.webp`
-        : `/avatars/${AVATARS.includes(v) ? v : "jacques"}.webp`;
+        : `/avatars/${AVATARS.includes(v) ? v : AVATARS[0]}.webp`;
 // Les avatars de la boutique ont déjà leur propre cadre (doré, couronne) : on n'y ajoute pas d'anneau.
-export const avatar = (v, cls = "") => `<img class="avatar ${cls} ${/^av-/.test(v ?? "") ? "framed" : ""}" src="${avatarUrl(v)}" alt="" draggable="false">`;
+export const avatar = (v, cls = "") => `<img class="avatar ${cls} ${/^(av|robot)-/.test(v ?? "") || AVATARS.includes(v) ? "framed" : ""}" src="${avatarUrl(v)}" alt="" draggable="false">`;
 // Cadre de la boutique équipé par le joueur (posé autour de son avatar : accueil, profil, table).
 export const myFrame = () => {
   const f = state?.player?.progress?.equipped?.frame;

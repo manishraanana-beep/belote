@@ -576,8 +576,8 @@ test("profil : pseudo, avatar illustré, photo recadrée", async () => {
   const f = await fixture();
   try {
     const c = await f.client();
-    await c.command("profile", { name: "Sophie", avatar: "chat" });
-    await c.wait((c) => c.state.player.avatar === "chat");
+    await c.command("profile", { name: "Sophie", avatar: "isabelle" });
+    await c.wait((c) => c.state.player.avatar === "isabelle");
     await c.command("profile", { avatar: "♠" }, "error");
     await c.command("profile", { name: "x" }, "error");
     const jpeg = new Uint8Array(200).fill(1);
@@ -587,7 +587,7 @@ test("profil : pseudo, avatar illustré, photo recadrée", async () => {
     assert.match(r.body.avatar, /^u:[0-9a-f]{32}$/);
     const img = await fetch(`${f.base}/u/${r.body.avatar.slice(2)}.jpg`);
     assert.equal(img.headers.get("content-type"), "image/jpeg");
-    assert.equal((await fetch(f.base + "/avatars/chien.webp")).status, 200);
+    assert.equal((await fetch(f.base + "/avatars/tony.webp")).status, 200);
     assert.equal((await fetch(f.base + "/avatars/inconnu.svg")).status, 404);
   } finally {
     await f.close();
@@ -1087,11 +1087,11 @@ test("boutique : achat unique, solde insuffisant, jetons engagés, équipement, 
     const a = await member(f, "boutique@exemple.fr");
     const p = f.app.db.players[a.state.player.id];
     assert.equal(p.wallet.balance, 16000);
-    // Avatars classiques : gratuits (plan jetons/boutique), pas d'achat requis.
-    await a.command("profile", { avatar: "av-03" });
-    assert.equal(p.avatar, "av-03");
-    await a.command("profile", { avatar: "av-04" });
-    assert.equal(p.avatar, "av-04");
+    // Avatars : les 8 portraits seulement (les anciens av-NN ne sont plus acceptés).
+    await a.command("profile", { avatar: "claire" });
+    assert.equal(p.avatar, "claire");
+    await a.command("profile", { avatar: "av-04" }, "error");
+    assert.equal(p.avatar, "claire");
     // Deux requêtes identiques : un seul débit (tapis Paris, 2 000 jetons).
     await a.command("shopBuy", { id: "felt-paris" });
     await a.command("shopBuy", { id: "felt-paris" }, "error");
@@ -1896,4 +1896,13 @@ test("connexion : l'ancien canal de l'invité est fermé (4001) seulement après
   } finally {
     await f.close();
   }
+});
+test("avatars : anciens avatars remplacés par les portraits", async () => {
+  const { legacyAvatar, AVATARS } = await import("../src/server.js");
+  assert.equal(legacyAvatar("sophie"), "isabelle");
+  assert.equal(legacyAvatar("chien"), "rosa");
+  assert.equal(legacyAvatar("av-01"), AVATARS[0]);
+  assert.equal(legacyAvatar("av-10"), AVATARS[0]);
+  assert.equal(legacyAvatar("robot-bleu"), "robot-blanc");
+  assert.equal(legacyAvatar("robot-or"), "robot-or");
 });
