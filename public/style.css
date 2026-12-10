@@ -2276,15 +2276,17 @@ table.metrics .minus { color: #ff8f8f; }
 .shop-modal-art.small .art-emoji { font-size: 56px; }
 .lost-funds { display: grid; gap: 8px; width: 100%; margin: 6px 0; }
 .perf-hud { position: fixed; left: 6px; bottom: 6px; z-index: 99999; margin: 0; padding: 6px 8px; border-radius: 8px; background: #000c; color: #9f9; font: 11px/1.35 ui-monospace, monospace; pointer-events: none; white-space: pre; }
-/* Tableau des scores : panneau bleu nuit à bord doré, total dans une case (vert pour nous), points de la donne dessous */
-.scoreboard.split { clip-path: none; border-radius: 14px; padding: 4px 6px 5px; gap: 6px; background: linear-gradient(180deg, #1d2a5a, #0b1233); border: 2px solid #e9c46a; box-shadow: 0 6px 16px #000a, inset 0 1px 0 #ffffff30; }
-.scoreboard.split > i { width: 1px; background: #e9c46a66; }
+/* Tableau des scores (modèle de Jacques) : panneau bleu nuit, épais cadre doré lumineux, totaux en cases bleue / rouge bordées d'or, points de la donne en or */
+.scoreboard.split { clip-path: none; border-radius: 16px; padding: 5px 8px 6px; gap: 8px; background: linear-gradient(180deg, #13245e, #0a1440) padding-box, linear-gradient(180deg, #fff2a8, #f0b81e 30%, #b67a0a 60%, #ffd75a) border-box; border: 3px solid transparent; box-shadow: 0 0 10px #ffc83c99, 0 6px 16px #000b, inset 0 0 12px #0008; }
+.scoreboard.split > i { width: 2px; background: linear-gradient(180deg, #f0b81e00, #f0b81e, #f0b81e00); }
 .scoreboard.split > div, .scoreboard.split .us, .scoreboard.split .them { background: none; border-radius: 0; }
-.scoreboard.split .sb-top { padding: 0 4px; gap: 2px; }
-.scoreboard.split .sb-top small { color: #fff; font-weight: 700; }
-.scoreboard.split .sb-top b { display: block; min-width: 52px; padding: 2px 10px; border-radius: 8px; text-align: center; color: #fff; }
-.scoreboard.split .us .sb-top b { background: linear-gradient(180deg, #3f78e0, #1c3f9a); box-shadow: inset 0 1px 0 #ffffff50, 0 0 0 1px #a9c8ff; }
-.scoreboard.split .them .sb-top b { background: linear-gradient(180deg, #b02a48, #600d24); box-shadow: inset 0 1px 0 #ffffff40, 0 0 0 1px #ff9aae; }
-.scoreboard.split .sb-deal { border-top: 0; background: none; padding: 2px 4px 0; }
-.scoreboard.split .sb-deal small { color: #c9d3ff; }
-.scoreboard.split .sb-deal em { color: #ffe48a; }
+.scoreboard.split .sb-top { padding: 0 2px; gap: 2px; }
+.scoreboard.split .sb-top small, .scoreboard.split .sb-deal small { font-family: var(--title); font-weight: 800; color: #fff; text-shadow: 0 2px 2px #000a; }
+.scoreboard.split .sb-top small { font-size: 16px; line-height: 1.1; }
+.scoreboard.split .sb-top b { display: block; min-width: 58px; padding: 1px 12px; border-radius: 9px; text-align: center; font-family: var(--title); font-weight: 800; color: #fff; text-shadow: 0 2px 2px #0009; border: 2px solid #f6c843; }
+.scoreboard.split .us .sb-top b { background: linear-gradient(180deg, #3d7bff, #1446c8 55%, #0c2f94); box-shadow: inset 0 2px 0 #ffffff55, inset 0 -2px 4px #0006, 0 0 8px #3d7bff99; }
+.scoreboard.split .them .sb-top b { background: linear-gradient(180deg, #e8394d, #b0101f 55%, #78060f); box-shadow: inset 0 2px 0 #ffffff55, inset 0 -2px 4px #0006, 0 0 8px #e8394d99; }
+.scoreboard.split .sb-deal { border-top: 0; background: none; padding: 1px 2px 0; }
+.scoreboard.split .sb-deal small { font-size: 11px; }
+.scoreboard.split .sb-deal em { font-family: var(--title); font-weight: 800; color: #ffd02a; text-shadow: 0 2px 2px #000a; }
+.scoreboard.split .sb-top b, .scoreboard.split .sb-deal em { font-variant-numeric: lining-nums tabular-nums; font-feature-settings: "lnum" 1, "tnum" 1; }
