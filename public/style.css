@@ -2276,17 +2276,13 @@ table.metrics .minus { color: #ff8f8f; }
 .shop-modal-art.small .art-emoji { font-size: 56px; }
 .lost-funds { display: grid; gap: 8px; width: 100%; margin: 6px 0; }
 .perf-hud { position: fixed; left: 6px; bottom: 6px; z-index: 99999; margin: 0; padding: 6px 8px; border-radius: 8px; background: #000c; color: #9f9; font: 11px/1.35 ui-monospace, monospace; pointer-events: none; white-space: pre; }
-/* Tableau des scores (modèle de Jacques) : panneau bleu nuit, épais cadre doré lumineux, totaux en cases bleue / rouge bordées d'or, points de la donne en or */
-.scoreboard.split { clip-path: none; border-radius: 16px; padding: 5px 8px 6px; gap: 8px; background: linear-gradient(180deg, #13245e, #0a1440) padding-box, linear-gradient(180deg, #fff2a8, #f0b81e 30%, #b67a0a 60%, #ffd75a) border-box; border: 3px solid transparent; box-shadow: 0 0 10px #ffc83c99, 0 6px 16px #000b, inset 0 0 12px #0008; }
-.scoreboard.split > i { width: 2px; background: linear-gradient(180deg, #f0b81e00, #f0b81e, #f0b81e00); }
-.scoreboard.split > div, .scoreboard.split .us, .scoreboard.split .them { background: none; border-radius: 0; }
-.scoreboard.split .sb-top { padding: 0 2px; gap: 2px; }
-.scoreboard.split .sb-top small, .scoreboard.split .sb-deal small { font-family: var(--title); font-weight: 800; color: #fff; text-shadow: 0 2px 2px #000a; }
-.scoreboard.split .sb-top small { font-size: 16px; line-height: 1.1; }
-.scoreboard.split .sb-top b { display: block; min-width: 58px; padding: 1px 12px; border-radius: 9px; text-align: center; font-family: var(--title); font-weight: 800; color: #fff; text-shadow: 0 2px 2px #0009; border: 2px solid #f6c843; }
-.scoreboard.split .us .sb-top b { background: linear-gradient(180deg, #3d7bff, #1446c8 55%, #0c2f94); box-shadow: inset 0 2px 0 #ffffff55, inset 0 -2px 4px #0006, 0 0 8px #3d7bff99; }
-.scoreboard.split .them .sb-top b { background: linear-gradient(180deg, #e8394d, #b0101f 55%, #78060f); box-shadow: inset 0 2px 0 #ffffff55, inset 0 -2px 4px #0006, 0 0 8px #e8394d99; }
-.scoreboard.split .sb-deal { border-top: 0; background: none; padding: 1px 2px 0; }
-.scoreboard.split .sb-deal small { font-size: 11px; }
-.scoreboard.split .sb-deal em { font-family: var(--title); font-weight: 800; color: #ffd02a; text-shadow: 0 2px 2px #000a; }
-.scoreboard.split .sb-top b, .scoreboard.split .sb-deal em { font-variant-numeric: lining-nums tabular-nums; font-feature-settings: "lnum" 1, "tnum" 1; }
+/* Tableau des scores : image dessinée par Jacques (cadre, Nous/Eux, cases, « Cette donne »), chiffres posés par-dessus */
+.scoreboard.split { --sbw: 172px; display: block; width: var(--sbw); height: auto; aspect-ratio: 700 / 446; padding: 0; gap: 0; border: 0; border-radius: 0; clip-path: none; box-shadow: none; background: url(/decor/tableau-score.webp) center / 100% 100% no-repeat; filter: drop-shadow(0 4px 8px #000a); }
+.scoreboard.split > i, .scoreboard.split small { display: none; }
+.scoreboard.split > div, .scoreboard.split .sb-top, .scoreboard.split .sb-deal { display: contents; }
+.scoreboard.split .sb-top b, .scoreboard.split .sb-deal em { position: absolute; display: grid; place-items: center; width: 42%; margin: 0; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; font-family: var(--title); font-weight: 800; font-style: normal; line-height: 1; text-shadow: 0 2px 2px #000a; font-variant-numeric: lining-nums tabular-nums; font-feature-settings: "lnum" 1, "tnum" 1; }
+.scoreboard.split .sb-top b { top: 28%; height: 29%; font-size: calc(var(--sbw) * 0.15); color: #fff; }
+.scoreboard.split .sb-deal em { top: 72%; height: 20%; font-size: calc(var(--sbw) * 0.12); color: #ffd02a; }
+.scoreboard.split .us b, .scoreboard.split .us em { left: 6%; }
+.scoreboard.split .them b, .scoreboard.split .them em { left: 52%; }
+@media (orientation: landscape) and (max-height: 900px) { .scoreboard.split { --sbw: 150px; } }
