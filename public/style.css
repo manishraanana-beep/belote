@@ -2276,21 +2276,45 @@ table.metrics .minus { color: #ff8f8f; }
 .shop-modal-art.small .art-emoji { font-size: 56px; }
 .lost-funds { display: grid; gap: 8px; width: 100%; margin: 6px 0; }
 .perf-hud { position: fixed; left: 6px; bottom: 6px; z-index: 99999; margin: 0; padding: 6px 8px; border-radius: 8px; background: #000c; color: #9f9; font: 11px/1.35 ui-monospace, monospace; pointer-events: none; white-space: pre; }
-/* Paysage sur téléphone, tables de ville : décor de la ville derrière une table ovale dorée */
+.land-info { display: none; }
+/* Paysage sur téléphone, tables de ville : salon de la ville derrière une table ovale (inspiré de la maquette de Jacques) */
 @media (orientation: landscape) and (max-height: 500px) {
-  .screen.game.city { --city: url(/decor/ville-paris-1100.webp); background: linear-gradient(180deg, #0a0a1a33 0, #0a0a1a88 45%, #08060ef0 100%), var(--city) center 30% / cover no-repeat, #120a1c; }
+  .screen.game.city { --city: url(/decor/ville-paris-1100.webp); --navy: linear-gradient(180deg, #1d2a5a, #0b1233); --gold: #e9c46a; background: radial-gradient(ellipse at 50% 120%, #000c 0, #0000 60%), linear-gradient(180deg, #05081a22 0, #05081a55 40%, #05081acc 100%), var(--city) center 35% / cover no-repeat, #0b0f24; }
   .screen.game.city-monaco { --city: url(/decor/ville-monaco-1100.webp); }
   .screen.game.city-dubai { --city: url(/decor/ville-dubai-1100.webp); }
   .screen.game.city-vegas { --city: url(/decor/ville-vegas-1100.webp); }
   .screen.game.city-cannes { --city: url(/decor/ville-cannes-hd.webp); }
-  .screen.game.city .felt { inset: 30% 13% -14% 13%; left: 13%; right: 13%; top: 30%; bottom: -14%; border-radius: 50%; box-shadow: 0 0 0 5px #e8c56a, 0 0 0 8px #7a5414, 0 0 0 10px #f3dc93, 0 18px 50px #000c, inset 0 0 60px #000b; }
-  .screen.game.city .game-top { background: linear-gradient(180deg, #0a0614cc, #0a061400); }
-  .screen.game.city .scoreboard { box-shadow: 0 0 0 2px #e8c56a, 0 6px 18px #000a; }
-  .screen.game.city .seat-name, .screen.game.city .gt-chip { box-shadow: 0 0 0 2px #e8c56a; }
-  .screen.game.city .bid-zone .bid-panel { background: linear-gradient(180deg, #1c1430f2, #0d0a1cf2); border: 2px solid #e8c56a; box-shadow: 0 10px 30px #000c; }
-  .screen.game.city .bid-zone .amount, .screen.game.city .bid-zone .suit-btn { border-radius: 10px; }
-  .screen.game.city .bid-actions [data-action="pass"] { background: linear-gradient(180deg, #4f8df5, #1f4fb8); color: #fff; border: 2px solid #a9c8ff; }
-  .screen.game.city .bid-actions button[name="go"] { background: linear-gradient(180deg, #4fd36a, #17892d); color: #fff; border: 2px solid #b6f5c0; }
-  .screen.game.city .bid-actions [data-action="counter"] { background: linear-gradient(180deg, #ffd85a, #d99a12); color: #3a2400; border: 2px solid #fff0b0; }
-  .screen.game.city .bid-actions [data-action="counter"]:disabled, .screen.game.city .bid-actions button[name="go"]:disabled { opacity: 0.55; }
+  /* Table ovale : velours violet, double bord doré, ombre portée */
+  .screen.game.city .felt { inset: auto; left: 15%; right: 15%; top: 34%; bottom: -18%; border-radius: 50%; background: radial-gradient(ellipse at 50% 40%, #8a3a8c 0, #5c1d62 45%, #34093a 100%) !important; box-shadow: 0 0 0 4px #fff1b8, 0 0 0 9px #c9952e, 0 0 0 12px #6d4510, 0 0 0 14px #e9c46a, 0 24px 60px #000e, inset 0 0 50px #000a !important; }
+  .screen.game.city .felt::after { content: ""; inset: 30% 38%; background: url(/decor/emblem.svg) center / contain no-repeat; opacity: 0.25; }
+  /* Panneaux bleu nuit à bord doré : score, solde, noms, infos */
+  .screen.game.city .scoreboard, .screen.game.city .gt-chip, .screen.game.city .name-pill, .screen.game.city .square-btn, .screen.game.city .land-info { background: var(--navy) !important; border: 2px solid var(--gold) !important; box-shadow: 0 4px 14px #000b, inset 0 1px 0 #ffffff30 !important; color: #fff; }
+  .screen.game.city .name-pill b { color: #fff; }
+  .screen.game.city .scoreboard { border-radius: 14px; }
+  .screen.game.city .scoreboard .us b { color: #7dff9a; } .screen.game.city .scoreboard .them b { color: #ffd27a; }
+  .screen.game.city .seat-avatar { box-shadow: 0 0 0 3px var(--gold), 0 6px 16px #000c; }
+  .land-info { display: flex; flex-direction: column; align-items: center; gap: 6px; position: fixed; z-index: 3; left: 8px; top: 34%; width: 78px; padding: 8px 4px; border-radius: 14px; text-align: center; font: 600 12px var(--ui, sans-serif); }
+  .land-info > div { display: flex; flex-direction: column; align-items: center; width: 100%; padding-top: 4px; border-top: 1px solid #ffffff22; }
+  .land-info > div:first-child { border: 0; padding: 0; }
+  .land-info small { font-size: 11px; opacity: 0.85; } .land-info b { font-size: 20px; line-height: 1.1; }
+  .land-info .li-city { font-size: 11px; color: var(--gold); }
+  .land-info .li-suit { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 9px; background: linear-gradient(180deg, #ffe08a, #d39a1c); color: #1a1030; font-size: 24px; }
+  .land-info .li-suit.red { color: #c4102a; }
+  .land-info em { font-size: 10px; color: #ffb3b3; font-style: normal; }
+  /* Boîte d'enchères : bleu nuit, montants et couleurs en touches claires, gros boutons brillants */
+  .screen.game.city .bid-zone .bid-panel { background: linear-gradient(180deg, #1d2a5af0, #0b1233f2); border: 2px solid var(--gold); border-radius: 18px; box-shadow: 0 12px 34px #000d, inset 0 1px 0 #ffffff30; }
+  .screen.game.city .bid-zone .amount, .screen.game.city .bid-zone .suit-btn { border-radius: 10px; background: linear-gradient(180deg, #ffffff, #e6e0d2); box-shadow: 0 2px 0 #0006; }
+  .screen.game.city .bid-zone .amount.on, .screen.game.city .bid-zone .amount[aria-pressed="true"] { background: linear-gradient(180deg, #ffe08a, #d9a227); }
+  .screen.game.city .bid-actions button { border-radius: 999px !important; font-weight: 800; color: #fff !important; text-shadow: 0 1px 2px #0009; box-shadow: inset 0 2px 0 #ffffff70, inset 0 -3px 0 #0004, 0 3px 8px #000a !important; }
+  .screen.game.city .bid-actions [data-action="pass"] { background: linear-gradient(180deg, #5aa0ff, #1c4fc4) !important; border: 2px solid #b8d4ff !important; }
+  .screen.game.city .bid-actions button[name="go"] { background: linear-gradient(180deg, #55dd6c, #14862b) !important; border: 2px solid #c2f7ca !important; }
+  .screen.game.city .bid-actions [data-action="counter"] { background: linear-gradient(180deg, #ffd34d, #d78a0b) !important; border: 2px solid #fff0b0 !important; color: #3a2000 !important; text-shadow: none; }
+  .screen.game.city .bid-actions button:disabled { filter: saturate(0.5) brightness(0.8); opacity: 0.75; }
 }
+@media (orientation: landscape) and (max-height: 500px) {
+  .screen.game.city .seat.p1 { translate: 92px 0; }
+  .screen.game.city .seat.p3 { translate: -92px 0; }
+  .land-info { top: 30%; width: 74px; }
+  .screen.game.city .scoreboard > div { background: transparent !important; }
+}
+@media (orientation: landscape) and (max-height: 500px) { .screen.game.bidding-me .land-info { display: none; } }

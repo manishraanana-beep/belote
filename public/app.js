@@ -1757,6 +1757,13 @@ function handView(g, me, t) {
     <span class="status-btns">${btn("😊", "react", "round-btn", 'aria-label="Réactions"')}${btn(`${icon("chat")}${t.chat.length > seenChat && sheet !== "chat" ? '<i class="dot"></i>' : ""}`, "chat", "round-btn gold-round", 'aria-label="Discussion"')}</span>
   </div>`;
 }
+// Paysage, tables de ville : panneau « Atout / Contrat / Points » à gauche (caché en portrait par le CSS).
+function landInfo(g, t, me) {
+  const c = contractInfo(g, t, me);
+  const team = me % 2;
+  const pts = g.points ? (g.points[team] ?? 0) + (g.belote?.[team] ?? 0) : 0;
+  return `<aside class="land-info" aria-hidden="true"><div class="li-city">Table ${e(CITY_NAME_FR[t.city] ?? t.city)}</div><div><small>Atout</small><b class="li-suit ${c && isRed(c.suit) ? "red" : ""}">${c ? SUITS[c.suit] : "—"}</b></div><div><small>Contrat</small><b>${c ? c.amount : "—"}</b>${c?.mult > 1 ? `<em>${multLabel(c.mult)}</em>` : ""}</div><div><small>Points</small><b>${fmt(pts)}</b></div></aside>`;
+}
 function gameView() {
   const t = state.table,
     g = t.game,
@@ -1770,6 +1777,7 @@ function gameView() {
   return `<div class="screen game phase-${g.phase} ${vip ? "theme-vip" : "theme-club"} ${myBid ? "bidding-me" : ""} ${watchingBid ? "watching-bid" : ""} ${eq.back} ${t.city ? `tapis tapis-${CITY_FELT[t.city]} city city-${t.city}` : eq.felt?.startsWith("tapis-") || eq.felt?.startsWith("felt-") ? `${eq.felt} tapis` : vip ? "" : eq.felt}">
     <div class="ambient" aria-hidden="true"><i class="lamp l1"></i><i class="lamp l2"></i><i class="leaf f1"></i><i class="leaf f2"></i></div>
     ${topBar(g, t, me)}
+    ${t.city ? landInfo(g, t, me) : ""}
     <main class="arena">
       <div class="felt"></div>
       ${[1, 2, 3].map((r) => seatView(g, t, me, (me + r) % 4)).join("")}
