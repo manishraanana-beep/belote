@@ -2318,3 +2318,14 @@ table.metrics .minus { color: #ff8f8f; }
   .screen.game.city .scoreboard > div { background: transparent !important; }
 }
 @media (orientation: landscape) and (max-height: 500px) { .screen.game.bidding-me .land-info { display: none; } }
+/* Paris : salon dessiné (image de Jacques) en fond, table comprise ; le tapis du jeu devient transparent */
+@media (orientation: landscape) and (max-height: 500px) {
+  .screen.game.city-paris { background: url(/decor/salon-paris.webp) center 70% / cover no-repeat, #120a1c; }
+  .screen.game.city-paris .felt { background: none !important; box-shadow: none !important; }
+  .screen.game.city-paris .felt::after { content: none; }
+  .screen.game.city-paris .game-top { background: none; }
+}
+@media (orientation: landscape) and (max-height: 500px) {
+  .land-info { top: 80px; gap: 3px; padding: 5px 3px; width: 66px; }
+  .land-info b { font-size: 16px; } .land-info .li-suit { width: 26px; height: 26px; font-size: 18px; }
+}
