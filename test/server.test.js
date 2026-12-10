@@ -1900,8 +1900,9 @@ test("connexion : l'ancien canal de l'invité est fermé (4001) seulement après
 test("avatars : anciens avatars remplacés par les portraits", async () => {
   const { legacyAvatar, AVATARS } = await import("../src/server.js");
   assert.equal(legacyAvatar("sophie"), "isabelle");
-  assert.equal(legacyAvatar("chien"), "pierre");
+  assert.equal(legacyAvatar("chien"), "rosa");
   assert.equal(legacyAvatar("av-01"), AVATARS[0]);
-  assert.equal(legacyAvatar("av-10"), AVATARS[1]);
-  assert.equal(legacyAvatar("robot-bleu"), "robot-bleu");
+  assert.equal(legacyAvatar("av-10"), AVATARS[0]);
+  assert.equal(legacyAvatar("robot-bleu"), "robot-blanc");
+  assert.equal(legacyAvatar("robot-or"), "robot-or");
 });

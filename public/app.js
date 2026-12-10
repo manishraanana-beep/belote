@@ -1327,7 +1327,7 @@ function roomView() {
   const slot = (s, i) => {
     if (!s && t.fillBots && !t.stake && !t.quick)
       // Option « Compléter avec des robots » : le robot est déjà montré à sa place ; un ami qui arrive la prend.
-      return `<div class="slot bot-wait"><div class="slot-ring">${avatar(["robot-bleu", "robot-corail", "robot-menthe", "robot-soleil"][i])}</div><b>Robot</b><span class="robot-tag">ROBOT</span><small class="hint">si personne ne vient</small></div>`;
+      return `<div class="slot bot-wait"><div class="slot-ring">${avatar(["robot-blanc", "robot-or", "robot-casque", "robot-blanc"][i])}</div><b>Robot</b><span class="robot-tag">ROBOT</span><small class="hint">si personne ne vient</small></div>`;
     if (!s)
       return `<div class="slot empty"><button type="button" class="slot-ring" data-action="${owner && !t.stake && !t.quick ? "bot" : "friends"}" data-seat="${i}" aria-label="Place libre">+</button><b>Place libre</b>${me >= 0 && !t.quick && !t.lobby ? btn("S’asseoir", "seat", "mini-btn", `data-seat="${i}"`) : ""}</div>`;
     const pv = t.engagedPreview?.[i];

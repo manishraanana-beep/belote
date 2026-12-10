@@ -85,11 +85,11 @@ function rules(input = {}) {
   return r;
 }
 // Avatars illustrés repris des maquettes du graphiste (public/avatars/<id>.webp) ; les robots ont leurs mascottes SVG.
-export const AVATARS = ["marc", "isabelle", "david", "claire", "pierre", "lea", "raoul", "tony"];
+export const AVATARS = ["marc", "isabelle", "david", "claire", "pierre", "lea", "raoul", "tony", "rosa"];
 // Anciens avatars (dessins, avatars gratuits av-01..av-10) : remplacés par les portraits de Jacques (déc. 2026).
-const LEGACY_AVATARS = { jacques: "marc", sophie: "isabelle", camille: "lea", emma: "claire", malik: "david", henri: "raoul", leo: "tony", chat: "pierre", chien: "pierre" };
+const LEGACY_AVATARS = { jacques: "marc", sophie: "isabelle", camille: "lea", emma: "claire", malik: "david", henri: "raoul", leo: "tony", chat: "pierre", chien: "rosa", "robot-bleu": "robot-blanc", "robot-corail": "robot-or", "robot-menthe": "robot-casque", "robot-soleil": "robot-or" };
 export const legacyAvatar = (v) => LEGACY_AVATARS[v] ?? (/^av-\d\d$/.test(v ?? "") ? AVATARS[(Number(v.slice(3)) - 1) % AVATARS.length] : v);
-export const BOT_AVATARS = ["robot-bleu", "robot-corail", "robot-menthe", "robot-soleil"];
+export const BOT_AVATARS = ["robot-blanc", "robot-or", "robot-casque"];
 // Robots : prénoms et avatars tirés au hasard, jamais deux fois les mêmes à une table.
 // Ils restent toujours signalés comme robots (badge « Robot ») : aucun ne se fait passer pour un joueur.
 const BOT_NAMES = [
@@ -2493,8 +2493,7 @@ export function createApp({
     ];
     const cardFile =
       /^cards\/(?:[789]|10|[JQKA])[SHCD](?:-200)?\.(?:svg|webp)$/.test(rel) ||
-      (/^avatars\/[a-z-]+\.webp$/.test(rel) && AVATARS.includes(rel.slice(8, -5))) ||
-      (/^avatars\/[a-z-]+\.svg$/.test(rel) && BOT_AVATARS.includes(rel.slice(8, -4))) ||
+      (/^avatars\/[a-z-]+\.webp$/.test(rel) && [...AVATARS, ...BOT_AVATARS].includes(rel.slice(8, -5))) ||
       /^fonts\/[a-z0-9-]+\.woff2$/.test(rel) && existsSync(path.join(root, "public", rel)) ||
       /^decor\/[a-z0-9-]+\.(?:svg|webp)$/.test(rel) || rel === "decor/logo-mail.png" ||
       /^shop\/(?:avatars|emoji|backs|felts|frames)\/[a-z0-9-]+\.webp$/.test(rel) ||
