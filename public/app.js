@@ -754,7 +754,7 @@ function playHero() {
         <button type="button" class="${classic ? "" : "on"}" data-action="arcMode" data-mode="contree" aria-pressed="${!classic}">Contrée</button>
         <button type="button" class="${classic ? "on" : ""}" data-action="arcMode" data-mode="classique" aria-pressed="${classic}">Classique</button>
       </div>
-      <button type="button" class="gold-btn a-play" data-action="${classic ? "quickClassic" : "quick"}">JOUER<small class="a-play-sub">Partie rapide en 750 points${state.player.account && state.player.wallet.available / 2 >= 200 + feeOf(200) ? ` · 200 jetons${feeOf(200) ? ` + droit de table ${feeOf(200)}` : ""}` : ""}</small></button>
+      <button type="button" class="gold-btn a-play" data-action="${classic ? "quickClassic" : "quick"}">JOUER<small class="a-play-sub">Partie rapide en 750 points · gratuite</small></button>
     </section>`;
 }
 function arcadeHome() {
@@ -767,11 +767,11 @@ function arcadeHome() {
     `<div class="a-hud">
       <button type="button" class="a-me" data-action="go" data-page="profile" aria-label="Mon profil">${avatar(p.avatar)}<i class="a-lvl">${l.index + 1}</i></button>
       <div class="a-me-txt"><b>${e(p.name)}</b><div class="bar a-xp"><i class="w${Math.round(l.progress * 20) * 5}"></i></div></div>
-      <div class="a-wallet"><button type="button" data-action="wallet" aria-label="Portefeuille"><i class="a-coin"></i><b>${fmt(p.wallet.available / 2)}</b></button><button type="button" class="a-plus" data-action="shop" aria-label="Acheter des jetons">+</button></div>
+      <div class="a-wallet"><b>${fmt(p.ranking?.points ?? 200)} pts</b></div>
     </div>
     <img class="a-logo" src="/decor/logo.webp" alt="Belote Prestige" draggable="false">
     ${needVerify() ? `<button type="button" class="notice-row" data-action="go" data-page="verify">${icon("mail")} Confirmez votre adresse e-mail ${icon("chevron", "tiny")}</button>` : ""}
-    ${p.account ? "" : `<button type="button" class="notice-row" data-action="go" data-page="register">${icon("user")} Créez votre compte : 2 000 jetons offerts ${icon("chevron", "tiny")}</button>`}
+    ${p.account ? "" : `<button type="button" class="notice-row" data-action="go" data-page="register">${icon("user")} Créez votre compte pour enregistrer votre classement ${icon("chevron", "tiny")}</button>`}
     ${invitesBlock()}
     ${playHero()}
     ${friendsOnline()}
@@ -782,10 +782,10 @@ function arcadeHome() {
       const tag = tour?.stage === "open" ? "Inscriptions ouvertes" : tour?.stage === "running" ? "En cours" : tour ? "Bientôt" : "";
       return `<button type="button" class="a-banner a-tour" data-action="go" data-page="tournaments"><img src="/decor/club-vip.webp" alt="">${tag ? `<span class="a-tag coral">${tag}</span>` : ""}<b>${tour ? e(tour.name) : "Tournois"}</b><small>${nextTourLine()}</small></button>`;
     })()}
-    <button type="button" class="a-banner a-vip" data-action="go" data-page="vip"><img src="/decor/f-vip.webp" alt=""><b>Jouer entre amis</b><small>Tables privées, gratuites ou avec mise</small></button>
+    <button type="button" class="a-banner a-vip" data-action="go" data-page="vip"><img src="/decor/f-vip.webp" alt=""><b>Jouer entre amis</b><small>Tables privées gratuites</small></button>
     <div class="a-shortcuts">
       ${p.account ? `<button type="button" data-action="referral"><span class="a-sc">${aIcon("gift")}</span>Parrainer</button>` : ""}
-      ${p.account ? `<button type="button" data-action="wheel"><span class="a-sc">${aIcon("wheel")}${wheelReady() ? '<i class="dot"></i>' : ""}</span>Roue</button>` : ""}
+      
       <button type="button" data-action="go" data-page="classement"><span class="a-sc">${aIcon("trophy")}</span>Classement</button>
     </div>`,
     { backBtn: false, tabs: true, cls: "page-home page-arcade" },
@@ -804,7 +804,7 @@ function homePage() {
     </div>
     ${p.account && p.wallet.loginBonus?.amount > 0 ? (wheelReady() ? `<p class="bonus-line">${btn("🎡 La roue du jour vous attend ! Tourner", "wheel", "inline-link")}</p>` : `<p class="bonus-line">🎡 Prochaine roue du jour dans <b data-countdown="${p.wallet.loginBonus.next}"></b>${p.wallet.loginBonus.streak ? ` · série ${p.wallet.loginBonus.streak} j 🔥` : ""}</p>`) : ""}
     ${needVerify() ? `<button type="button" class="notice-row" data-action="go" data-page="verify">${icon("mail")} Confirmez votre adresse e-mail ${icon("chevron", "tiny")}</button>` : ""}
-    ${p.account ? "" : `<button type="button" class="notice-row" data-action="go" data-page="register">${icon("user")} Créez votre compte : 2 000 jetons offerts ${icon("chevron", "tiny")}</button>`}
+    ${p.account ? "" : `<button type="button" class="notice-row" data-action="go" data-page="register">${icon("user")} Créez votre compte pour enregistrer votre classement ${icon("chevron", "tiny")}</button>`}
     ${playHero()}
     ${live ? `<p class="live-now"><i class="live-dot"></i>${live} partie${live > 1 ? "s" : ""} en cours en ce moment</p>` : ""}
     ${invitesBlock()}
@@ -816,7 +816,7 @@ function homePage() {
     </div>
     <div class="quick-tiles">
       ${state.player.account ? qtile("gift", "Parrainer", "referral") : ""}
-      ${state.player.account ? qtile("wheel", "Roue", "wheel", "", wheelReady() ? '<i class="dot"></i>' : "") : ""}
+      
       ${qtile("friends", "Amis", "friends", "", pending ? `<i class="badge-n">${pending}</i>` : "")}
       ${qtile("rank", "Classement", "go", 'data-page="classement"')}
     </div>
@@ -859,27 +859,25 @@ function friendsOnline() {
 function stakeTables() {
   const levels = [...new Set(state.tables.filter((t) => t.lobby && t.stake).map((t) => t.stake))].sort((a, b) => a - b);
   if (!levels.length) return "";
-  return `<h2 class="section orn-title">Tables avec mise</h2>${stakeGrid(levels)}<p class="robot-note">${icon("robot")}<span>Tables automatiquement complétées avec d’autres joueurs. Les places encore libres après quelques secondes sont prises par des robots.</span></p>`;
+  return `<h2 class="section orn-title">Divisions classées</h2>${stakeGrid(levels)}<p class="robot-note">${icon("robot")}<span>Tables automatiquement complétées avec d’autres joueurs. Les places encore libres après quelques secondes sont prises par des robots.</span></p>`;
 }
 // Droit de table (fixé par le serveur), lu sur une table de même mise.
 const feeOf = (stake) => state.tables.find((t) => t.stake === stake)?.fee ?? (stake && shopConfig?.tableFeePct ? Math.round((stake * shopConfig.tableFeePct) / 100) : 0);
 const stakeLevels = () => [...new Set(state.tables.filter((t) => t.lobby && t.stake).map((t) => t.stake))].sort((a, b) => a - b);
 function stakeGrid(levels) {
-  return `<div class="stake-grid">${levels
-    .map((stake) => {
-      const [cls, title] = STAKE_LOOK[stake] ?? ["royale", `Table à ${fmt(stake)}`];
-      const gain = state.tables.find((t) => t.stake === stake)?.gain ?? stake;
-      // Ville trop chère : cadenas, « Il te manque X jetons », bouton qui ouvre directement la boutique.
-      const bal = Math.floor((state.player.wallet?.available ?? 0) / 2);
-      const locked = !!state.player.account && bal < stake;
-      return `<button type="button" class="stake-card ${cls} ${locked ? "locked" : ""}" data-action="${locked ? "shop" : "playLobby"}" ${locked ? "" : `data-stake="${stake}"`}>
-        <span class="sc-photo" aria-hidden="true"></span>
-        <span class="sc-chip">${locked ? icon("lock") : `<b>${fmt(stake)}</b><small>jetons</small>`}</span>
-        <span class="sc-main"><b>${title}<i class="sc-flag" aria-hidden="true"></i></b><small>${locked ? `Il te manque <b>${fmt(stake - bal)}</b> jetons` : `Mise ${fmt(stake)} · gain +${fmt(gain)}`}</small></span>
-        <span class="sc-go">${locked ? "Débloquer" : "Jouer"}</span>
-      </button>`;
-    })
-    .join("")}</div>`;
+  const points = state.player.ranking?.points ?? 200;
+  return `<div class="stake-grid">${levels.map(stake => {
+    const [cls, title] = STAKE_LOOK[stake] ?? ["royale", "Division"];
+    const d = state.player.ranking?.divisions?.find(x => x.id === cls);
+    if (!d) return "";
+    const locked = !state.player.account || points < d.min;
+    return `<button type="button" class="stake-card ${cls} ${locked ? "locked" : ""}" data-action="${locked ? "" : "playLobby"}" ${locked ? "disabled" : `data-stake="${stake}"`}>
+      <span class="sc-photo" aria-hidden="true"></span>
+      <span class="sc-chip">${locked ? icon("lock") : `<b>${fmt(d.min)}</b><small>pts</small>`}</span>
+      <span class="sc-main"><b>${title}<i class="sc-flag" aria-hidden="true"></i></b><small>${locked ? (!state.player.account ? "Compte requis" : `Encore ${fmt(d.min-points)} pts`) : `Victoire +${d.win} · Défaite −${d.loss}`}</small></span>
+      <span class="sc-go">${locked ? "Verrouillée" : "Jouer gratuitement"}</span>
+    </button>`;
+  }).join("")}</div>`;
 }
 function tableCard(t) {
   const busy = t.status === "Partie en cours";
