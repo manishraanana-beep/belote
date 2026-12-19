@@ -777,9 +777,10 @@ export function createApp({
       if (!p) continue;
       const won = seat % 2 === winTeam;
       let ranking = null;
-      if (t.quick && !t.practice && !t.money && p.accountId && g.scores[0] !== g.scores[1]) {
+      const division = cityDivision(t);
+      if ((t.quick || division) && !t.practice && !t.money && p.accountId && g.scores[0] !== g.scores[1]) {
         const points = p.rating ?? INITIAL_RATING;
-        ranking = points < INITIAL_RATING ? qualificationResult(points, won) : rankedResult(points, "paris", won);
+        ranking = points < INITIAL_RATING ? qualificationResult(points, won) : rankedResult(points, division?.id ?? "paris", won);
         p.rating = ranking.points;
       }
       p.stats.games++;
@@ -912,14 +913,16 @@ export function createApp({
     // « Jouer maintenant » : partie courte en 750 points ; tables des villes : 1 000 points.
     if (t.quick || t.lobby) Object.assign(t.rules, { target: t.rules.variant === "classique" ? CLASSIC_TARGET : t.quick ? QUICK_TARGET : DEFAULT_RULES.target, allPass: "rotate" });
     const gameId = id();
-    if (t.houseBots) {
+    const division = cityDivision(t);
+    if (division) check(t.seats.every(s => s.bot || cityEligible(db.players[s.id], t)), "Classement insuffisant pour cette ville");
+    if (t.houseBots && !division) {
       // Partie rapide : les robots jouent pour la Maison. La mise d'origine est reprise à chaque partie
       // (revanche comprise) ; elle n'est suspendue que si un joueur n'a pas de compte ou pas les crédits.
       t.quickStake ??= t.stake;
       const humans = t.seats.filter((s) => !s.bot).map((s) => db.players[s.id]);
       t.stake = humans.some((h) => !h?.accountId || economy.available(h) < toUnits(t.quickStake + economy.tableFee(t.quickStake))) ? 0 : t.quickStake;
     }
-    if (t.stake) {
+    if (t.stake && !division) {
       if (!t.houseBots) check(t.seats.every((s) => !s.bot), "Les parties avec jetons se jouent entre quatre joueurs");
       check(t.seats.every((s) => s.bot || db.players[s.id]?.accountId), "Chaque joueur doit avoir un compte pour jouer avec des jetons");
       t.gameId = gameId;
@@ -981,7 +984,10 @@ export function createApp({
     for (const s of t.seats) if (s?.bot && botsVote && !s.owner) t.rematch.votes[s.id] = true;
     const ready = t.seats.every((s) => s && t.rematch.votes[s.id]);
     if (!ready) return;
-    if (t.stake) {
+    if (cityDivision(t)) {
+      t.rematch.blocked = t.seats.filter(s => !s.bot && !cityEligible(db.players[s.id], t)).map(s => s.name);
+      if (t.rematch.blocked.length) return;
+    } else if (t.stake) {
       t.rematch.blocked = t.seats.filter((s) => (s.bot ? !t.houseBots : economy.available(db.players[s.id]) < 2 * t.stake + toUnits(economy.tableFee(t.stake)))).map((s) => s.name);
       if (t.rematch.blocked.length) return;
     }
@@ -1079,6 +1085,9 @@ export function createApp({
     check(++r.n <= 25, "Trop de requêtes");
   }
   // Le joueur doit disposer de la mise, sans compter les crédits déjà réservés ailleurs.
+  function cityDivision(t) { return t.lobby ? DIVISIONS.find(d => d.id === CITIES[t.stake]?.[0]) : undefined; }
+  function cityEligible(p, t) { const d = cityDivision(t); return !d || !!p?.accountId && (p.rating ?? INITIAL_RATING) >= d.min; }
+  function canJoinTable(p, t) { if (cityDivision(t)) check(cityEligible(p, t), "Classement insuffisant pour cette ville"); else canStake(p, t.stake); }
   function canStake(p, stake) {
     if (!stake) return;
     check(p.accountId, "Créez un compte pour jouer avec des jetons");
@@ -1150,7 +1159,8 @@ export function createApp({
     if (cur && (cur.game ? cur.game.phase !== "finished" : cur.seats.some((s) => s && !s.bot && s.id !== p.id) || cur.tournament)) return false;
     if (x.seats.some((s) => s && !s.bot && blockedEither(p, db.players[s.id] ?? {}))) return false;
     const stake = stakeKey(x);
-    if (stake && (!p.accountId || economy.available(p) < toUnits(stake + economy.tableFee(stake)))) return false;
+    if (cityDivision(x)) { if (!cityEligible(p, x)) return false; }
+    else if (stake && (!p.accountId || economy.available(p) < toUnits(stake + economy.tableFee(stake)))) return false;
     return true;
   }
   function callPlayers(x, now) {
@@ -1301,7 +1311,7 @@ export function createApp({
           target.seats.some((s) => !s),
           "Table complète",
         );
-        canStake(p, target.stake);
+        canJoinTable(p, target);
         if (target.vip) {
           validateInvite(target, d);
           if (!target.pending.includes(pid)) target.pending.push(pid);
@@ -1321,8 +1331,8 @@ export function createApp({
         // le plus de joueurs, sans invitation ; la partie démarre seule à quatre.
         check(!db.settings.maintenance, "Entrées temporairement fermées");
         const stake = Number(d.stake);
-        check(LOBBY.includes(stake), "Mise inconnue");
-        canStake(p, stake);
+        check(LOBBY.includes(stake), "Ville inconnue");
+        canJoinTable(p, { lobby: true, stake });
         if (p.tableId) {
           const cur = db.tables[p.tableId];
           check(!cur?.game || cur.game.phase === "finished", "Quittez votre table actuelle");
@@ -1760,7 +1770,7 @@ export function createApp({
         check(target, "Table fermée");
         check(!target.game || target.game.phase === "finished", "La partie a déjà commencé");
         check(!p.tableId || p.tableId === target.id, "Quittez votre table actuelle");
-        canStake(p, target.stake);
+        canJoinTable(p, target);
         if (target.vip && !inv.fromOwner) {
           if (!target.pending.includes(pid)) target.pending.push(pid);
         } else seatPlayer(target, p, Number.isInteger(inv.seat) && !target.seats[inv.seat] ? inv.seat : undefined);
