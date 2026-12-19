@@ -830,6 +830,10 @@ export function createApp({
         challenges: prog.challenges.map((c) => c.label),
       };
     }
+    const rankedPlayers = Object.values(db.players).filter(p => p.accountId && !p.banned && p.stats?.games > 0).sort((a,b) => (b.rating ?? INITIAL_RATING) - (a.rating ?? INITIAL_RATING) || b.stats.wins - a.stats.wins);
+    for (const [pid, result] of Object.entries(t.results)) {
+      if (result.ranking) result.ranking.position = rankedPlayers.findIndex(p => p.id === pid) + 1;
+    }
     if (t.tournament) tournaments.matchFinished(t.id, winTeam, g.scores);
     // Les joueurs remplacés par un robot restent engagés : leur résultat leur est aussi communiqué.
     for (const r of settlement?.rows ?? []) {
