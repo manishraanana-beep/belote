@@ -1104,7 +1104,7 @@ export function createApp({
   }
   const stakeOf = (v) => {
     const n = Number(v ?? 0);
-    check(n === 0 || STAKES.includes(n), "Mise invalide");
+    check(n === 0, "Les mises sont désactivées");
     return n;
   };
   const blockedEither = (a, b) => !!(a.blocked?.[b.id] || b.blocked?.[a.id]);
@@ -2184,24 +2184,25 @@ export function createApp({
     if (url.pathname === "/api/shop/config") {
       const c = economy.config;
       return json(res, 200, {
-        packs: packBonuses(c.packs).map(({ id, name, credits, price, priceCents, bonus, founder, item, once, note }) => ({ id, name, credits, price, priceCents, bonus, founder, item, once, note })),
+        packs: [],
         founderUntil: c.founderUntil,
         firstPurchaseDoubleAfter: c.firstPurchaseDoubleAfter ?? 0,
         tableFeePct: c.tableFeePct ?? 0,
         commissionPct: c.commissionPct ?? 0,
         piggyCap: c.piggyCap ?? 0,
         piggyBreakPrice: c.piggyBreakPrice ?? null,
-        purchases: c.purchases,
-        stripe: c.stripe,
-        apple: c.apple,
-        google: c.google,
-        test: c.testShop,
+        purchases: false,
+        stripe: false,
+        apple: false,
+        google: false,
+        test: false,
       });
     }
     if (url.pathname.startsWith("/api/shop/") && req.method === "POST") {
       const cfg = economy.config;
       try {
         const action = url.pathname.slice("/api/shop/".length);
+        if (action !== "stripe-webhook") return json(res, 403, { error: "Achats de jetons désactivés" });
         const raw = (await readBody(req, 65536)).toString();
         if (action === "stripe-webhook") {
           // Notification signée par Stripe : peut arriver plusieurs fois, créditée une seule fois.
