@@ -954,15 +954,10 @@ function settingsPage() {
 function legalPage() {
   return shell(
     `<h1 class="page-title">Conditions et confidentialité</h1>
-    <div class="text-card"><h3>Ce que nous conservons</h3><p>Votre pseudo, votre avatar ou photo, votre adresse e-mail si vous créez un compte, vos statistiques, votre historique de parties, de jetons et d’achats. Aucune donnée n’est revendue.</p>
-    <h3>Jetons de jeu</h3><p>Les jetons servent uniquement à jouer. Ils ne peuvent être ni retirés, ni transférés, ni offerts, ni revendus, ni convertis en argent ou en lots réels. Les parties avec jetons sont réservées aux personnes majeures.</p>
+    <div class="text-card"><h3>Ce que nous conservons</h3><p>Votre pseudo, votre avatar ou photo, votre adresse e-mail si vous créez un compte, vos statistiques, votre historique de parties et d’achats. Aucune donnée n’est revendue.</p>
+    <h3>Classement compétitif</h3><p>Les parties sont gratuites. Le classement évolue selon les résultats, sans mise ni récompense monétaire.</p>
     <h3>Vos droits</h3><p>Vous pouvez modifier votre profil et supprimer votre compte à tout moment depuis les réglages : toutes vos données sont alors effacées.</p>
     <h3>Bonne conduite</h3><p>Respect, pas de triche ni d’arrangement entre comptes. Les messages injurieux sont masqués ; les signalements sont examinés par la modération.</p></div>
-    <div class="text-card"><h3>Conditions de vente des jetons</h3>
-    <p>${isIosApp() ? "Les prix sont indiqués par l’App Store avant chaque achat, toutes taxes comprises." : "Les prix sont indiqués en euros, toutes taxes comprises, avant chaque achat."} Un achat crédite immédiatement le nombre de jetons affiché.</p>
-    <p><b>Droit de rétractation :</b> vous disposez de 14 jours après l’achat pour demander le remboursement des jetons achetés qui n’ont pas encore été utilisés, en écrivant à l’aide (Réglages › Aide & contact). Les jetons remboursés sont retirés de votre solde.</p>
-    <p>Sur iPhone, les achats passent par l’App Store (paiement et remboursement gérés par Apple, via reportaproblem.apple.com).</p><p>En cas de remboursement ou d’opposition bancaire, les jetons correspondants sont repris.</p>
-    ${isIosApp() ? "<p>L’historique de vos achats est consultable à tout moment dans votre portefeuille.</p>" : `<p><b>Plafond de dépenses :</b> vous pouvez fixer un plafond mensuel dans votre portefeuille. L’historique de vos achats y est consultable à tout moment.</p>`}</div>
     <div class="stack">${btn("⚖️ Jeu équitable", "go", "line-btn wide", 'data-page="fair"')}${btn("Fermer", "back", "gold-btn wide")}</div>`,
   );
 }
@@ -973,7 +968,7 @@ function fairPage() {
     <p>Les donnes, les robots et les offres ne dépendent <b>jamais</b> de votre solde, de vos pertes ou de vos achats.</p>
     <h3>Les robots</h3><p>Les robots sont toujours signalés par le badge <b>ROBOT</b>. Ils ne voient que ce qu’un joueur humain voit à leur place : leur main et les cartes jouées, jamais les cartes cachées.</p>
     <p>Tous les robots, partenaires comme adversaires, suivent le même système d’annonces (100 : maître à l’atout ; 90 : je cherche le Valet ou le 9 ; 80 : deux As), expliqué dans les règles.</p>
-    <h3>Les jetons</h3><p>Les jetons n’ont aucune valeur hors du jeu : ils ne se gagnent pas contre de l’argent et ne se revendent pas.</p></div>
+    <h3>Compétition</h3><p>Les parties sont gratuites, sans mise. Le classement reflète les résultats des joueurs.</p></div>
     ${btn("Fermer", "back", "gold-btn wide")}`,
   );
 }
@@ -1000,7 +995,7 @@ function vipCreatePage() {
       <label class="toggle-row">${icon("bolt")}<span>Contrée à la volée</span><input type="checkbox" name="flyingCounter" checked><i class="sw"></i></label>
       <label class="toggle-row">${icon("robot")}<span>Compléter avec des robots</span><input type="checkbox" name="fillBots" checked><i class="sw"></i></label>
       <label class="toggle-row">${icon("clock")}<span>Temps de réflexion par tour</span><select name="turnSeconds">${[15, 20, 30, 45, 60].map((n) => `<option value="${n}" ${n === r.turnSeconds ? "selected" : ""}>${n} s</option>`).join("")}</select></label>
-      <div class="lbl">Mise par joueur<div class="seg radio wrap">${[0, ...STAKES].map((n) => `<label><input type="radio" name="stake" value="${n}" ${n ? "" : "checked"}><span>${n ? fmt(n) : "Gratuit"}</span></label>`).join("")}</div><small class="hint">Avec jetons : quatre joueurs humains, perte limitée à la mise.</small></div>
+      <input type="hidden" name="stake" value="0"><p class="hint">Partie gratuite, sans mise.</p>
       <input type="hidden" name="counterWindowSeconds" value="${r.counterWindowSeconds}"><input type="hidden" name="reconnectSeconds" value="${r.reconnectSeconds}"><input type="hidden" name="capotValue" value="${r.capotValue}"><input type="hidden" name="scoring" value="${r.scoring}"><input type="hidden" name="allPass" value="${r.allPass}">${r.beloteRetained ? '<input type="hidden" name="beloteRetained" value="on">' : ""}<input type="hidden" name="beloteCountsContract" value="on">
       <button class="gold-btn wide">${icon("crown")} Créer ma table</button>
     </form>
@@ -1322,9 +1317,7 @@ function roomView() {
       ? `<div class="code-card"><small>Code d’invitation</small><div class="code"><b>${e(t.code)}</b>${btn(icon("copy"), "copyCode", "round-btn small", 'aria-label="Copier le code"')}</div>
         <div class="row2">${btn(`${icon("link")} Copier le lien`, "copyInvite", "line-btn")}${btn(`${icon("share")} Partager`, "shareInvite", "line-btn")}</div>${tableWhatsapp(t)}</div>`
       : "";
-  const stake = t.stake
-    ? `<div class="stake-card">${coins(t.stake, "big")}<div><b>Mise par joueur</b><small>Engagé au lancement : votre solde, au plus ${fmt(2 * t.stake)} (rubicon).${t.fee ? ` Droit de table : ${fmt(t.fee)} jetons, payé au lancement (rendu si la partie est annulée).` : ""}</small></div></div>`
-    : `<p class="free-line">${icon("check")} Partie gratuite</p>`;
+  const stake = `<p class="free-line">${icon("check")} Partie gratuite</p>`;
   const pending = owner
     ? t.pending.map((p) => `<div class="request">${icon("user")}<span><b>${e(p.name)}</b> demande une place</span>${btn("Accepter", "admit", "gold-btn small", `data-player="${p.id}"`)}${btn("Refuser", "reject", "mini-btn ghost", `data-player="${p.id}"`)}</div>`).join("")
     : "";
@@ -1359,7 +1352,7 @@ function contractInfo(g, t, me) {
 const multLabel = (m) => (m === 4 ? "Surcontré" : m === 2 ? "Contré" : "");
 function tableLabel(t) {
   const kind = t.tournament ? `${e(t.tournament.name)}${t.tournament.roundName ? ` · ${e(t.tournament.roundName)}` : ""}` : t.practice ? "Entraînement" : t.vip ? "Table entre amis" : "Table classique";
-  return t.stake ? `${kind} • ${fmt(t.stake)} jetons` : kind;
+  return kind;
 }
 // Bandeau du haut (maquette « Votre annonce ») : logo, solde, table, menu, puis le score Nous / Eux.
 // Thème Arcade : pastille des scores (NOUS · état · EUX) et barre des points de la donne.
@@ -1615,11 +1608,7 @@ function piggyLine() {
 }
 function moneyLines(r) {
   if (r?.ranking) return `<div class="money ${r.ranking.delta >= 0 ? "win" : "lose"}"><b>Votre nouveau classement</b><span>${r.ranking.position ? `${fmt(r.ranking.position)}e au classement général` : "Classement actualisé"}</span></div>`;
-  if (!r || !r.stake) return "";
-  const kind = r.rubicon ? "Rubicon" : "Victoire simple";
-  if (r.delta > 0)
-    return `<div class="money win"><b>Bénéfice : <span data-countup="${r.delta}">${signed(r.delta)}</span> jetons</b><small>${fmt(r.stake + r.delta + (r.commission ?? 0))} récupérés, dont ${fmt(r.stake)} de mise — bénéfice ${signed(r.delta)} · ${kind}</small>${r.adjusted ? '<small class="adjusted">Gain ajusté aux jetons engagés par les adversaires.</small>' : ""}${feeLine(r)}${commissionLine(r)}<span>Nouveau solde ${coins(r.balance)}</span></div>${piggyLine()}`;
-  return `<div class="money lose"><b>Perte : ${signed(r.delta)} jetons</b><small>${kind} · ${fmt(r.engaged)} étaient engagés</small>${feeLine(r)}<span>Nouveau solde ${coins(r.balance)}</span></div>`;
+  return "";
 }
 // Maquette « Choisir votre contrat ».
 // Maquette « Votre annonce ».
@@ -2114,7 +2103,7 @@ async function shareVictory() {
   c.font = "600 54px sans-serif";
   c.fillText(`${fmt(g.scores[me % 2])} à ${fmt(g.scores[1 - (me % 2)])}${t.city ? ` · ${STAKE_LOOK[t.stake]?.[1] ?? t.name}` : ""}`, W / 2, 800);
   const capot = g.history?.some((h) => h.capot && h.contract.seat % 2 === me % 2);
-  const gain = r?.delta > 0 ? `+${fmt(r.delta)} jetons gagnés` : capot ? "avec un capot !" : "";
+  const gain = capot ? "avec un capot !" : "";
   if (gain) {
     c.fillStyle = "#ffd36a";
     c.font = "bold 58px sans-serif";
@@ -2122,7 +2111,7 @@ async function shareVictory() {
   }
   c.fillStyle = "#f6e7b8";
   c.font = "38px sans-serif";
-  c.fillText(code ? "Rejoins-moi : 1 000 jetons offerts !" : "Viens jouer avec moi !", W / 2, 960);
+  c.fillText("Viens jouer avec moi !", W / 2, 960);
   c.font = "32px monospace";
   c.fillText(link.replace(/^https?:\/\//, ""), W / 2, 1010);
   const blob = await new Promise((ok) => cv.toBlob(ok, "image/png"));
@@ -2161,7 +2150,7 @@ function showCall(m) {
   openCall = m.tableId;
   const names = m.players.length > 1 ? `${m.players.slice(0, -1).map(e).join(", ")} et ${e(m.players.at(-1))}` : e(m.players[0] ?? "un joueur");
   modal(
-    `<div class="call-pop"><div class="cp-icon">🃏</div><h2>${m.variant === "classique" ? "Belote classique · " : ""}${m.stake ? `Partie à ${fmt(m.stake)} jetons` : "Partie gratuite"}${m.city ? ` · ${e(m.city)}` : ""}</h2>
+    `<div class="call-pop"><div class="cp-icon">🃏</div><h2>${m.variant === "classique" ? "Belote classique · " : ""}${"Partie gratuite"}${m.city ? ` · ${e(m.city)}` : ""}</h2>
     <p>Voulez-vous jouer avec <b>${names}</b> ?</p>
     <p class="muted small">Réponse attendue <b data-deadline="${m.until}"></b></p>
     <div class="row">${btn("Non merci", "callNo", "line-btn", `data-id="${m.tableId}"`)}${btn(`${icon("cards")} Jouer`, "callYes", "gold-btn", `data-id="${m.tableId}"`)}</div></div>`,
