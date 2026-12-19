@@ -18,3 +18,13 @@ export function rankedResult(points, divisionId, won) {
   if (!Number.isSafeInteger(next)) throw new Error("Classement invalide");
   return { points: next, delta: next - points, division: divisionFor(next)?.id ?? null };
 }
+
+// Initialisation unique du classement, sans crédit de portefeuille.
+export const INITIAL_RATING = 200;
+// Division de qualification gratuite : toujours accessible sous le seuil de Paris.
+export function qualificationResult(points, won) {
+  divisionFor(points);
+  if (points >= INITIAL_RATING || typeof won !== "boolean") throw new Error("Qualification invalide");
+  const next = won ? Math.min(INITIAL_RATING, points + 50) : points;
+  return { points: next, delta: next - points, division: divisionFor(next)?.id ?? null };
+}
