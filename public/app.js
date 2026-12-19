@@ -2438,47 +2438,11 @@ function walletModal() {
   );
 }
 async function shopModal() {
-  try {
-    setShopConfig(await (await fetch("/api/shop/config")).json());
-  } catch {}
-  await loadApplePrices();
-  const c = shopConfig ?? { packs: [], purchases: false };
-  const open = c.purchases || c.test;
-  const noBuy = iosShopClosed();
-  const acc = state.player.account;
-  const w = state.player.wallet;
-  const founder = c.packs.find((x) => x.founder);
-  const packs = c.packs.filter((x) => !x.founder && !x.item);
-  const villePacks = c.packs.filter((x) => x.item && !(x.once && (state.player.purchases ?? []).some((b) => b.pack === x.id && b.status === "paid"))).sort((a, b) => a.priceCents - b.priceCents);
-  // Après l'offre de lancement : premier achat doublé, une seule fois par compte.
-  const firstDouble = c.firstPurchaseDoubleAfter && Date.now() >= c.firstPurchaseDoubleAfter && !(state.player.purchases ?? []).length;
-  // Écran « Plus de jetons » : le gratuit d'abord, puis l'offre Fondateur, puis les packs.
-  const free = [
-    acc && w.loginBonus ? (wheelReady() || w.loginBonus.next <= Date.now() ? btn("🎡 Roue du jour : un tour vous attend", "wheel", "menu-item") : `<p class="free-line">🎡 Prochain tour de roue dans <b data-countdown="${w.loginBonus.next}"></b></p>`) : "",
-    acc ? btn("🎯 Défis du jour", "challenges", "menu-item") : "",
-  ].join("");
-  modal(
-    `<div class="modal-head"><span class="modal-icon">🪙</span><h2>Plus de jetons</h2></div>
-    <p class="muted">Solde : ${coins(state.player.wallet.balance / 2)}</p>
-    <h3 class="wallet-sub">Gratuit</h3><div class="menu-list wide">${free}</div>
-    ${noBuy ? '<p class="muted small">Les jetons se gagnent en jouant : roue du jour, défis et parties gratuites.</p>' : `${founder && state.player.founderOffer ? `<article class="founder-card"><span class="pack-tag">Lancement · jusqu’au ${new Date(c.founderUntil).toLocaleDateString("fr-FR")}</span><b>Pack Fondateur</b><p>${fmt(founder.credits)} jetons + cadre « Fondateur », qui ne sera plus jamais vendu. Une seule fois par compte.</p>${founder.note ? `<small class="pack-note">${e(founder.note)}</small>` : ""}${btn(open ? (c.test && !c.purchases ? "Acheter (test)" : e(packPrice(founder))) : e(packPrice(founder)), "buy", "gold-btn small", `data-pack="${founder.id}"`, !open)}</article>` : ""}
-    ${firstDouble ? `<p class="free-line">🎉 Premier achat doublé : deux fois plus de jetons sur votre tout premier pack.</p>` : ""}
-    <h3 class="wallet-sub">Packs de jetons</h3>
-    <div class="packs">${packs.map((pk) => `<article class="pack ${/royal/i.test(pk.name) ? "royal" : ""}">${pk.bonus ? `<span class="pack-tag">${e(pk.bonus)}</span>` : ""}${pk.name ? `<small class="pack-name">${e(pk.name)}</small>` : ""}<span class="pack-coins">${"<i class=\"coin\"></i>".repeat(Math.min(4, 1 + Math.round(Math.log10(pk.credits / 500))))}</span><b>${fmt(firstDouble ? pk.credits * 2 : pk.credits)}</b><small>jetons</small>${firstDouble ? `<small class="pack-note">au lieu de ${fmt(pk.credits)}</small>` : pk.note ? `<small class="pack-note">${e(pk.note)}</small>` : ""}
-      ${btn(open ? (c.test && !c.purchases ? "Acheter (test)" : e(packPrice(pk))) : e(packPrice(pk)), "buy", "gold-btn small", `data-pack="${pk.id}"`, !open || !state.player.account)}</article>`).join("")}</div>
-    ${
-      villePacks.length
-        ? `<h3 class="wallet-sub">Packs ville</h3><p class="muted small">Jetons + tapis de la ville offert.</p>
-    <div class="packs">${villePacks.map((pk) => `<article class="pack">${pk.name ? `<small class="pack-name">${e(pk.name)}</small>` : ""}<span class="pack-coins">${"<i class=\"coin\"></i>".repeat(Math.min(4, 1 + Math.round(Math.log10(pk.credits / 500))))}</span><b>${fmt(pk.credits)}</b><small>jetons</small>${pk.note ? `<small class="pack-note">${e(pk.note)}</small>` : ""}
-      ${btn(open ? (c.test && !c.purchases ? "Acheter (test)" : e(packPrice(pk))) : e(packPrice(pk)), "buy", "gold-btn small", `data-pack="${pk.id}"`, !open || !state.player.account)}</article>`).join("")}</div>`
-        : ""
-    }
-    ${!state.player.account ? '<p class="warn">Créez un compte pour acheter des jetons.</p>' : open ? "" : '<p class="warn">Les achats ne sont pas encore ouverts. En attendant : bonus du jour, défis et entraînement gratuit.</p>'}
-    ${c.test && !c.purchases ? '<p class="warn">Mode développement : paiement fictif, jamais disponible en production.</p>' : ""}
+  modal(`<div class="modal-head"><h2>Les abonnements Belote Prestige</h2></div>
+    <article class="prestige-card"><b>Gratuit · 0 €</b><ul><li>Parties illimitées</li><li>Toutes les divisions accessibles par le classement</li><li>Publicités entre les parties (prévues)</li></ul></article>
     ${prestigeCard()}
-    <p class="muted small">Achats vérifiés par le serveur (${isIosApp() ? "App Store" : "App Store sur iPhone, Google Play sur Android, paiement sécurisé sur le site"}). Jetons virtuels sans valeur réelle : non échangeables contre de l’argent ou des lots, non transférables entre joueurs, utilisables uniquement dans le jeu. Rétractation de 14 jours sur les jetons non utilisés (conditions de vente). Réservé aux joueurs majeurs.</p>`}`,
-    "sheet-modal",
-  );
+    <article class="prestige-card"><b>Royal · 9,99 € / mois</b><ul><li>Tous les avantages Prestige</li><li>Coach IA et analyse des parties</li><li>Conseils d’annonces et de contres</li><li>Entraînement avec robots experts</li></ul></article>
+    <p class="muted small">Offres en préparation. Aucun paiement disponible dans cette version de test. Les abonnements ne modifient jamais le classement.</p>`, "sheet-modal");
 }
 async function historyModal() {
   const id = crypto.randomUUID();
@@ -2495,10 +2459,7 @@ async function historyModal() {
 }
 // Abonnement Membre Prestige : avantages et état (paiement pas encore ouvert).
 function prestigeCard() {
-  const m = state.player.prestige;
-  return `<article class="prestige-card"><b>⭐ Membre Prestige</b>${
-    m ? `<p class="ok">Vous êtes membre jusqu’au ${new Date(m.until).toLocaleDateString("fr-FR")}.</p>` : (isIosApp() ? "<p>Bientôt disponible</p>" : "<p><b>4,99 € / mois</b>, sans engagement · bientôt disponible</p>")
-  }<ul><li>${fmt(m?.daily ?? 500)} jetons offerts chaque jour (avec la roue)</li><li>Cadre et étoile Prestige visibles à la table</li><li>Voix d’annonce : commentateur sportif, voix du Sud</li></ul></article>`;
+  return `<article class="prestige-card"><b>Prestige · 4,99 € / mois</b><ul><li>Sans publicité</li><li>Salons privés personnalisables</li><li>Tapis, cartes et avatars exclusifs</li><li>Statistiques détaillées</li></ul></article>`;
 }
 // Le plus petit pack qui couvre un manque donné, en bouton direct avec le solde après achat.
 function packSuggest(miss) {
