@@ -365,33 +365,7 @@ function cityCard(v) {
 }
 const CITY_NAME_FR = { paris: "Paris", cannes: "Cannes", monaco: "Monaco", dubai: "Dubaï", vegas: "Las Vegas" };
 function boutiquePage() {
-  const p = state.player,
-    f = page.params.f ?? "all",
-    cat = page.params.cat;
-  const chips = `<div class="shop-chips" role="tablist">${[["all", "Tout"], ...SHOP_GAMMES, ["owned", "Possédés"]].map(([k, l]) => btn(l, "shopFilter", `shop-chip ${f === k && !cat ? "on" : ""}`, `data-f="${k}" role="tab"`)).join("")}</div>`;
-  let body;
-  if (f === "all" && !cat)
-    body = `<h2 class="shop-sub">Collections par ville</h2><div class="shop-grid">${CITY_ORDER.map(cityCard).join("")}</div>
-      <h2 class="shop-sub">Autres objets</h2><div class="shop-grid sg-items">${(p.shop?.items ?? []).filter((x) => !x.ville).map(itemCard).join("")}</div>`;
-  else {
-    const list = (p.shop?.items ?? []).filter((x) => (cat ? x.ville === cat : f === "owned" ? x.owned : x.gamme === f));
-    const title = cat ? CITY_NAME_FR[cat] : SHOP_GAMMES.find(([k]) => k === f)?.[1] ?? "Possédés";
-    const done = cat && list.length && list.every((x) => x.owned);
-    body = `<button type="button" class="shop-back" data-action="shopFilter" data-f="all">${icon("back", "tiny")} Toutes les catégories</button><h2 class="shop-sub">${e(title ?? "")}</h2>
-      ${cat ? `<p class="muted small">${done ? `🏆 Collection complète : titre « ${e(CITY_TITLE[cat])} » débloqué.` : `Tapis, dos de cartes et cadre de ${e(CITY_NAME_FR[cat])} : les trois donnent le titre « ${e(CITY_TITLE[cat])} ».`}</p>` : ""}
-      <div class="shop-grid sg-items">${list.map(itemCard).join("") || `<p class="empty">${f === "owned" ? "Vous ne possédez encore aucun article de la boutique." : "Aucun article."}</p>`}</div>`;
-  }
-  return shell(
-    `<div class="shop-head">
-      ${coinHead()}
-      <h1>La boutique Prestige</h1>
-      ${btn(iosShopClosed() ? "Gagner des jetons" : "Acheter des jetons", "shop", "shop-buy-coins")}
-      <p class="shop-tagline">Personnalisez votre jeu · Achats à l’unité</p>
-    </div>
-    ${chips}${body}
-    <p class="shop-foot">${icon("check", "tiny")} Goodies conservés · Aucun avantage de jeu</p>`,
-    { backBtn: false, tabs: true, cls: "page-boutique page-coinhead" },
-  );
+ return shell(`<div class="shop-head">${coinHead()}<h1>La boutique Prestige</h1><p class="shop-tagline">Parties gratuites et illimitées</p></div>${prestigeCard()}<article class="prestige-card"><b>Royal · 9,99 € / mois</b><p>Coach IA, analyse des parties et tous les avantages Prestige.</p></article><p class="muted small">Abonnements et cosmétiques en préparation. Aucun achat de points.</p>`, {backBtn:false,tabs:true,cls:"page-boutique page-coinhead"});
 }
 // Aperçu « en situation » : l'article tel qu'il apparaîtra pendant une partie.
 function shopPreview(it) {
@@ -873,7 +847,7 @@ function stakeGrid(levels) {
       <span class="sc-photo" aria-hidden="true"></span>
       <span class="sc-chip">${locked ? icon("lock") : `<b>${fmt(d.min)}</b><small>pts</small>`}</span>
       <span class="sc-main"><b>${title}<i class="sc-flag" aria-hidden="true"></i></b><small>${locked ? (!state.player.account ? "Compte requis" : `Encore ${fmt(d.min-points)} pts`) : `Victoire +${d.win} · Défaite −${d.loss}`}</small></span>
-      <span class="sc-go">${locked ? "Verrouillée" : "Jouer gratuitement"}</span>
+      <span class="sc-go">${locked ? "Fermée" : "Jouer"}</span>
     </button>`;
   }).join("")}</div>`;
 }
@@ -1076,9 +1050,10 @@ function classementPage() {
       })
       .catch(() => {});
   }
-  const tab = page.params.tab ?? "wins";
+  const tab = page.params.tab ?? "points";
   const min = ranking?.minGamesForRatio ?? 10;
   const sorters = {
+    points: (a, b) => (b.points ?? 200) - (a.points ?? 200) || b.wins - a.wins,
     wins: (a, b) => b.wins - a.wins || b.ratio - a.ratio || b.games - a.games,
     ratio: (a, b) => b.ratio - a.ratio || b.wins - a.wins,
     games: (a, b) => b.games - a.games || b.wins - a.wins,
@@ -1087,10 +1062,10 @@ function classementPage() {
   const mine = list.findIndex((x) => x.me);
   const medal = (i) => (i < 3 ? `<span class="rk-medal m${i}">${i + 1}</span>` : `<span class="rk-pos">${i + 1}</span>`);
   const row = (x, i) => `<li class="rk-row ${x.me ? "me" : ""}">${medal(i)}${avatar(x.avatar)}<b>${x.cups ? `<span class="rk-cup" title="Vainqueur de tournoi">🏆${x.cups > 1 ? `<small>×${x.cups}</small>` : ""}</span> ` : ""}${e(x.name)}</b>
-    <span class="rk-val ${tab === "wins" ? "on" : ""}"><b>${fmt(x.wins)}</b><small>victoires</small></span>
+    <span class="rk-val ${tab === "points" ? "on" : ""}"><b>${fmt(x.points ?? 200)}</b><small>points</small></span>
     <span class="rk-val ${tab === "ratio" ? "on" : ""}"><b>${x.ratio.toLocaleString("fr-FR")} %</b><small>ratio</small></span>
     <span class="rk-val ${tab === "games" ? "on" : ""}"><b>${fmt(x.games)}</b><small>parties</small></span></li>`;
-  const tabs = [["wins", "Victoires"], ["ratio", "Ratio"], ["games", "Parties"]];
+  const tabs = [["points", "Points"], ["ratio", "Ratio"], ["games", "Parties"]];
   return shell(
     `<h1 class="page-title">Classement</h1>
     <div class="seg tabs rk-tabs">${tabs.map(([k, l]) => btn(l, "go", k === tab ? "on" : "", `data-page="classement" data-tab="${k}"`)).join("")}</div>
@@ -1410,7 +1385,7 @@ function topBar(g, t, me) {
   const c = contractInfo(g, t, me);
   return `<header class="game-top">
     <div class="gt-logo">${logo()}</div>
-    <div class="gt-chips"><span class="gt-chip wallet">${coins(state.player.wallet.available / 2)}</span><span class="gt-chip table" title="${tableLabel(t)}"><i class="poker-chip" aria-hidden="true"></i><span>${t.stake ? `${fmt(t.stake)} jetons` : tableLabel(t)}</span></span></div>
+    <div class="gt-chips"><span class="gt-chip wallet">${fmt(state.player.ranking?.points ?? 200)} pts</span><span class="gt-chip table">${e(STAKE_LOOK[t.stake]?.[1] ?? "Partie gratuite")}</span></div>
     ${btn(icon("menu"), "menu", "square-btn", 'aria-label="Menu de la partie"')}
   </header>
   <div class="scoreboard split" aria-label="Scores">${half("us", "Nous", g, me % 2)}<i></i>${half("them", "Eux", g, 1 - (me % 2))}</div>
