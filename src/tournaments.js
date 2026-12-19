@@ -63,7 +63,7 @@ export function normalize(input, rewardIds) {
   check(validTimeZone(timeZone), "Fuseau horaire inconnu");
   const teams = Number(d.teams);
   check(FORMATS.includes(teams), "Format : 8, 16 ou 32 équipes");
-  const minBalance = Number(d.minBalance ?? 0);
+  const minBalance = 0;
   check(Number.isInteger(minBalance) && minBalance >= 0 && minBalance <= 10_000_000, "Seuil de jetons invalide");
   const r = d.rules ?? {};
   const rules = { target: Number(r.target ?? 1000), turnSeconds: Number(r.turnSeconds ?? 20), flyingCounter: r.flyingCounter !== false };
@@ -79,12 +79,12 @@ export function normalize(input, rewardIds) {
   const pz = d.prizes ?? {};
   const prizes = {};
   for (const k of ["winner", "finalist"]) {
-    prizes[k] = Number(pz[k] ?? 0);
+    prizes[k] = 0;
     check(Number.isInteger(prizes[k]) && prizes[k] >= 0 && prizes[k] <= 1_000_000, "Enjeu invalide");
   }
   // Droit d'entrée en jetons (payé au départ, seulement par les joueurs qui jouent) ;
   // cagnotte = droits d'entrée moins la part de la Maison (10 à 20 %), partagée 70 / 30.
-  const entryFee = Number(d.entryFee ?? 0);
+  const entryFee = 0;
   check(Number.isInteger(entryFee) && entryFee >= 0 && entryFee <= 100_000, "Droit d’entrée invalide");
   const houseCut = Number(d.houseCut ?? 15);
   check(Number.isInteger(houseCut) && houseCut >= 10 && houseCut <= 20, "Part de la Maison : 10 à 20 %");
