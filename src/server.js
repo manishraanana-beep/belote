@@ -789,7 +789,7 @@ export function createApp({
       const team = seat % 2;
       const capot = g.history.some((h) => h.contract.amount === 250 && h.made && h.contract.seat % 2 === team);
       const counterWin = g.history.some((h) => h.multiplier > 1 && !h.made && h.contract.seat % 2 !== team);
-      if (!t.practice) payReferral(p);
+      // Parrainage en jetons désactivé.
       const prog = progression.record(p, {
         practice: t.practice ?? false,
         won,
@@ -1623,21 +1623,10 @@ export function createApp({
           progression.prog(p).equipped[it.kind] = it.id;
         } else progression.equip(p, d.id);
         break;
-      case "shopBuy": {
-        const r = shop.buy(p, String(d.id));
-        // Objet équipable (cadre, tapis, dos, effet) : posé tout de suite, comme le joueur s'y attend.
-        if (["back", "felt", "frame", "effect"].includes(r.item.kind)) progression.prog(p).equipped[r.item.kind] = r.item.id;
-        reply = { bought: r.item.id, balance: r.balance };
-        break;
-      }
-      case "shopGift": {
-        const friend = db.players[String(d.to)];
-        check(friend && p.friends[friend.id], "Choisissez un ami");
-        const r = shop.gift(p, friend, String(d.id), d.note);
-        deliver(friend.id, { kind: "cadeau", title: `🎁 ${p.name} vous a offert un objet`, body: r.note ? `« ${r.note} »` : `${r.item.name} : à découvrir dans votre boutique.` });
-        reply = { gifted: r.item.id, balance: r.balance };
-        break;
-      }
+      case "shopBuy":
+        throw Error("Fonction désactivée dans la version classée");
+      case "shopGift":
+        throw Error("Fonction désactivée dans la version classée");
       case "shopFavorites":
         shop.setFavorites(p, d.ids);
         break;
@@ -1673,12 +1662,8 @@ export function createApp({
         break;
       case "checkin":
         break;
-      case "spin": {
-        check(p.accountId, "Compte requis");
-        const e = loginBonus(p);
-        check(e, "Roue déjà tournée : revenez demain");
-        return { segment: e.segment, amount: toCredits(e.amount), balance: toCredits(e.balance), streak: e.streak, mult: e.mult };
-      }
+      case "spin":
+        throw Error("Fonction désactivée dans la version classée");
       case "wallet":
         return {
           wallet: economy.history(p).map((x) => ({
