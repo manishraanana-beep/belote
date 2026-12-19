@@ -844,11 +844,9 @@ const STAKE_LOOK = { 500: ["paris", "Paris"], 1500: ["cannes", "Cannes"], 5000: 
 const CITY_FELT = { paris: "vert", cannes: "ciel", monaco: "violet", dubai: "rouge", vegas: "ivoire" };
 // Prochain objectif après une victoire : la ville suivante que le solde ne permet pas encore.
 function nextGoal() {
-  const bal = Math.floor(state.player.wallet.available / 2);
-  const next = stakeLevels().find((k) => bal < k + feeOf(k));
-  if (!next) return "";
-  const name = STAKE_LOOK[next]?.[1] ?? `la table à ${fmt(next)}`;
-  return `<p class="next-goal">🎯 Plus que <b>${fmt(next + feeOf(next) - bal)} jetons</b> pour jouer à ${e(name)}</p>`;
+  const points = state.player.ranking?.points ?? 200;
+  const next = state.player.ranking?.divisions?.find(d => d.min > points);
+  return next ? `<p class="next-goal">🎯 Encore <b>${fmt(next.min-points)} points</b> pour ${e(next.name)}</p>` : "";
 }
 // Accueil : amis connectés et disponibles, défi en un clic (table privée gratuite, l'ami est invité).
 function friendsOnline() {
@@ -1587,7 +1585,8 @@ function finalResult(g, t, me) {
   const mine = votes[state.player.id];
   const blocked = t.rematch?.blocked ?? [];
   // Solde inférieur à la mise : « Rejouer » verrouillé, le gratuit d'abord, puis le plus petit pack qui suffit.
-  const short = !won && state.player.account && t.stake && !t.tournament ? Math.max(0, Math.ceil(t.stake + feeOf(t.stake) - state.player.wallet.available / 2)) : 0;
+  const division = state.player.ranking?.divisions?.find(d => d.id === STAKE_LOOK[t.stake]?.[0]);
+  const short = division ? Math.max(0, division.min - (r?.ranking?.points ?? state.player.ranking?.points ?? 200)) : 0;
   return `<div class="overlay-page final ${won ? "win" : "lose"}"><div class="op-inner">
     ${won ? '<div class="confetti" aria-hidden="true">' + "<i></i>".repeat(14) + "</div>" : ""}
     ${won ? '<img class="art final-art-img" src="/decor/victoire.webp" alt="" draggable="false">' : `<div class="final-art">${avatar(t.seats[me]?.avatar, "xl")}${avatar(t.seats[(me + 2) % 4]?.avatar, "xl")}</div>`}
@@ -1608,9 +1607,8 @@ function finalResult(g, t, me) {
           }</p>
       ${btn(`${icon("trophy")} Voir le tableau du tournoi`, "backToTour", "gold-btn wide")}`
         : `<div class="votes">${t.seats.map((s) => `<span class="vote ${s && votes[s.id] ? "ok" : ""}" title="${e(s?.name ?? "")}">${avatar(s?.avatar)}<i>${s && votes[s.id] ? "✓" : "…"}</i></span>`).join("")}</div>
-    ${t.stake ? `<p class="op-note">${e(stakeRisk(t.stake))}</p>` : ""}
-    ${blocked.length ? `<p class="warn">Solde insuffisant pour ${blocked.map(e).join(", ")}. ${btn("Boutique", "shop", "inline-link")} · ${btn("Tables moins chères", "cheaper", "inline-link")}</p>` : ""}
-    ${short ? lostFunds(t.stake, short) : ""}
+    ${blocked.length ? `<p class="warn">Classement insuffisant pour ${blocked.map(e).join(", ")}.</p>` : ""}
+    ${short ? `<p class="warn">Encore ${fmt(short)} points pour retrouver cette division.</p>` : ""}
     ${mine ? '<p class="waiting-vote">En attente des autres joueurs…</p>' : btn(`${short ? icon("lock") : icon("refresh")} Rejouer avec cette table`, "rematchYes", "gold-btn wide", "", !!short)}
     ${btn(`${icon("home")} Retour au salon`, "rematchNo", "line-btn wide")}
     ${btn(`${icon("logout")} Quitter la table`, "leave", "line-btn wide small")}`
@@ -1641,6 +1639,7 @@ function piggyLine() {
   return `<div class="piggy-mini"><small>🐷 Tirelire : ${fmt(w.piggy)} / ${fmt(w.piggyCap)}</small><div class="bar"><i class="w${pct}"></i></div></div>`; // Bouton « Casser la tirelire » masqué tant que l’achat n’est pas disponible (règle App Store 2.1) : remettre `${w.piggy >= w.piggyCap ? btn("Casser la tirelire", "piggyBreak", "text-link") : ""}`
 }
 function moneyLines(r) {
+  if (r?.ranking) return `<div class="money ${r.ranking.delta >= 0 ? "win" : "lose"}"><b>${signed(r.ranking.delta)} points de classement</b><span>Nouveau classement : ${fmt(r.ranking.points)} pts</span></div>`;
   if (!r || !r.stake) return "";
   const kind = r.rubicon ? "Rubicon" : "Victoire simple";
   if (r.delta > 0)
@@ -2972,8 +2971,9 @@ document.addEventListener("click", async (ev) => {
         go("register");
         break;
       }
-      if (needFunds(stake)) break;
-      ask("playLobby", { stake }, () => toast(`Table à ${fmt(stake)} : en attente de joueurs…`));
+      const d = state.player.ranking?.divisions?.find(x => x.id === STAKE_LOOK[stake]?.[0]);
+      if (!d || (state.player.ranking?.points ?? 200) < d.min) { toast("Classement insuffisant"); break; }
+      ask("playLobby", { stake }, () => toast(`${d.name} : en attente de joueurs…`));
       break;
     }
     case "wallet":
