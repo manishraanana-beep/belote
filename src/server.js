@@ -1,3 +1,5 @@
+import { INITIAL_RATING, DIVISIONS, divisionFor } from "./divisions.js";
+import { membershipBenefits } from "./membership.js";
 import http from "node:http";
 import { WebSocketServer } from "ws";
 import { createHash, randomBytes, randomInt, scryptSync, timingSafeEqual } from "node:crypto";
@@ -585,6 +587,8 @@ export function createApp({
   }
   function playerView(p) {
     return {
+      ranking: { points: p.rating ?? INITIAL_RATING, division: divisionFor(p.rating ?? INITIAL_RATING)?.id ?? null, divisions: DIVISIONS },
+      membership: membershipBenefits(p.membership),
       // Historique des achats (portefeuille) : les 20 derniers.
       founderOffer: founderOk(p),
       prestige: isPrestige(p) ? { until: p.prestige.until, daily: PRESTIGE_DAILY } : null,
