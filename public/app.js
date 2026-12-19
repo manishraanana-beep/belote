@@ -411,7 +411,6 @@ function shopItemModal(id) {
 function shopFundsModal(it, missing) {
   const w = state.player.wallet;
   const free = [
-    w.loginBonus && (wheelReady() || w.loginBonus.next <= Date.now()) ? btn("🎡 Roue du jour : un tour vous attend", "wheel", "menu-item") : "",
     btn("🎯 Défis du jour", "challenges", "menu-item"),
   ].join("");
   modal(
@@ -776,7 +775,6 @@ function homePage() {
     <div class="me-row">
       <button type="button" class="me" data-action="go" data-page="profile">${framed(avatar(p.avatar, "lg ring"))}<span><b>${e(p.name)} ${icon("chevron", "tiny")}</b><small>${levelTitle()}</small></span></button>
     </div>
-    ${p.account && p.wallet.loginBonus?.amount > 0 ? (wheelReady() ? `<p class="bonus-line">${btn("🎡 La roue du jour vous attend ! Tourner", "wheel", "inline-link")}</p>` : `<p class="bonus-line">🎡 Prochaine roue du jour dans <b data-countdown="${p.wallet.loginBonus.next}"></b>${p.wallet.loginBonus.streak ? ` · série ${p.wallet.loginBonus.streak} j 🔥` : ""}</p>`) : ""}
     ${needVerify() ? `<button type="button" class="notice-row" data-action="go" data-page="verify">${icon("mail")} Confirmez votre adresse e-mail ${icon("chevron", "tiny")}</button>` : ""}
     ${p.account ? "" : `<button type="button" class="notice-row" data-action="go" data-page="register">${icon("user")} Créez votre compte pour enregistrer votre classement ${icon("chevron", "tiny")}</button>`}
     ${playHero()}
@@ -1013,10 +1011,6 @@ function tourChip(t) {
 function rewardsText(t) {
   const lines = [];
   const names = (ids) => ids.map((x) => REWARD_NAMES[x] ?? x).join(", ");
-  if (t.entryFee) lines.push(`🎟️ Droit d’entrée : ${t.entryFee} jetons par joueur, payé au départ (rien si vous ne jouez pas)`);
-  if (t.entryFee) lines.push(`🏦 Cagnotte${t.pot != null ? ` : ${t.pot} jetons` : ""} — droits d’entrée moins ${t.houseCut} % (part du jeu) ; 70 % aux vainqueurs, 30 % aux finalistes`);
-  if (t.prizes?.winner) lines.push(`💰 Enjeu vainqueurs : ${t.prizes.winner} jetons par joueur`);
-  if (t.prizes?.finalist) lines.push(`💰 Enjeu finalistes : ${t.prizes.finalist} jetons par joueur`);
   if (t.rewards.winner.length) lines.push(`🏆 Vainqueurs : ${names(t.rewards.winner)}`);
   if (t.rewards.finalist.length) lines.push(`🥈 Finalistes : ${names(t.rewards.finalist)}`);
   if (t.rewards.participant.length) lines.push(`🎟️ Participants : ${names(t.rewards.participant)}`);
@@ -1030,7 +1024,7 @@ const REWARD_NAMES = {
   "back-velours": "dos de cartes Velours VIP",
   "felt-velours": "tapis Velours violet",
 };
-const minLine = (t) => (t.minBalance ? `Solde minimum requis : ${fmt(t.minBalance)} jetons. ` : "") + "Inscription gratuite, aucun jeton prélevé.";
+const minLine = () => "Inscription gratuite, sans mise.";
 // ———————————————— classement des joueurs
 let ranking = null,
   rankingAt = 0;
@@ -1588,7 +1582,6 @@ function lostFunds(stake, miss) {
   const w = state.player.wallet;
   const city = STAKE_LOOK[stake]?.[1];
   const free = [
-    w.loginBonus && (wheelReady() || w.loginBonus.next <= Date.now()) ? btn("🎡 Roue du jour : un tour vous attend", "wheel", "menu-item") : "",
     btn("🎯 Défis du jour", "challenges", "menu-item"),
   ].join("");
   return `<div class="lost-funds"><p class="missing">Plus que <b>${fmt(miss)} jetons</b> pour jouer à ${e(city ?? `la table à ${fmt(stake)}`)}.</p><div class="menu-list wide">${free}</div>${packSuggest(miss)}</div>`;
@@ -2010,10 +2003,10 @@ function referralModal(r) {
   const link = `${siteOrigin()}/?ref=${r.code}`;
   modal(
     `<div class="ref-box"><div class="cp-icon">🎁</div><h2>Parrainez vos amis</h2>
-    <p>Invitez un ami : dès qu’il a terminé ses 10 premières parties (adresse e-mail vérifiée), vous recevez <b>chacun ${fmt(r.credits)} jetons</b>.</p>
+    <p>Invitez vos amis à rejoindre Belote Prestige et à jouer gratuitement.</p>
     <div class="ref-link"><code>${e(link)}</code></div>
     <div class="row">${btn(`${icon("link")} Copier`, "refCopy", "line-btn", `data-link="${e(link)}" data-credits="${r.credits}"`)}${btn("📤 Partager", "refShare", "gold-btn", `data-link="${e(link)}" data-credits="${r.credits}"`)}</div>
-    <p class="muted small">${r.count ? `${r.count} ami${r.count > 1 ? "s" : ""} parrainé${r.count > 1 ? "s" : ""} · ${fmt(r.count * r.credits)} jetons gagnés` : "Aucun ami parrainé pour l’instant."}</p></div>`,
+    <p class="muted small">${r.count ? `${r.count} ami${r.count > 1 ? "s" : ""} parrainé${r.count > 1 ? "s" : ""}` : "Aucun ami parrainé pour l’instant."}</p></div>`,
     "sheet-modal ref-modal",
   );
 }
@@ -2445,7 +2438,6 @@ function fundsModal(stake) {
   const w = state.player.wallet;
   const cheaper = state.tables.filter((t) => t.stake < stake && t.available && t.status !== "Partie en cours");
   const free = [
-    w.loginBonus && (wheelReady() || w.loginBonus.next <= Date.now()) ? btn("🎡 Roue du jour : un tour vous attend", "wheel", "menu-item") : "",
     btn("🎯 Défis du jour", "challenges", "menu-item"),
     ...cheaper.slice(0, 2).map((t) => btn(t.stake ? `🏆 Gagner à ${e(t.name)} +${fmt(t.gain ?? t.stake)}` : `⚡ ${e(t.name)}`, "join", "menu-item", `data-table="${t.id}"`)),
   ].join("");
@@ -2618,7 +2610,7 @@ document.addEventListener("click", async (ev) => {
     case "refShare":
     case "refCopy": {
       const link = el.dataset.link;
-      const text = `Viens jouer à la belote avec moi sur Belote Prestige ! On reçoit chacun ${fmt(Number(el.dataset.credits))} jetons après tes 10 premières parties :`;
+      const text = `Viens jouer à la belote avec moi sur Belote Prestige ! Les parties sont gratuites :`;
       // Le lien est passé une seule fois (url) : le partage du téléphone l'ajoute lui-même au texte.
       if (a === "refShare" && navigator.share) navigator.share({ title: "Belote Prestige", text, url: link }).catch(() => {});
       else navigator.clipboard?.writeText(link).then(() => toast("Lien copié"), () => toast(link));
@@ -2640,10 +2632,7 @@ document.addEventListener("click", async (ev) => {
       cmd("fillNow");
       break;
     case "spin":
-      spinWheel();
-      break;
     case "wheel":
-      wheelModal();
       break;
     case "vibra":
       setVibra(!vibra);
@@ -2908,7 +2897,6 @@ document.addEventListener("click", async (ev) => {
       shopModal();
       break;
     case "piggyBreak":
-      piggyModal();
       break;
     case "shopFilter":
       setPage({ ...page, params: { f: el.dataset.f } });
@@ -3470,12 +3458,9 @@ async function connect() {
           try {
             localStorage.removeItem("beloteRef");
           } catch {}
-          ask("referral", { code: refPending }, (r) => toast(`🎁 Parrainé par ${r.referrer} : 1 000 jetons chacun après vos 10 premières parties !`));
+          ask("referral", { code: refPending }, (r) => toast(`Invité par ${r.referrer} !`));
         }
-        if (!wheelShown && wheelReady() && !state.table && !$("#modal").open) {
-          wheelShown = true;
-          setTimeout(() => !$("#modal").open && !state.table && wheelModal(), 800);
-        }
+
         const r = state.table?.reactions?.at(-1);
         if (r && r.id !== lastReactionSeen) {
           lastReactionSeen = r.id;
