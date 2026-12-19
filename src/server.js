@@ -1,4 +1,4 @@
-import { INITIAL_RATING, DIVISIONS, divisionFor } from "./divisions.js";
+import { INITIAL_RATING, DIVISIONS, divisionFor, rankedResult, qualificationResult } from "./divisions.js";
 import { membershipBenefits } from "./membership.js";
 import http from "node:http";
 import { WebSocketServer } from "ws";
@@ -776,6 +776,12 @@ export function createApp({
         p = s && !s.bot ? db.players[s.id] : null;
       if (!p) continue;
       const won = seat % 2 === winTeam;
+      let ranking = null;
+      if (t.quick && !t.practice && !t.money && p.accountId && g.scores[0] !== g.scores[1]) {
+        const points = p.rating ?? INITIAL_RATING;
+        ranking = points < INITIAL_RATING ? qualificationResult(points, won) : rankedResult(points, "paris", won);
+        p.rating = ranking.points;
+      }
       p.stats.games++;
       if (won) p.stats.wins++;
       const row = settlement?.rows.find((r) => r.pid === p.id);
@@ -808,6 +814,7 @@ export function createApp({
       });
       p.history = p.history.slice(0, 30);
       t.results[p.id] = {
+        ranking,
         won,
         rubicon,
         stake: t.stake ?? 0,
@@ -1474,7 +1481,7 @@ export function createApp({
           leave(p);
         }
         // Avec un compte et assez de crédits : partie à 200 (robots compris, adossés à la Maison).
-        const quickStake = p.accountId && economy.available(p) >= toUnits(QUICK_STAKE) ? QUICK_STAKE : 0;
+        const quickStake = 0;
         // Un joueur attend déjà (partie rapide ou table publique de même mise) : on le rejoint.
         // Variante : contrée (par défaut) ou belote classique, chacune avec ses propres tables.
         const variant = d.variant === "classique" ? "classique" : "";
