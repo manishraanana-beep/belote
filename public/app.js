@@ -846,7 +846,7 @@ function stakeGrid(levels) {
     return `<button type="button" class="stake-card ${cls} ${locked ? "locked" : ""}" data-action="${locked ? "" : "playLobby"}" ${locked ? "disabled" : `data-stake="${stake}"`}>
       <span class="sc-photo" aria-hidden="true"></span>
       <span class="sc-chip">${locked ? icon("lock") : `<b>${fmt(d.min)}</b><small>pts</small>`}</span>
-      <span class="sc-main"><b>${title}<i class="sc-flag" aria-hidden="true"></i></b><small>${locked ? (!state.player.account ? "Compte requis" : `Encore ${fmt(d.min-points)} pts`) : `Victoire +${d.win} · Défaite −${d.loss}`}</small></span>
+      <span class="sc-main"><b>${title}<i class="sc-flag" aria-hidden="true"></i></b><small>${locked ? (!state.player.account ? "Compte requis" : `Encore ${fmt(d.min-points)} pts`) : "Partie classée gratuite"}</small></span>
       <span class="sc-go">${locked ? "Fermée" : "Jouer"}</span>
     </button>`;
   }).join("")}</div>`;
@@ -1568,7 +1568,7 @@ function finalResult(g, t, me) {
     <div class="ribbon">${won ? "Victoire !" : "Défaite…"}</div>
     ${won ? btn("📤 Partager ma victoire", "shareWin", "line-btn small share-win") : ""}
     ${won && state.player.account && !t.tournament ? nextGoal() : ""}
-    ${state.player.account || t.tournament ? "" : `<div class="guest-keep"><b>${won ? "Garde ta victoire !" : "Garde ta progression !"}</b><small>Crée ton compte : 2 000 jetons offerts, ton niveau et tes parties sont conservés.</small>${btn("Créer mon compte", "go", "gold-btn small", 'data-page="register"')}</div>`}
+    ${state.player.account || t.tournament ? "" : `<div class="guest-keep"><b>${won ? "Garde ta victoire !" : "Garde ta progression !"}</b><small>Crée ton compte pour conserver ton niveau et tes parties.</small>${btn("Créer mon compte", "go", "gold-btn small", 'data-page="register"')}</div>`}
     <div class="final-scores"><div><small>Votre équipe</small><b>${won ? icon("crown") : ""}${fmt(g.scores[me % 2])}</b></div><i></i><div class="them"><small>Équipe adverse</small><b>${fmt(g.scores[1 - (me % 2)])}</b></div></div>
     ${r ? moneyLines(r) + `<div class="xp-line">✨ +${r.xp} XP${r.badges?.length ? ` · ${r.badges.map((b) => `${b.icon} ${e(b.name)}`).join(", ")}` : ""}${r.challenges?.length ? ` · 🎯 ${r.challenges.map(e).join(", ")}` : ""}</div>` : ""}
     ${
@@ -1614,7 +1614,7 @@ function piggyLine() {
   return `<div class="piggy-mini"><small>🐷 Tirelire : ${fmt(w.piggy)} / ${fmt(w.piggyCap)}</small><div class="bar"><i class="w${pct}"></i></div></div>`; // Bouton « Casser la tirelire » masqué tant que l’achat n’est pas disponible (règle App Store 2.1) : remettre `${w.piggy >= w.piggyCap ? btn("Casser la tirelire", "piggyBreak", "text-link") : ""}`
 }
 function moneyLines(r) {
-  if (r?.ranking) return `<div class="money ${r.ranking.delta >= 0 ? "win" : "lose"}"><b>${signed(r.ranking.delta)} points de classement</b><span>Nouveau classement : ${fmt(r.ranking.points)} pts</span></div>`;
+  if (r?.ranking) return `<div class="money ${r.ranking.delta >= 0 ? "win" : "lose"}"><b>Votre nouveau classement</b><span>${r.ranking.position ? `${fmt(r.ranking.position)}e au classement général` : "Classement actualisé"}</span></div>`;
   if (!r || !r.stake) return "";
   const kind = r.rubicon ? "Rubicon" : "Victoire simple";
   if (r.delta > 0)
