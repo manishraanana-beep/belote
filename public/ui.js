@@ -185,20 +185,33 @@ export function cardSound(vol = 0.5) {
   if (!sound) return;
   try {
     audioCtx ??= new AudioContext();
-    const ctx = audioCtx,
-      len = Math.floor(ctx.sampleRate * 0.09),
-      buf = ctx.createBuffer(1, len, ctx.sampleRate),
-      data = buf.getChannelData(0);
-    for (let i = 0; i < len; i++) data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 3);
-    const src = ctx.createBufferSource(),
-      bp = ctx.createBiquadFilter(),
-      g = ctx.createGain();
+    const ctx = audioCtx;
+    const len = Math.floor(ctx.sampleRate * 0.15);
+    const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+    const data = buf.getChannelData(0);
+    // Soft paper slide followed by a short, muted contact with felt.
+    let smooth = 0;
+    for (let i = 0; i < len; i++) {
+      const t = i / ctx.sampleRate;
+      const n = Math.random() * 2 - 1;
+      smooth = 0.82 * smooth + 0.18 * n;
+      const slide = Math.min(1, t / 0.012) * Math.exp(-t / 0.027);
+      const dt = t - 0.055;
+      const tap = dt >= 0 ? Math.min(1, dt / 0.002) * Math.exp(-dt / 0.012) : 0;
+      data[i] = (0.32 * n + 0.68 * smooth) * slide + (0.22 * n + 0.78 * smooth) * tap * 0.9;
+    }
+    const src = ctx.createBufferSource();
+    const lp = ctx.createBiquadFilter();
+    const hp = ctx.createBiquadFilter();
+    const g = ctx.createGain();
     src.buffer = buf;
-    bp.type = "bandpass";
-    bp.frequency.value = 2600;
-    bp.Q.value = 0.8;
-    g.gain.value = 0.35 * vol;
-    src.connect(bp).connect(g).connect(ctx.destination);
+    hp.type = "highpass";
+    hp.frequency.value = 180;
+    lp.type = "lowpass";
+    lp.frequency.value = 3200;
+    lp.Q.value = 0.5;
+    g.gain.value = 0.48 * Math.max(0, Math.min(1, vol));
+    src.connect(hp).connect(lp).connect(g).connect(ctx.destination);
     src.start();
   } catch {}
 }
