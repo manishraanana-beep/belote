@@ -300,7 +300,7 @@ function invitesBlock() {
 // En-tête commun (accueil et boutique) : logo à gauche, solde à droite avec « + » pour acheter des jetons.
 function coinHead(extra = "") {
   return `<span class="shop-logo"><img src="/decor/logo.webp" alt="Belote Prestige"></span>
-    <div class="shop-balance"><button type="button" class="sb-main" data-action="wallet" aria-label="Portefeuille"><i class="coin big"></i><b>${jetons(state.player.wallet.available / 2)}</b></button><button type="button" class="plus" data-action="shop" aria-label="Acheter des jetons">+</button></div>${extra}`;
+    <div class="shop-balance"><button type="button" class="sb-main" data-action="go" data-page="classement" aria-label="Classement"><b>${fmt(state.player.ranking?.points ?? 200)} pts</b></button></div>${extra}`;
 }
 // Trois gammes (plan jetons/boutique, 30/10) : Classique, Rare, Prestige.
 const SHOP_GAMMES = [["Classique", "Classique"], ["Rare", "Rare"], ["Prestige", "Prestige"]];
