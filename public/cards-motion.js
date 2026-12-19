@@ -4,9 +4,9 @@
 // L'arrivée d'une carte au centre reste gérée par animateTrick (non modifié).
 import { state } from "./store.js";
 
-const MAIN_MS = 200; // la main se resserre
-const TRI_MS = 250; // tri de la main (même cartes, autre ordre)
-const EASE = "ease-out";
+const MAIN_MS = 280; // la main se resserre
+const TRI_MS = 320; // tri de la main (même cartes, autre ordre)
+const EASE = "cubic-bezier(.22,.61,.36,1)";
 const snap = { hand: new Map(), trick: new Map() };
 
 const center = (el) => {
@@ -36,7 +36,9 @@ const slide = (el, from, ms) => {
   const dx = from.x - to.x,
     dy = from.y - to.y;
   if (Math.abs(dx) < 1 && Math.abs(dy) < 1) return;
-  el.animate([{ translate: `${dx}px ${dy}px` }, { translate: "0px 0px" }], { duration: ms, easing: EASE });
+  const anim = el.animate([{ translate: `${dx}px ${dy}px` }, { translate: "0px 0px" }], { duration: ms, easing: EASE });
+  el.style.willChange = "translate";
+  anim.onfinish = anim.oncancel = () => el.style.removeProperty("will-change");
 };
 
 // À appeler juste après app.innerHTML = html.
