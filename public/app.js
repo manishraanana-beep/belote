@@ -731,6 +731,12 @@ function playHero() {
       <button type="button" class="gold-btn a-play" data-action="${classic ? "quickClassic" : "quick"}">JOUER<small class="a-play-sub">Partie rapide en 750 points · gratuite</small></button>
     </section>`;
 }
+function challengeBanners() {
+  return ["series","daily"].map(k=>`<button type="button" data-action="go" data-page="challenge-${k}" style="display:block;position:relative;width:100%;aspect-ratio:720/250;border:0;border-radius:16px;overflow:hidden;margin:12px 0;background:#172126;text-align:left;color:#fff"><img src="/decor/challenge-${k}.svg" alt="" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover"><span style="position:relative;display:block;width:52%;padding:12px"><small style="color:#f3ce87;font-size:10px;letter-spacing:1px">${k==="series"?"OBJECTIF LÉGENDE":"DÉFI QUOTIDIEN"}</small><b style="display:block;font-size:clamp(16px,4vw,26px);line-height:1.1;margin:6px 0">${k==="series"?"Série infernale":"Donne du jour"}</b><small>${k==="series"?"Enchaînez les victoires":"Relevez le défi"} ›</small></span></button>`).join("");
+}
+function challengePage(k) {
+  return shell(k==="series" ? seriesCard()+btn("Jouer une partie classée","quick","gold-btn wide") : dailyDealCard(), {tabs:true});
+}
 function dailyDealCard() {
   const d = state.player.dailyDeal ?? {};
   return `<section style="margin:14px 0;padding:20px;border:1px solid #b99455;border-radius:20px;background:linear-gradient(135deg,#103e39,#091c27);color:#fff;box-shadow:0 8px 20px #0003;text-align:center"><small style="color:#e8c77e;letter-spacing:2px">DÉFI QUOTIDIEN</small><div style="font-size:42px;letter-spacing:10px;color:#f2d18b">♠ <span style="color:#f48b89">♥</span> ♣</div><h2 style="margin:4px 0;font-size:24px;color:#fff">La Donne du jour</h2><p style="color:#d4e4e0">Mêmes cartes. Un seul défi. Faites mieux que les autres joueurs.</p>${d.played ? `<p>${d.score == null ? "Participation enregistrée" : `Votre score : ${fmt(d.score)} · ${d.position}e sur ${d.total}`}</p>` : btn(state.player.account ? "Relever le défi" : "Créer un compte", state.player.account ? "dailyDeal" : "go", "gold-btn wide", state.player.account ? "" : 'data-page="register"')}<small style="display:block;margin-top:10px;color:#e8c77e">Nouveau défi chaque jour · Gratuit</small>${(d.leaders ?? []).map((x,i)=>`<div style="display:flex;justify-content:space-between;padding:8px;border-top:1px solid #ffffff25"><b>${i+1}. ${e(x.name)}</b><span>${fmt(x.score)}</span></div>`).join("")}</section>`;
@@ -758,8 +764,7 @@ function arcadeHome() {
     ${p.account ? "" : `<button type="button" class="notice-row" data-action="go" data-page="register">${icon("user")} Créez votre compte pour enregistrer votre classement ${icon("chevron", "tiny")}</button>`}
     ${invitesBlock()}
     ${playHero()}
-    ${seriesCard()}
-    ${dailyDealCard()}
+    ${challengeBanners()}
     ${friendsOnline()}
     ${levels.length ? `<h2 class="a-h">Tables</h2>${stakeGrid(levels)}` : ""}
     <h2 class="a-h">Tournois</h2>
@@ -791,8 +796,7 @@ function homePage() {
     ${needVerify() ? `<button type="button" class="notice-row" data-action="go" data-page="verify">${icon("mail")} Confirmez votre adresse e-mail ${icon("chevron", "tiny")}</button>` : ""}
     ${p.account ? "" : `<button type="button" class="notice-row" data-action="go" data-page="register">${icon("user")} Créez votre compte pour enregistrer votre classement ${icon("chevron", "tiny")}</button>`}
     ${playHero()}
-    ${seriesCard()}
-    ${dailyDealCard()}
+    ${challengeBanners()}
     ${live ? `<p class="live-now"><i class="live-dot"></i>${live} partie${live > 1 ? "s" : ""} en cours en ce moment</p>` : ""}
     ${invitesBlock()}
     ${friendsOnline()}
@@ -1286,7 +1290,7 @@ function pageView() {
   // Un joueur déjà connecté est reconnu (session d'un an) et arrive directement à l'accueil.
   if (guest && !GUEST_PAGES.has(page.name)) setPage({ name: "welcome", params: {} });
   else if (!page.name) setPage({ name: "home", params: {} });
-  const views = { welcome: welcomePage, register: registerPage, login: loginPage, forgot: forgotPage, reset: resetPage, verify: verifyPage, home: homePage, tables: tablesPage, profile: profilePage, avatar: avatarPage, history: historyPage, rules: () => rulesPage(), settings: settingsPage, legal: legalPage, fair: fairPage, vip: vipPage, vipCreate: vipCreatePage, tournaments: tournamentsPage, tournament: tournamentPage, boutique: boutiquePage, classement: classementPage };
+  const views = { welcome: welcomePage, register: registerPage, login: loginPage, forgot: forgotPage, reset: resetPage, verify: verifyPage, home: homePage, 'challenge-series': () => challengePage('series'), 'challenge-daily': () => challengePage('daily'), tables: tablesPage, profile: profilePage, avatar: avatarPage, history: historyPage, rules: () => rulesPage(), settings: settingsPage, legal: legalPage, fair: fairPage, vip: vipPage, vipCreate: vipCreatePage, tournaments: tournamentsPage, tournament: tournamentPage, boutique: boutiquePage, classement: classementPage };
   return (views[page.name] ?? homePage)();
 }
 
