@@ -731,6 +731,10 @@ function playHero() {
       <button type="button" class="gold-btn a-play" data-action="${classic ? "quickClassic" : "quick"}">JOUER<small class="a-play-sub">Partie rapide en 750 points · gratuite</small></button>
     </section>`;
 }
+function dailyDealCard() {
+  const d = state.player.dailyDeal ?? {};
+  return `<section class="menu-card"><h2 class="section">🎯 La Donne du jour</h2><p class="muted small">Les mêmes cartes pour tous. Une donne contre trois robots, un classement chaque jour.</p>${d.played ? `<p>${d.score == null ? "Participation enregistrée" : `Votre score : ${fmt(d.score)} · ${d.position}e sur ${d.total}`}</p>` : btn(state.player.account ? "Jouer la donne du jour" : "Créer un compte", state.player.account ? "dailyDeal" : "go", "gold-btn wide", state.player.account ? "" : 'data-page="register"')}${(d.leaders ?? []).map((x,i)=>`<div class="game-row"><b>${i+1}. ${e(x.name)}</b><span>${fmt(x.score)}</span></div>`).join("")}</section>`;
+}
 function seriesCard() {
   const s = state.player.winSeries ?? { current: 0, best: 0 };
   const milestones = [[3,"Bronze"],[5,"Argent"],[7,"Or"],[9,"Diamant"],[10,"Légende"]];
@@ -756,6 +760,7 @@ function arcadeHome() {
     ${invitesBlock()}
     ${playHero()}
     ${seriesCard()}
+    ${dailyDealCard()}
     ${friendsOnline()}
     ${levels.length ? `<h2 class="a-h">Tables</h2>${stakeGrid(levels)}` : ""}
     <h2 class="a-h">Tournois</h2>
@@ -1568,7 +1573,7 @@ function finalResult(g, t, me) {
     <div class="final-scores"><div><small>Votre équipe</small><b>${won ? icon("crown") : ""}${fmt(g.scores[me % 2])}</b></div><i></i><div class="them"><small>Équipe adverse</small><b>${fmt(g.scores[1 - (me % 2)])}</b></div></div>
     ${r ? moneyLines(r) + `<div class="xp-line">✨ +${r.xp} XP${r.badges?.length ? ` · ${r.badges.map((b) => `${b.icon} ${e(b.name)}`).join(", ")}` : ""}${r.challenges?.length ? ` · 🎯 ${r.challenges.map(e).join(", ")}` : ""}</div>` : ""}
     ${
-      t.tournament
+      r?.daily ? `<p class="op-note">Donne du jour terminée. Retrouvez votre classement à l’accueil.</p>${btn("Retour au salon", "leave", "gold-btn wide")}` : t.tournament
         ? `<p class="op-note">${
             won
               ? t.tournament.roundName === "Finale"
@@ -3091,6 +3096,9 @@ document.addEventListener("click", async (ev) => {
       break;
     case "practice":
       rulesModal(DEFAULT_RULES, btn("🤖 Jouer contre les robots", "confirmPractice", "cta small wide"));
+      break;
+    case "dailyDeal":
+      cmd("dailyDeal");
       break;
     case "confirmPractice":
       cmd("practice");
