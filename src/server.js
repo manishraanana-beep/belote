@@ -588,6 +588,7 @@ export function createApp({
   function playerView(p) {
     return {
       ranking: { points: p.rating ?? INITIAL_RATING, division: divisionFor(p.rating ?? INITIAL_RATING)?.id ?? null, divisions: DIVISIONS },
+      winSeries: p.winSeries ?? { current: 0, best: 0 },
       membership: membershipBenefits(p.membership),
       // Historique des achats (portefeuille) : les 20 derniers.
       founderOffer: founderOk(p),
@@ -782,6 +783,9 @@ export function createApp({
         const points = p.rating ?? INITIAL_RATING;
         ranking = points < INITIAL_RATING ? qualificationResult(points, won) : rankedResult(points, division?.id ?? "paris", won);
         p.rating = ranking.points;
+        p.winSeries ??= { current: 0, best: 0 };
+        p.winSeries.current = won ? p.winSeries.current + 1 : 0;
+        p.winSeries.best = Math.max(p.winSeries.best, p.winSeries.current);
       }
       p.stats.games++;
       if (won) p.stats.wins++;
