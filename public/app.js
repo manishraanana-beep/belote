@@ -731,6 +731,13 @@ function playHero() {
       <button type="button" class="gold-btn a-play" data-action="${classic ? "quickClassic" : "quick"}">JOUER<small class="a-play-sub">Partie rapide en 750 points · gratuite</small></button>
     </section>`;
 }
+function seriesCard() {
+  const s = state.player.winSeries ?? { current: 0, best: 0 };
+  const milestones = [[3,"Bronze"],[5,"Argent"],[7,"Or"],[9,"Diamant"],[10,"Légende"]];
+  const next = milestones.find(([n]) => n > s.current);
+  const title = milestones.filter(([n]) => n <= s.current).at(-1)?.[1] ?? "Départ";
+  return `<section class="menu-card"><h2 class="section">🔥 La série infernale</h2><div class="stat-card"><div><b>${fmt(s.current)}</b><small>Victoires de suite</small></div><div><b>${fmt(s.best)}</b><small>Record personnel</small></div><div><b>${title}</b><small>Palier actuel</small></div></div><p class="muted small">${next ? `Prochain palier : ${next[1]} à ${next[0]} victoires.` : "Palier Légende atteint !" } Une défaite remet la série à zéro, pas votre record.</p></section>`;
+}
 function arcadeHome() {
   const p = state.player;
   const l = p.progress.level;
@@ -748,6 +755,7 @@ function arcadeHome() {
     ${p.account ? "" : `<button type="button" class="notice-row" data-action="go" data-page="register">${icon("user")} Créez votre compte pour enregistrer votre classement ${icon("chevron", "tiny")}</button>`}
     ${invitesBlock()}
     ${playHero()}
+    ${seriesCard()}
     ${friendsOnline()}
     ${levels.length ? `<h2 class="a-h">Tables</h2>${stakeGrid(levels)}` : ""}
     <h2 class="a-h">Tournois</h2>
