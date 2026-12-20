@@ -3155,3 +3155,7 @@ button.prestige-challenge:active { transform: translateY(1px); }
  .royal-series .series-stats {padding-block:clamp(4px,.7vh,8px);}
  .royal-series .series-controls .series-play {min-height:clamp(64px,10vh,110px);padding-block:clamp(7px,1.2vh,12px);}
 }
+/* Les illustrations de trophées sont confinées à leur case : pas de recouvrement des paliers. */
+.royal-series .series-medal-box li .series-medal {position:relative;display:block;min-height:0;overflow:visible;}
+.royal-series .series-medal img {position:absolute;inset:0;width:100%!important;height:100%!important;max-width:100%!important;max-height:100%!important;min-height:0!important;object-fit:contain!important;object-position:center bottom!important;}
+.royal-series .medal-4 .series-medal img {transform:scale(1.12);transform-origin:center bottom;}
