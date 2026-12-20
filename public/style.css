@@ -2288,7 +2288,7 @@ table.metrics .minus { color: #ff8f8f; }
 @media (orientation: landscape) and (max-height: 900px) { .scoreboard.split { --sbw: 150px; } }
 
 /* Défis Prestige : styles externes compatibles avec la politique CSP du jeu.
-   Deux cartes compactes qui reprennent le vert du club, le violet VIP et l'or. */
+   Carte Série infernale dans le violet VIP et l'or. */
 .prestige-challenges { display: grid; min-width: 0; gap: 12px; margin-block: 4px; }
 .prestige-challenge-grid { display: grid; gap: 12px; grid-template-columns: minmax(0, 1fr); }
 .prestige-challenge {
@@ -2301,7 +2301,6 @@ table.metrics .minus { color: #ff8f8f; }
   background: var(--pc-base); box-shadow: 0 5px 14px #0005, inset 0 1px #fff2;
   color: #fff8eb; text-align: left;
 }
-.prestige-daily { --pc-base: #102e25; --pc-edge: #ad9958; --pc-light: #ffe1a0; }
 .prestige-challenge-art {
   position: absolute; inset: 0 0 0 auto; width: 64%; height: 100%;
   object-fit: cover; object-position: 73% 50%; pointer-events: none; z-index: -2;
@@ -2352,19 +2351,6 @@ button.prestige-challenge:active { transform: translateY(1px); }
 .prestige-note { color: #b9d1ca; font-size: 14px; line-height: 1.4; }
 .prestige-series-panel .prestige-note { color: #d1c5d7; }
 .prestige-panel .prestige-play { min-height: 56px; padding: 10px 14px; }
-.prestige-rule-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; text-align: center; }
-.prestige-rule-grid > div { display: grid; gap: 3px; }
-.prestige-rule-grid > div + div { border-left: 1px solid #d6b26740; }
-.prestige-rule-grid b { font: 800 clamp(19px, 5vw, 24px)/1.15 var(--title); color: #ffe09a; }
-.prestige-rule-grid small { font-size: 14px; color: #c2d8d1; }
-.prestige-daily-result { display: grid; gap: 4px; text-align: center; padding: 16px; border: 1px solid #f6c85f55; border-radius: 12px; background: #f6c85f0b; }
-.prestige-daily-result b { font: 800 29px/1.1 var(--title); color: #ffe09a; }
-.prestige-leader-list { list-style: none; padding: 0; margin: 0; display: grid; }
-.prestige-leader-list li { display: grid; grid-template-columns: 30px minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 10px 0; border-bottom: 1px solid #fff2; }
-.prestige-leader-list li:last-child { border: none; }
-.prestige-leader-list b { overflow-wrap: anywhere; }
-.prestige-leader-list strong { color: #ffe09a; white-space: nowrap; }
-.prestige-rank { display: grid; place-items: center; width: 28px; height: 28px; border: 1px solid #c3a46260; background: #f6c85f14; color: #ffe09a; border-radius: 50%; }
 @media (min-width: 760px) {
   .prestige-challenge-grid .prestige-challenge { min-height: 166px; }
   .prestige-challenge-hero { min-height: 258px; }
@@ -2383,26 +2369,3 @@ button.prestige-challenge:active { transform: translateY(1px); }
 .screen.game.bidding-me .bid-panel { animation: none; }
 .bid-panel button { touch-action: manipulation; }
 .bid-panel .announce[aria-busy="true"] { opacity: .78; cursor: wait; }
-
-
-/* Donne du jour : le visuel et le vrai bouton de jeu forment une seule carte.
-   L'image est un élément normal du document, non un fond derrière le texte. */
-.prestige-daily-panel { padding: 0 16px 18px; gap: 14px; overflow: hidden; background: linear-gradient(180deg, #092e23, #0a292b); border-color: #bea05a; }
-.prestige-daily-hero { position: relative; display: grid; margin-inline: -16px; overflow: hidden; border-bottom: 1px solid #d4b46c66; }
-.prestige-daily-picture { display: block; width: 100%; height: auto; aspect-ratio: 2 / 1; object-fit: cover; object-position: 70% 56%; }
-.prestige-daily-heading { display: grid; gap: 5px; padding: 12px 16px 14px; text-align: center; background: #092e23; }
-.prestige-daily-heading h1 { color: #ffe09a; font: 800 clamp(30px, 7vw, 44px)/1.06 var(--title); text-shadow: 0 2px 6px #0008; }
-.prestige-daily-heading p { font-size: 16px; line-height: 1.28; color: #fff8eb; margin: 0; }
-.prestige-daily-panel .prestige-play { font-size: 22px; min-height: 58px; }
-.prestige-daily-panel .prestige-rule-grid { border-top: 1px solid #d6b26740; padding-top: 12px; }
-@media (min-width: 520px) {
-  .prestige-daily-picture, .prestige-daily-heading { grid-area: 1 / 1; }
-  .prestige-daily-picture { aspect-ratio: 2 / 1; object-position: 70% 55%; }
-  .prestige-daily-heading { position: relative; z-index: 1; align-content: center; text-align: left; padding: 24px; background: linear-gradient(90deg, #071f19 0%, #071f19eb 21%, #071f1938 48%, transparent 62%); }
-  .prestige-daily-heading h1, .prestige-daily-heading p { max-width: 44%; }
-}
-@media (max-width: 360px) {
-  .prestige-daily-panel { padding-inline: 12px; }
-  .prestige-daily-hero { margin-inline: -12px; }
-  .prestige-daily-panel .prestige-play { font-size: 19px; }
-}

@@ -13,9 +13,9 @@ async function until(fn, ms=5000) {
   while(Date.now()<end){const v=fn();if(v)return v;await sleep(10)}
   throw Error("Attente expirée");
 }
-async function setup() {
+async function setup(dailyChallengeEnabled = true) {
   const dir=mkdtempSync(join(tmpdir(),"belote-daily-"));
-  const app=createApp({dataDir:dir,tickMs:10,botDelay:25,matchWaitMs:0});
+  const app=createApp({dataDir:dir,tickMs:10,botDelay:25,matchWaitMs:0,dailyChallengeEnabled});
   await new Promise(r=>app.server.listen(0,"127.0.0.1",r));
   const base="http://127.0.0.1:"+app.server.address().port, sockets=[];
   async function connect(token) {
@@ -115,5 +115,24 @@ test("donne quotidienne : résultat unique, replay gratuit sans modification du 
     assert.equal(p.dailyDeal.tableId,t.id);
     assert.equal(a.state.player.dailyDeal.total,1);
     assert.equal(a.state.table.result.replay,true);
+  }finally{await f.close()}
+});
+
+test("Donne du jour désactivée : ancien client refusé, série et jeu normal conservés",async()=>{
+  const f=await setup(false);
+  try{
+    const a=await f.member();
+    assert.equal(a.state.player.dailyDeal,undefined);
+    assert.deepEqual(a.state.player.winSeries,{current:0,best:0});
+    const rejected=await a.command("dailyDeal",{},"error");
+    assert.match(rejected.message,/plus disponible/);
+    await a.command("dailyDeal",{replay:true},"error");
+    assert.equal(a.state.table,null);
+    await a.command("practice");
+    await until(()=>a.state.table?.game?.phase==="bidding" && a.state.table.game.turn===0);
+    const g=a.state.table.game;
+    const amount=g.contract ? 250 : 100;
+    await a.command("action",{version:g.version,action:{type:"bid",amount,suit:"H"}});
+    assert.ok(f.app.db.tables[a.state.table.id].game.auction.some(x=>x.seat===0&&x.type==="bid"&&x.amount===amount&&x.suit==="H"));
   }finally{await f.close()}
 });

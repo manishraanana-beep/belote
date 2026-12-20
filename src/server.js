@@ -130,6 +130,7 @@ export function createApp({
   dataDir = process.env.BELOTE_DATA_DIR || process.env.RAILWAY_VOLUME_MOUNT_PATH || path.join(root, ".data"),
   tickMs = 250,
   botDelay = 800,
+  dailyChallengeEnabled = false, // Donne du jour retirée de la version TEST ; données historiques conservées.
   adminKey = (process.env.BELOTE_ADMIN_KEY ?? "").trim().replace(/^(["'])(.*)\1$/, "$2"),
   fillSeconds = Number(process.env.BELOTE_FILL_SECONDS) || 8,
   // Arrivée des robots dans le salon : un toutes les 0,7 s, puis départ 1,5 s après (plus court si l'attente l'est).
@@ -610,7 +611,7 @@ export function createApp({
   function playerView(p) {
     return {
       ranking: { points: p.rating ?? INITIAL_RATING, division: divisionFor(p.rating ?? INITIAL_RATING)?.id ?? null, divisions: DIVISIONS },
-      dailyDeal: dailyView(p),
+      ...(dailyChallengeEnabled ? { dailyDeal: dailyView(p) } : {}),
       winSeries: p.winSeries ?? { current: 0, best: 0 },
       membership: membershipBenefits(p.membership),
       // Historique des achats (portefeuille) : les 20 derniers.
@@ -1060,7 +1061,7 @@ export function createApp({
     if (!t) return;
     const seat = t.seats.findIndex((s) => s?.id === p.id);
     const playing = t.game && t.game.phase !== "finished";
-    if (playing && t.dailyDay === dailyDate() && !t.dailyReplay && t.owner === p.id && seat === 0 && p.dailyDeal?.tableId === t.id && !Number.isFinite(p.dailyDeal.score)) {
+    if (dailyChallengeEnabled && playing && t.dailyDay === dailyDate() && !t.dailyReplay && t.owner === p.id && seat === 0 && p.dailyDeal?.tableId === t.id && !Number.isFinite(p.dailyDeal.score)) {
       // Quitter le défi signifie faire une pause, pas perdre la tentative.
       // Le serveur n'essaie pas de jouer à la place du participant.
       t.dailyPaused = true;
@@ -1520,6 +1521,7 @@ export function createApp({
         changed = t;
         break;
       case "dailyDeal": {
+        check(dailyChallengeEnabled, "Ce défi n’est plus disponible");
         check(p.accountId, "Créez un compte pour participer");
         check(!db.settings.maintenance, "Création temporairement fermée");
         const day = dailyDate();

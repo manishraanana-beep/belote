@@ -731,58 +731,33 @@ function playHero() {
       <button type="button" class="gold-btn a-play" data-action="${classic ? "quickClassic" : "quick"}">JOUER<small class="a-play-sub">Partie rapide en 750 points · gratuite</small></button>
     </section>`;
 }
-const CHALLENGE_ART = {
-  series: { title: "Série infernale", intro: "Enchaînez les victoires", cta: "Viser la légende" },
-  daily: { title: "Donne du jour", intro: "Un nouveau défi chaque jour", cta: "Découvrir le défi" },
-};
-function challengeArt(k) {
-  return `<img class="prestige-challenge-art" src="/decor/prestige-${k}.webp" alt="" draggable="false">`;
+function challengeArt() {
+  return '<img class="prestige-challenge-art" src="/decor/prestige-series.webp" alt="" draggable="false">';
 }
 function challengeBanners() {
   const progress = state.player.winSeries ?? { current: 0, best: 0 };
-  const daily = state.player.dailyDeal ?? {};
+  const status = progress.current > 0 ? `${fmt(progress.current)} victoire${progress.current === 1 ? "" : "s"} de suite` : "Enchaînez les victoires";
   return `<section class="prestige-challenges" aria-label="Défis Prestige">
     <h2 class="section orn-title">Défis Prestige</h2>
     <div class="prestige-challenge-grid">
-      ${["series", "daily"].map(k => {
-        const a = CHALLENGE_ART[k];
-        const status = k === "series" ? (progress.current > 0 ? `${fmt(progress.current)} victoire${progress.current === 1 ? "" : "s"} de suite` : a.intro) : daily.completed ? "Défi du jour terminé" : daily.resumable ? "Reprendre votre défi" : a.intro;
-        return `<button type="button" class="prestige-challenge prestige-${k}" data-action="go" data-page="challenge-${k}">
-          ${challengeArt(k)}
-          <span class="prestige-challenge-copy"><b>${a.title}</b><span class="prestige-challenge-desc">${status}</span><span class="prestige-challenge-cta">${k === "daily" && daily.completed ? "Résultat et entraînement" : k === "daily" && daily.resumable ? "Reprendre" : a.cta} ${icon("chevron", "tiny")}</span></span>
-        </button>`;
-      }).join("")}
+      <button type="button" class="prestige-challenge prestige-series" data-action="go" data-page="challenge-series">
+        ${challengeArt()}
+        <span class="prestige-challenge-copy"><b>Série infernale</b><span class="prestige-challenge-desc">${status}</span><span class="prestige-challenge-cta">Viser la légende ${icon("chevron", "tiny")}</span></span>
+      </button>
     </div>
   </section>`;
 }
-function challengeHero(k, desc) {
-  return `<header class="prestige-challenge prestige-${k} prestige-challenge-hero">
-    ${challengeArt(k)}
-    <div class="prestige-challenge-copy"><h1>${CHALLENGE_ART[k].title}</h1><p>${desc}</p></div>
-  </header>`;
-}
-function challengePage(k) {
-  return shell(k === "series" ? seriesCard() : dailyDealCard(), { tabs: true, cls: "page-prestige-challenge" });
-}
-function dailyDealCard() {
-  const d = state.player.dailyDeal ?? {};
-  const leaders = d.leaders ?? [];
-  return `<section class="prestige-panel prestige-daily-panel">
-      <header class="prestige-daily-hero">
-        <img class="prestige-daily-picture" src="/decor/prestige-daily.webp" width="900" height="600" alt="Cartes de belote sur du velours émeraude, avec un calendrier doré" draggable="false">
-        <div class="prestige-daily-heading"><h1>Donne du jour</h1><p>Mêmes cartes pour tous.<br>À vous de faire la différence !</p></div>
-      </header>
-      ${d.completed ? `<div class="prestige-daily-result"><small>Votre résultat officiel</small><b>${fmt(d.score)} pts</b><span>${d.position}e sur ${fmt(d.total)} participants</span></div>${btn("Rejouer hors classement", "dailyDeal", "gold-btn wide prestige-play", 'data-replay="true"')}` : btn(state.player.account ? (d.resumable ? "Reprendre ma donne" : d.played ? "Relancer le défi" : "Jouer la donne du jour") : "Créer un compte", state.player.account ? "dailyDeal" : "go", "gold-btn wide prestige-play", state.player.account ? "" : 'data-page="register"')}
-      <p class="prestige-note">${d.completed ? "Votre résultat officiel est conservé. Entraînez-vous librement avec les mêmes cartes." : d.resumable ? "Votre partie est sauvegardée. Reprenez-la là où vous en étiez." : "Une seule donne compte au classement du jour."}</p>
-      <div class="prestige-rule-grid"><div><b>1 défi</b><small>par jour</small></div><div><b>3 robots</b><small>à votre table</small></div><div><b>Gratuit</b><small>sans mise</small></div></div>
-    </section>
-    <section class="prestige-panel prestige-leaders"><h2 class="section orn-title">Classement du jour</h2>${leaders.length ? `<ol class="prestige-leader-list">${leaders.map((x,i) => `<li><span class="prestige-rank">${i+1}</span><b>${e(x.name)}</b><strong>${fmt(x.score)} <small>pts</small></strong></li>`).join("")}</ol>` : '<p class="empty">Aucun résultat pour le moment.</p>'}</section>`;
+function challengePage() {
+  return shell(seriesCard(), { tabs: true, cls: "page-prestige-challenge" });
 }
 function seriesCard() {
   const s = state.player.winSeries ?? { current: 0, best: 0 };
   const milestones = [[3,"🥉","Bronze"],[5,"🥈","Argent"],[7,"🥇","Or"],[9,"💎","Diamant"],[10,"👑","Légende"]];
   const next = milestones.find(([n]) => n > s.current);
-  return `${challengeHero("series", "Dix victoires de suite pour devenir une légende.")}
+  return `<header class="prestige-challenge prestige-series prestige-challenge-hero">
+    ${challengeArt()}
+    <div class="prestige-challenge-copy"><h1>Série infernale</h1><p>Dix victoires de suite pour devenir une légende.</p></div>
+  </header>
     <section class="prestige-panel prestige-series-panel">
       <div class="prestige-stats"><div><small>Votre série</small><b>${fmt(s.current)} <small>/ 10</small></b></div><div><small>Votre record</small><b>${fmt(s.best)}</b></div></div>
       <div class="prestige-track"><progress max="10" value="${Math.min(10, Math.max(0, Number(s.current) || 0))}" aria-label="Progression vers la légende"></progress></div>
@@ -1335,7 +1310,7 @@ function pageView() {
   // Un joueur déjà connecté est reconnu (session d'un an) et arrive directement à l'accueil.
   if (guest && !GUEST_PAGES.has(page.name)) setPage({ name: "welcome", params: {} });
   else if (!page.name) setPage({ name: "home", params: {} });
-  const views = { welcome: welcomePage, register: registerPage, login: loginPage, forgot: forgotPage, reset: resetPage, verify: verifyPage, home: homePage, 'challenge-series': () => challengePage('series'), 'challenge-daily': () => challengePage('daily'), tables: tablesPage, profile: profilePage, avatar: avatarPage, history: historyPage, rules: () => rulesPage(), settings: settingsPage, legal: legalPage, fair: fairPage, vip: vipPage, vipCreate: vipCreatePage, tournaments: tournamentsPage, tournament: tournamentPage, boutique: boutiquePage, classement: classementPage };
+  const views = { welcome: welcomePage, register: registerPage, login: loginPage, forgot: forgotPage, reset: resetPage, verify: verifyPage, home: homePage, 'challenge-series': challengePage, tables: tablesPage, profile: profilePage, avatar: avatarPage, history: historyPage, rules: () => rulesPage(), settings: settingsPage, legal: legalPage, fair: fairPage, vip: vipPage, vipCreate: vipCreatePage, tournaments: tournamentsPage, tournament: tournamentPage, boutique: boutiquePage, classement: classementPage };
   return (views[page.name] ?? homePage)();
 }
 
@@ -1623,7 +1598,7 @@ function finalResult(g, t, me) {
     <div class="final-scores"><div><small>Votre équipe</small><b>${won ? icon("crown") : ""}${fmt(g.scores[me % 2])}</b></div><i></i><div class="them"><small>Équipe adverse</small><b>${fmt(g.scores[1 - (me % 2)])}</b></div></div>
     ${r ? moneyLines(r) + `<div class="xp-line">✨ +${r.xp} XP${r.badges?.length ? ` · ${r.badges.map((b) => `${b.icon} ${e(b.name)}`).join(", ")}` : ""}${r.challenges?.length ? ` · 🎯 ${r.challenges.map(e).join(", ")}` : ""}</div>` : ""}
     ${
-      r?.daily ? `<p class="op-note">${r.replay ? "Entraînement terminé. Votre résultat officiel reste inchangé." : "Donne du jour terminée. Retrouvez votre classement à l’accueil."}</p>${btn("Retour au défi", "leave", "gold-btn wide")}` : t.tournament
+      r?.daily ? `<p class="op-note">Partie terminée.</p>${btn("Retour à l’accueil", "leave", "gold-btn wide")}` : t.tournament
         ? `<p class="op-note">${
             won
               ? t.tournament.roundName === "Finale"
@@ -3215,9 +3190,6 @@ document.addEventListener("click", async (ev) => {
       break;
     case "practice":
       rulesModal(DEFAULT_RULES, btn("🤖 Jouer contre les robots", "confirmPractice", "cta small wide"));
-      break;
-    case "dailyDeal":
-      cmd("dailyDeal", { replay: el.dataset.replay === "true" });
       break;
     case "confirmPractice":
       cmd("practice");
