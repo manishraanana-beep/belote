@@ -731,21 +731,63 @@ function playHero() {
       <button type="button" class="gold-btn a-play" data-action="${classic ? "quickClassic" : "quick"}">JOUER<small class="a-play-sub">Partie rapide en 750 points · gratuite</small></button>
     </section>`;
 }
+const CHALLENGE_ART = {
+  series: { title: "Série infernale", intro: "Enchaînez les victoires", cta: "Viser la légende" },
+  daily: { title: "Donne du jour", intro: "Un nouveau défi chaque jour", cta: "Découvrir le défi" },
+};
+function challengeArt(k) {
+  return `<img class="prestige-challenge-art" src="/decor/prestige-${k}.webp" alt="" draggable="false">`;
+}
 function challengeBanners() {
-  return ["series","daily"].map(k=>`<button type="button" data-action="go" data-page="challenge-${k}" style="display:block;position:relative;width:100%;aspect-ratio:720/250;border:0;border-radius:16px;overflow:hidden;margin:12px 0;background:#172126;text-align:left;color:#fff"><img src="/decor/challenge-${k}.svg" alt="" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover"><span style="position:relative;display:block;width:52%;padding:12px"><small style="color:#f3ce87;font-size:10px;letter-spacing:1px">${k==="series"?"OBJECTIF LÉGENDE":"DÉFI QUOTIDIEN"}</small><b style="display:block;font-size:clamp(16px,4vw,26px);line-height:1.1;margin:6px 0">${k==="series"?"Série infernale":"Donne du jour"}</b><small>${k==="series"?"Enchaînez les victoires":"Relevez le défi"} ›</small></span></button>`).join("");
+  const progress = state.player.winSeries ?? { current: 0, best: 0 };
+  const daily = state.player.dailyDeal ?? {};
+  return `<section class="prestige-challenges" aria-label="Défis Prestige">
+    <h2 class="section orn-title">Défis Prestige</h2>
+    <div class="prestige-challenge-grid">
+      ${["series", "daily"].map(k => {
+        const a = CHALLENGE_ART[k];
+        const status = k === "series" ? (progress.current > 0 ? `${fmt(progress.current)} victoire${progress.current === 1 ? "" : "s"} de suite` : a.intro) : daily.played ? (daily.score == null ? "Défi déjà lancé" : "Défi du jour terminé") : a.intro;
+        return `<button type="button" class="prestige-challenge prestige-${k}" data-action="go" data-page="challenge-${k}">
+          ${challengeArt(k)}
+          <span class="prestige-challenge-copy"><b>${a.title}</b><span class="prestige-challenge-desc">${status}</span><span class="prestige-challenge-cta">${daily.played && k === "daily" ? "Mon classement" : a.cta} ${icon("chevron", "tiny")}</span></span>
+        </button>`;
+      }).join("")}
+    </div>
+  </section>`;
+}
+function challengeHero(k, desc) {
+  return `<header class="prestige-challenge prestige-${k} prestige-challenge-hero">
+    ${challengeArt(k)}
+    <div class="prestige-challenge-copy"><h1>${CHALLENGE_ART[k].title}</h1><p>${desc}</p></div>
+  </header>`;
 }
 function challengePage(k) {
-  return shell(k==="series" ? seriesCard()+btn("Jouer une partie classée","quick","gold-btn wide") : dailyDealCard(), {tabs:true});
+  return shell(k === "series" ? seriesCard() : dailyDealCard(), { tabs: true, cls: "page-prestige-challenge" });
 }
 function dailyDealCard() {
   const d = state.player.dailyDeal ?? {};
-  return `<section style="margin:14px 0;padding:20px;border:1px solid #b99455;border-radius:20px;background:linear-gradient(135deg,#103e39,#091c27);color:#fff;box-shadow:0 8px 20px #0003;text-align:center"><small style="color:#e8c77e;letter-spacing:2px">DÉFI QUOTIDIEN</small><div style="font-size:42px;letter-spacing:10px;color:#f2d18b">♠ <span style="color:#f48b89">♥</span> ♣</div><h2 style="margin:4px 0;font-size:24px;color:#fff">La Donne du jour</h2><p style="color:#d4e4e0">Mêmes cartes. Un seul défi. Faites mieux que les autres joueurs.</p>${d.played ? `<p>${d.score == null ? "Participation enregistrée" : `Votre score : ${fmt(d.score)} · ${d.position}e sur ${d.total}`}</p>` : btn(state.player.account ? "Relever le défi" : "Créer un compte", state.player.account ? "dailyDeal" : "go", "gold-btn wide", state.player.account ? "" : 'data-page="register"')}<small style="display:block;margin-top:10px;color:#e8c77e">Nouveau défi chaque jour · Gratuit</small>${(d.leaders ?? []).map((x,i)=>`<div style="display:flex;justify-content:space-between;padding:8px;border-top:1px solid #ffffff25"><b>${i+1}. ${e(x.name)}</b><span>${fmt(x.score)}</span></div>`).join("")}</section>`;
+  const leaders = d.leaders ?? [];
+  return `${challengeHero("daily", "Mêmes cartes pour tous. À vous de faire la différence.")}
+    <section class="prestige-panel prestige-daily-panel">
+      <div class="prestige-rule-grid"><div><b>1 défi</b><small>par jour</small></div><div><b>3 robots</b><small>à votre table</small></div><div><b>Gratuit</b><small>sans mise</small></div></div>
+      ${d.played ? `<div class="prestige-daily-result"><small>${d.score == null ? "Participation enregistrée" : "Votre résultat"}</small>${d.score == null ? "<b>Défi commencé</b>" : `<b>${fmt(d.score)} pts</b><span>${d.position}e sur ${fmt(d.total)} participants</span>`}</div>` : btn(state.player.account ? "Relever le défi" : "Créer un compte", state.player.account ? "dailyDeal" : "go", "gold-btn wide prestige-play", state.player.account ? "" : 'data-page="register"')}
+      <p class="prestige-note">${d.played ? "Un nouveau défi sera disponible demain." : "Une seule participation au classement du jour."}</p>
+    </section>
+    <section class="prestige-panel prestige-leaders"><h2 class="section orn-title">Classement du jour</h2>${leaders.length ? `<ol class="prestige-leader-list">${leaders.map((x,i) => `<li><span class="prestige-rank">${i+1}</span><b>${e(x.name)}</b><strong>${fmt(x.score)} <small>pts</small></strong></li>`).join("")}</ol>` : '<p class="empty">Aucun résultat pour le moment.</p>'}</section>`;
 }
 function seriesCard() {
   const s = state.player.winSeries ?? { current: 0, best: 0 };
   const milestones = [[3,"🥉","Bronze"],[5,"🥈","Argent"],[7,"🥇","Or"],[9,"💎","Diamant"],[10,"👑","Légende"]];
   const next = milestones.find(([n]) => n > s.current);
-  return `<section style="margin:14px 0;padding:20px;border:1px solid #b99455;border-radius:20px;background:linear-gradient(135deg,#421d3c,#19152d);color:white;text-align:center;box-shadow:0 8px 20px #0003"><small style="color:#e8c77e;letter-spacing:2px">OBJECTIF LÉGENDE</small><h2 style="font-size:24px;margin:8px 0;color:white">🔥 La Série infernale</h2><div style="font-size:44px;font-weight:bold;color:#f4d18a">${fmt(s.current)}<span style="font-size:18px"> / 10</span></div><p style="margin:0 0 14px">Victoires consécutives · Record : ${fmt(s.best)}</p><div style="height:8px;border-radius:8px;background:#ffffff22;overflow:hidden"><div style="height:100%;width:${Math.min(100,s.current*10)}%;background:linear-gradient(90deg,#b8863b,#ffe6a0)"></div></div><div style="display:flex;justify-content:space-between;margin:14px 0">${milestones.map(([n,ic,label])=>`<div style="opacity:${s.current>=n?1:.5};font-size:11px"><div style="font-size:24px">${ic}</div><b>${n}</b><br>${label}</div>`).join("")}</div><p style="color:#e8c77e;font-size:13px">${next ? `Prochain trophée : ${next[2]} · encore ${next[0]-s.current} victoire(s)` : "Palier Légende atteint !"}</p></section>`;
+  return `${challengeHero("series", "Dix victoires de suite pour devenir une légende.")}
+    <section class="prestige-panel prestige-series-panel">
+      <div class="prestige-stats"><div><small>Votre série</small><b>${fmt(s.current)} <small>/ 10</small></b></div><div><small>Votre record</small><b>${fmt(s.best)}</b></div></div>
+      <div class="prestige-track"><progress max="10" value="${Math.min(10, Math.max(0, Number(s.current) || 0))}" aria-label="Progression vers la légende"></progress></div>
+      <ol class="prestige-milestones">${milestones.map(([n,ic,label])=>`<li class="${s.current >= n ? "reached" : ""}"><span class="prestige-medal" aria-hidden="true">${ic}</span><b>${n}</b><small>${label}</small></li>`).join("")}</ol>
+      <p class="prestige-next">${next ? `Prochain palier : <b>${next[2]}</b> · encore ${next[0]-s.current} victoire${next[0]-s.current === 1 ? "" : "s"}` : "<b>Palier Légende atteint !</b>"}</p>
+      ${btn(state.player.account ? "Jouer une partie classée" : "Créer un compte", state.player.account ? "quick" : "go", "gold-btn wide prestige-play", state.player.account ? "" : 'data-page="register"')}
+      <p class="prestige-note">Une défaite remet votre série à zéro, mais votre record reste acquis.</p>
+    </section>`;
 }
 function arcadeHome() {
   const p = state.player;

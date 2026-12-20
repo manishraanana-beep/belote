@@ -2286,3 +2286,93 @@ table.metrics .minus { color: #ff8f8f; }
 .scoreboard.split .us b, .scoreboard.split .us em { left: 6%; }
 .scoreboard.split .them b, .scoreboard.split .them em { left: 52%; }
 @media (orientation: landscape) and (max-height: 900px) { .scoreboard.split { --sbw: 150px; } }
+
+/* Défis Prestige : styles externes compatibles avec la politique CSP du jeu.
+   Deux cartes compactes qui reprennent le vert du club, le violet VIP et l'or. */
+.prestige-challenges { display: grid; min-width: 0; gap: 12px; margin-block: 4px; }
+.prestige-challenge-grid { display: grid; gap: 12px; grid-template-columns: minmax(0, 1fr); }
+.prestige-challenge {
+  --pc-base: #26132e;
+  --pc-edge: #b88b44;
+  --pc-light: #ffe09c;
+  position: relative; isolation: isolate; display: flex; align-items: center;
+  width: 100%; min-width: 0; min-height: 156px; overflow: hidden;
+  border: 1.5px solid var(--pc-edge); border-radius: 20px;
+  background: var(--pc-base); box-shadow: 0 5px 14px #0005, inset 0 1px #fff2;
+  color: #fff8eb; text-align: left;
+}
+.prestige-daily { --pc-base: #102e25; --pc-edge: #ad9958; --pc-light: #ffe1a0; }
+.prestige-challenge-art {
+  position: absolute; inset: 0 0 0 auto; width: 64%; height: 100%;
+  object-fit: cover; object-position: 73% 50%; pointer-events: none; z-index: -2;
+}
+.prestige-challenge::after {
+  content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+  background: linear-gradient(90deg, var(--pc-base) 0%, var(--pc-base) 34%, transparent 82%);
+  background: linear-gradient(90deg, var(--pc-base) 0%, var(--pc-base) 32%, color-mix(in srgb, var(--pc-base) 93%, transparent) 41%, color-mix(in srgb, var(--pc-base) 37%, transparent) 58%, transparent 82%);
+}
+.prestige-challenge-copy {
+  display: flex; flex-direction: column; align-items: flex-start; justify-content: center;
+  width: 66%; min-width: 0; padding: 18px 0 18px 18px; gap: 5px;
+}
+.prestige-challenge-copy > b, .prestige-challenge-copy > h1 {
+  font: 800 clamp(23px, 5.8vw, 30px)/1.02 var(--title);
+  color: var(--pc-light); text-shadow: 0 2px 6px #0008;
+}
+.prestige-challenge-desc, .prestige-challenge-copy p { color: #fff8eb; font-size: 16px; line-height: 1.28; margin: 0; }
+.prestige-challenge-cta { display: inline-flex; align-items: center; gap: 4px; margin-top: 8px; padding: 7px 11px; border: 1px solid #f4cf8e90; border-radius: 9px; background: #0b1116a8; color: #ffe3a5; font-size: 14px; font-weight: 700; line-height: 1.15; }
+button.prestige-challenge:hover { filter: brightness(1.1); border-color: #ffe0a0; }
+button.prestige-challenge:active { transform: translateY(1px); }
+.page-prestige-challenge .page-body { width: min(650px, 100%); gap: 16px; }
+.prestige-challenge-hero { min-height: 212px; }
+.prestige-challenge-hero .prestige-challenge-copy { padding: 22px 0 22px 20px; gap: 10px; }
+.prestige-challenge-hero .prestige-challenge-copy h1 { font-size: clamp(28px, 7.7vw, 46px); }
+.prestige-challenge-hero .prestige-challenge-copy p { font-size: clamp(16px, 4.3vw, 19px); max-width: 250px; }
+.prestige-panel { display: grid; gap: 16px; min-width: 0; border: 1px solid #b597566b; border-radius: 20px; background: #0a292bd9; padding: 18px; box-shadow: 0 6px 15px #0003; }
+.prestige-series-panel { background: linear-gradient(145deg, #311e39, #1d192a); }
+.prestige-stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); text-align: center; gap: 8px; }
+.prestige-stats > div { display: grid; gap: 4px; place-items: center; }
+.prestige-stats > div + div { border-left: 1px solid #d6b26740; }
+.prestige-stats small { color: #e7d8c2; font-size: 15px; }
+.prestige-stats b { font: 800 38px/1.1 var(--title); color: #ffdf91; }
+.prestige-stats b small { font-size: 18px; font-weight: 500; }
+.prestige-track { padding: 0 3px; }
+.prestige-track progress { appearance: none; display: block; width: 100%; height: 10px; border: 0; border-radius: 8px; overflow: hidden; background-color: #ffffff16; color: #f6c85f; }
+.prestige-track progress::-webkit-progress-bar { background-color: #ffffff16; border-radius: 8px; }
+.prestige-track progress::-webkit-progress-value { background: linear-gradient(90deg, #ae7836, #ffe09a); border-radius: 8px; }
+.prestige-track progress::-moz-progress-bar { background: #f6c85f; border-radius: 8px; }
+.prestige-milestones { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; margin: 0; padding: 0; list-style: none; }
+.prestige-milestones li { display: grid; justify-items: center; gap: 3px; text-align: center; color: #ebdece; font-size: 16px; }
+.prestige-medal { display: grid; place-items: center; width: 42px; height: 42px; font-size: 25px; background-color: #fff3; border: 1px solid #ffffff20; border-radius: 50%; filter: saturate(.55); }
+.prestige-milestones .reached .prestige-medal { filter: none; border-color: #ffe09a; background: #b98d3838; box-shadow: 0 0 10px #f6c85f44; }
+.prestige-milestones small { font-size: 12px; line-height: 1.1; }
+.prestige-milestones b { color: #ffe0a0; font-weight: 700; line-height: 1.1; }
+.prestige-next, .prestige-note { margin: 0; text-align: center; font-size: 15px; color: #e8ded0; }
+.prestige-next b { color: #ffe09a; }
+.prestige-note { color: #b9d1ca; font-size: 14px; line-height: 1.4; }
+.prestige-series-panel .prestige-note { color: #d1c5d7; }
+.prestige-panel .prestige-play { min-height: 56px; padding: 10px 14px; }
+.prestige-rule-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; text-align: center; }
+.prestige-rule-grid > div { display: grid; gap: 3px; }
+.prestige-rule-grid > div + div { border-left: 1px solid #d6b26740; }
+.prestige-rule-grid b { font: 800 clamp(19px, 5vw, 24px)/1.15 var(--title); color: #ffe09a; }
+.prestige-rule-grid small { font-size: 14px; color: #c2d8d1; }
+.prestige-daily-result { display: grid; gap: 4px; text-align: center; padding: 16px; border: 1px solid #f6c85f55; border-radius: 12px; background: #f6c85f0b; }
+.prestige-daily-result b { font: 800 29px/1.1 var(--title); color: #ffe09a; }
+.prestige-leader-list { list-style: none; padding: 0; margin: 0; display: grid; }
+.prestige-leader-list li { display: grid; grid-template-columns: 30px minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 10px 0; border-bottom: 1px solid #fff2; }
+.prestige-leader-list li:last-child { border: none; }
+.prestige-leader-list b { overflow-wrap: anywhere; }
+.prestige-leader-list strong { color: #ffe09a; white-space: nowrap; }
+.prestige-rank { display: grid; place-items: center; width: 28px; height: 28px; border: 1px solid #c3a46260; background: #f6c85f14; color: #ffe09a; border-radius: 50%; }
+@media (min-width: 760px) {
+  .prestige-challenge-grid .prestige-challenge { min-height: 166px; }
+  .prestige-challenge-hero { min-height: 258px; }
+}
+@media (max-width: 360px) {
+  .prestige-challenge-copy { padding-left: 14px; width: 70%; }
+  .prestige-challenge-copy > b { font-size: 22px; }
+  .prestige-challenge-desc { font-size: 15px; }
+  .prestige-panel { padding: 14px; }
+  .prestige-medal { width: 36px; height: 36px; font-size: 22px; }
+}
