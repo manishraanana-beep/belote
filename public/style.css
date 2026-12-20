@@ -3159,3 +3159,125 @@ button.prestige-challenge:active { transform: translateY(1px); }
 .royal-series .series-medal-box li .series-medal {position:relative;display:block;min-height:0;overflow:visible;}
 .royal-series .series-medal img {position:absolute;inset:0;width:100%!important;height:100%!important;max-width:100%!important;max-height:100%!important;min-height:0!important;object-fit:contain!important;object-position:center bottom!important;}
 .royal-series .medal-4 .series-medal img {transform:scale(1.12);transform-origin:center bottom;}
+
+/* Habillage validé : logo officiel, salons illustrés, boutique respirante. */
+.prestige-luxe .luxe-logo {padding:0;display:grid;place-items:center;line-height:1;}
+.prestige-luxe .luxe-logo img {display:block;height:80px;width:auto;max-width:100%;object-fit:contain;filter:drop-shadow(0 3px 4px #0008);}
+.prestige-luxe .boutique-intro,.membership-page-title {position:relative;text-align:center;display:flex;align-items:center;justify-content:center;gap:13px;flex-wrap:wrap;}
+.prestige-luxe .boutique-intro h1,.membership-page-title h1 {margin:0;color:#ffe19c;font:italic 800 clamp(29px,3.8vw,54px)/1.1 Georgia,serif;text-shadow:0 3px 2px #6b350e,0 4px 9px #000;}
+.prestige-luxe .boutique-intro .line-btn {position:absolute;right:0;font-size:13px;padding:5px 11px;min-height:32px;}
+.prestige-luxe .boutique-categories {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(9px,1.5vw,21px);}
+.prestige-luxe .boutique-category {display:flex;flex-direction:column;justify-content:space-between;align-items:center;gap:6px;min-height:0;padding:12px 8px 15px;border:1.5px solid #e5b85f;border-radius:20px;background:radial-gradient(ellipse at 50% 40%,#4b154b,#27082b 80%);box-shadow:0 3px 8px #0007,inset 0 0 0 1px #b275342f;}
+.prestige-luxe .category-art {position:relative;inset:auto;left:auto;right:auto;width:100%;height:clamp(110px,25vh,250px);pointer-events:none;}
+.prestige-luxe .category-art .royal-shop-art {width:100%;height:100%;max-width:100%;object-fit:contain;filter:none;border-radius:12px;}
+.prestige-luxe .category-copy {display:grid;width:100%;justify-items:center;text-align:center;gap:7px;}
+.prestige-luxe .category-copy b {font:italic 800 clamp(22px,3.3vw,39px)/1.04 Georgia,serif;text-shadow:0 2px 2px #000;}
+.prestige-luxe .category-copy .category-link,.prestige-luxe .membership-link {background:linear-gradient(#fff3ab,#ffc84d 35%,#db9526);color:#2c160b;border:1px solid #fbe19b;border-radius:50px;font:700 clamp(12px,1.4vw,17px)/1.15 var(--ui);padding:6px 17px;margin:0;box-shadow:0 2px 3px #0007;}
+.prestige-luxe .membership-section {gap:10px;margin-top:0;}
+.prestige-luxe .membership-section-head h2 {font:italic 800 clamp(22px,2.5vw,33px)/1.04 Georgia,serif;}
+.prestige-luxe .membership-preview {min-height:clamp(98px,18vh,170px);padding:8px 12px;border-radius:17px;background:radial-gradient(ellipse at 30% 50%,#60305d,#25092c 70%);}
+.prestige-luxe .membership-preview.membership-royal {background:radial-gradient(ellipse at 30% 50%,#822438,#320719 75%);}
+.prestige-luxe .membership-preview .membership-art {width:45%;right:auto;left:1%;inset-block:0;}
+.prestige-luxe .membership-preview .membership-art img {width:100%;height:100%;object-fit:contain;object-position:center;filter:drop-shadow(0 3px 4px #0008);}
+.prestige-luxe .membership-preview .membership-art::after {display:none;}
+.prestige-luxe .membership-preview .membership-copy {width:55%;margin-left:45%;justify-items:center;gap:9px;}
+.prestige-luxe .membership-preview .membership-name {font:italic 800 clamp(24px,3.7vw,43px)/1 Georgia,serif;color:#ffe6a0;}
+.prestige-luxe .royal-membership-grid {grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(10px,2vw,27px);}
+.royal-membership-grid .membership-detail {border:2px solid #eec666;border-radius:23px;--membership-panel:#40134e;--membership-ink:#210824;box-shadow:0 5px 16px #0009,inset 0 1px 0 #ffe6a3;}
+.royal-membership-grid .membership-detail.membership-royal {--membership-panel:#6c142b;--membership-ink:#2a0718;}
+.royal-membership-grid .membership-detail-hero {min-height:clamp(180px,36vh,370px);padding:12px;display:grid;grid-template-rows:1fr auto;align-items:end;text-align:center;background:radial-gradient(ellipse at 50% 55%,#6a3267, var(--membership-panel) 68%,var(--membership-ink));}
+.royal-membership-grid .membership-detail-hero .membership-art {position:relative;inset:auto;width:100%;height:clamp(120px,24vh,245px);}
+.royal-membership-grid .membership-detail-hero .membership-art img {object-fit:contain;object-position:center;filter:drop-shadow(0 6px 6px #0008);}
+.royal-membership-grid .membership-detail-hero .membership-art::after {display:none;}
+.royal-membership-grid .membership-copy {width:100%;justify-items:center;gap:3px;}
+.royal-membership-grid .membership-name {font:italic 800 clamp(29px,4vw,53px)/1.1 Georgia,serif;color:#ffe5a4;}
+.royal-membership-grid .membership-price b {font:800 clamp(24px,3vw,37px)/1.1 Georgia,serif;color:#fff0b4;}
+.royal-membership-grid .membership-benefits {padding:clamp(11px,2vw,25px);gap:clamp(7px,1.4vh,15px);}
+.royal-membership-grid .membership-benefits li {font-size:clamp(13px,1.35vw,20px);}
+.royal-membership-grid .membership-status {background:#251022a0;color:#ffe3a0;font-size:clamp(13px,1.4vw,17px);}
+.prestige-luxe .membership-disclaimer {color:#f5e2c4;}
+/* Accueil : illustration au premier plan et vrai bouton interactif en surimpression. */
+.prestige-luxe .luxe-home-main .a-hero {isolation:isolate;position:relative;overflow:hidden;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;padding:12px 0 14px;gap:9px;min-height:clamp(270px,45vh,490px);}
+.prestige-luxe .luxe-home-main .a-hero-art {position:absolute;inset:0;margin:0;border-radius:0;z-index:-1;}
+.prestige-luxe .luxe-home-main .a-hero-art img {height:100%;width:100%;object-fit:cover;object-position:center; border-radius:0;}
+.prestige-luxe .luxe-home-main .a-hero-art::after {content:"";position:absolute;inset:0;background:linear-gradient(0deg,#210622 2%,#210622a0 18%,transparent 50%);pointer-events:none;}
+.prestige-luxe .luxe-home-main .a-tag {z-index:1;}
+.prestige-luxe .luxe-home-main .a-seg {position:relative;width:min(76%,360px);padding:3px;margin:0;background:#240b2cea;}
+.prestige-luxe .luxe-home-main .a-seg button {height:clamp(28px,4.2vh,44px);}
+.prestige-luxe .luxe-home-main .a-play {width:min(86%,510px);margin:0;min-height:clamp(56px,8.4vh,91px);border-radius:70px;font-size:clamp(27px,4vw,48px);}
+.prestige-luxe .luxe-home-main .a-play .a-play-sub {font-size:clamp(11px,1.4vw,17px);}
+.prestige-luxe .luxe-activities {gap:12px;grid-auto-rows:1fr;}
+.prestige-luxe .series-banner {background:radial-gradient(ellipse at 86% 45%,#8f2944,#4d0b4f 40%,#260828 84%);}
+.prestige-luxe .series-banner .prestige-challenge-art {width:46%;height:95%;top:2%;right:3%;object-fit:contain;object-position:center;filter:drop-shadow(0 0 12px #f5a33177);}
+.prestige-luxe .series-banner::after {background:linear-gradient(90deg,#280a32e0 0%,#2d0e30a0 50%,transparent 72%);}
+.prestige-luxe .luxe-banner-copy {max-width:100%;padding:12px 16px;gap:5px;}
+.prestige-luxe .luxe-banner-copy b {font:italic 800 clamp(23px,3vw,41px)/1.03 Georgia,serif;color:#ffe5a1;text-shadow:0 2px 3px #240b21;}
+.prestige-luxe .luxe-home-main .luxe-link {background:linear-gradient(#ffe5a5,#d8a044);color:#301307;border-radius:40px;border-color:#ffe3a3;font-weight:700;}
+.prestige-luxe .stake-card.paris {--photo:url(/decor/ville-paris-740.webp);}
+.prestige-luxe .stake-card.cannes {--photo:url(/decor/ville-cannes-hd.webp);}
+.prestige-luxe .stake-card.monaco {--photo:url(/decor/ville-monaco-740.webp);}
+.prestige-luxe .stake-card.dubai {--photo:url(/decor/ville-dubai-740.webp);}
+.prestige-luxe .stake-card.vegas {--photo:url(/decor/ville-vegas-740.webp);}
+.prestige-luxe .stake-card:is(.paris,.cannes,.monaco,.dubai,.vegas) {border-color:#d6ae65;min-height:clamp(130px,23vh,225px);border-radius:15px;padding:9px;}
+.prestige-luxe .stake-card .sc-photo.on {background:linear-gradient(0deg,#1b0824ed,#1b082460 38%,transparent 75%),var(--photo) center/cover no-repeat;}
+.prestige-luxe .stake-card.locked {filter:saturate(.83);}
+.prestige-luxe .stake-card .sc-main b {color:#ffe5a0;}
+/* Fond uniquement : aucun changement des cartes, des actions ni des règles. */
+@media (orientation:landscape) {
+ .screen.game:not(.city):not(.theme-vip):is(.felt-emeraude,:not(.tapis)) {background:#240829 url(/decor/royal-table.webp) center / 100% 100% no-repeat;}
+ .screen.game:not(.city):not(.theme-vip):is(.felt-emeraude,:not(.tapis)) .felt {background:none;box-shadow:none;filter:none;}
+ .screen.game:not(.city):not(.theme-vip):is(.felt-emeraude,:not(.tapis)) .felt::after {content:none;}
+ .screen.game:not(.city):not(.theme-vip):is(.felt-emeraude,:not(.tapis)) .ambient {display:none;}
+}
+.scoreboard.split {display:grid;grid-template-columns:minmax(0,1fr) 1px minmax(0,1fr);gap:1px;padding:4px;width:var(--sbw);height:auto;aspect-ratio:auto;border:2px solid #ffd37b;border-radius:12px;background:linear-gradient(#43174c,#230a32);box-shadow:inset 0 0 0 1px #ae6d22,0 3px 8px #000b;filter:none;}
+.scoreboard.split > i {display:block;background:#cfaa65;}
+.scoreboard.split > div {display:grid;gap:0;min-width:0;}
+.scoreboard.split .sb-top,.scoreboard.split .sb-deal {display:grid;justify-items:center;padding:1px 3px;min-width:0;}
+.scoreboard.split .sb-top small,.scoreboard.split .sb-deal small {display:block;font:700 clamp(9px,1.3vh,13px)/1.05 var(--ui);color:#fff0c6;white-space:nowrap;}
+.scoreboard.split .sb-top b,.scoreboard.split .sb-deal em {position:static;width:100%;height:auto;line-height:1.05;display:block;text-align:center;padding:1px 2px;border-radius:6px;}
+.scoreboard.split .sb-top b {font-size:calc(var(--sbw)*.15);background:linear-gradient(#4c2975,#271b52);color:#fff6df;}
+.scoreboard.split .them .sb-top b {background:linear-gradient(#983a50,#591429);}
+.scoreboard.split .sb-deal {border-top:1px solid #c6a45c70;background:none;}
+.scoreboard.split .sb-deal em {font-size:calc(var(--sbw)*.105);color:#ffe395;}
+.rating-badge .rating-shield {color:#ffe592;filter:drop-shadow(0 1px 2px #000);}
+@media (orientation:landscape) and (min-width:620px) {
+ .page-home.prestige-luxe .luxe-home-main {grid-template-columns:minmax(0,1.48fr) minmax(0,1fr);gap:clamp(8px,1.4vw,20px);}
+ .page-home.prestige-luxe .stake-grid {grid-template-columns:repeat(5,minmax(0,1fr));gap:clamp(6px,1.1vw,14px);}
+ .prestige-luxe .boutique-categories {grid-template-columns:repeat(4,minmax(0,1fr));}
+ .page-boutique.prestige-luxe.with-rail .page-body,.page-memberships.prestige-luxe.with-rail .page-body {gap:clamp(9px,2vh,23px);}
+}
+@media (orientation:landscape) and (max-height:550px) {
+ .prestige-luxe .luxe-logo img {height:44px;width:auto;}
+ .prestige-luxe .luxe-home-main .a-hero {min-height:215px;padding:8px 0;gap:5px;}
+ .prestige-luxe .luxe-home-main .a-play {min-height:46px;font-size:26px;}
+ .prestige-luxe .luxe-home-main .a-play .a-play-sub {font-size:11px;}
+ .prestige-luxe .luxe-activities {gap:7px;}
+ .prestige-luxe .luxe-banner {min-height:100px;}
+ .prestige-luxe .luxe-banner-copy {padding:6px 8px;gap:3px;}
+ .prestige-luxe .luxe-banner-copy b {font-size:21px;}
+ .prestige-luxe .luxe-banner-copy > small {font-size:9px;}
+ .prestige-luxe .luxe-banner-copy > span:not(.luxe-link) {font-size:11px;}
+ .prestige-luxe .luxe-home-main .luxe-link {font-size:11px;padding:3px 6px;}
+ .prestige-luxe .boutique-intro h1,.membership-page-title h1 {font-size:27px;}
+ .prestige-luxe .boutique-category {padding:5px 5px 7px;border-radius:12px;gap:2px;}
+ .prestige-luxe .category-art {height:clamp(68px,19vh,120px);}
+ .prestige-luxe .category-copy {gap:4px;}
+ .prestige-luxe .category-copy b {font-size:21px;}
+ .prestige-luxe .category-copy .category-link,.prestige-luxe .membership-link {font-size:11px;padding:4px 9px;}
+ .prestige-luxe .membership-preview {min-height:88px;padding:5px 7px;}
+ .prestige-luxe .membership-preview .membership-name {font-size:24px;}
+ .royal-membership-grid .membership-detail-hero {min-height:145px;padding:5px;}
+ .royal-membership-grid .membership-detail-hero .membership-art {height:95px;}
+ .royal-membership-grid .membership-name {font-size:26px;}
+ .royal-membership-grid .membership-price b {font-size:23px;}
+ .royal-membership-grid .membership-benefits {padding:9px;gap:5px;}
+ .royal-membership-grid .membership-benefits li {font-size:12px;}
+ .prestige-luxe .stake-card:is(.paris,.cannes,.monaco,.dubai,.vegas) .sc-main b {font-size:16px;}
+ .prestige-luxe .sc-main small {font-size:10px;}
+}
+@media (orientation:portrait) {
+ .prestige-luxe .luxe-logo img {height:48px;width:auto;}
+ .prestige-luxe .boutique-intro .line-btn {position:static;}
+ .prestige-luxe .royal-membership-grid {grid-template-columns:1fr;}
+ .prestige-luxe .membership-previews {grid-template-columns:1fr;}
+}
