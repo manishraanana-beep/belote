@@ -1,10 +1,10 @@
 // Progression cosmétique indépendante du classement, attribuée uniquement côté serveur.
 import { membershipBenefits } from "./membership.js";
 const THEMES = [
-  ["paris", "Soirées parisiennes", "/decor/club-vip.webp"],
-  ["monaco", "Élégance de Monaco", "/shop/felts/felt-violet.webp"],
-  ["dubai", "Palais d’Orient", "/shop/felts/felt-rouge.webp"],
-  ["cannes", "Riviera", "/shop/felts/felt-bleu.webp"],
+  ["paris", "Soirées parisiennes", "/decor/ville-paris-740.webp"],
+  ["monaco", "Élégance de Monaco", "/decor/ville-monaco-740.webp"],
+  ["dubai", "Palais d’Orient", "/decor/ville-dubai-740.webp"],
+  ["cannes", "Riviera", "/decor/ville-cannes-hd.webp"],
 ];
 const TIERS = {free:0,prestige:1,royal:2};
 const MAX = 30;
