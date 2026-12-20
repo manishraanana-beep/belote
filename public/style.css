@@ -2376,3 +2376,10 @@ button.prestige-challenge:active { transform: translateY(1px); }
   .prestige-panel { padding: 14px; }
   .prestige-medal { width: 36px; height: 36px; font-size: 22px; }
 }
+
+/* Le panneau est cliquable même sur un écran bas : pas d'animation du formulaire sous le doigt.
+   Le tapis et la main gardent leur ordre de superposition pendant le jeu des cartes. */
+.screen.game.bidding-me > .arena { z-index: 11; }
+.screen.game.bidding-me .bid-panel { animation: none; }
+.bid-panel button { touch-action: manipulation; }
+.bid-panel .announce[aria-busy="true"] { opacity: .78; cursor: wait; }

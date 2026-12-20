@@ -746,10 +746,10 @@ function challengeBanners() {
     <div class="prestige-challenge-grid">
       ${["series", "daily"].map(k => {
         const a = CHALLENGE_ART[k];
-        const status = k === "series" ? (progress.current > 0 ? `${fmt(progress.current)} victoire${progress.current === 1 ? "" : "s"} de suite` : a.intro) : daily.played ? (daily.score == null ? "Défi déjà lancé" : "Défi du jour terminé") : a.intro;
+        const status = k === "series" ? (progress.current > 0 ? `${fmt(progress.current)} victoire${progress.current === 1 ? "" : "s"} de suite` : a.intro) : daily.completed ? "Défi du jour terminé" : daily.resumable ? "Reprendre votre défi" : a.intro;
         return `<button type="button" class="prestige-challenge prestige-${k}" data-action="go" data-page="challenge-${k}">
           ${challengeArt(k)}
-          <span class="prestige-challenge-copy"><b>${a.title}</b><span class="prestige-challenge-desc">${status}</span><span class="prestige-challenge-cta">${daily.played && k === "daily" ? "Mon classement" : a.cta} ${icon("chevron", "tiny")}</span></span>
+          <span class="prestige-challenge-copy"><b>${a.title}</b><span class="prestige-challenge-desc">${status}</span><span class="prestige-challenge-cta">${k === "daily" && daily.completed ? "Résultat et entraînement" : k === "daily" && daily.resumable ? "Reprendre" : a.cta} ${icon("chevron", "tiny")}</span></span>
         </button>`;
       }).join("")}
     </div>
@@ -770,8 +770,8 @@ function dailyDealCard() {
   return `${challengeHero("daily", "Mêmes cartes pour tous. À vous de faire la différence.")}
     <section class="prestige-panel prestige-daily-panel">
       <div class="prestige-rule-grid"><div><b>1 défi</b><small>par jour</small></div><div><b>3 robots</b><small>à votre table</small></div><div><b>Gratuit</b><small>sans mise</small></div></div>
-      ${d.played ? `<div class="prestige-daily-result"><small>${d.score == null ? "Participation enregistrée" : "Votre résultat"}</small>${d.score == null ? "<b>Défi commencé</b>" : `<b>${fmt(d.score)} pts</b><span>${d.position}e sur ${fmt(d.total)} participants</span>`}</div>` : btn(state.player.account ? "Relever le défi" : "Créer un compte", state.player.account ? "dailyDeal" : "go", "gold-btn wide prestige-play", state.player.account ? "" : 'data-page="register"')}
-      <p class="prestige-note">${d.played ? "Un nouveau défi sera disponible demain." : "Une seule participation au classement du jour."}</p>
+      ${d.completed ? `<div class="prestige-daily-result"><small>Votre résultat officiel</small><b>${fmt(d.score)} pts</b><span>${d.position}e sur ${fmt(d.total)} participants</span></div>${btn("Rejouer hors classement", "dailyDeal", "gold-btn wide prestige-play", 'data-replay="true"')}` : btn(state.player.account ? (d.resumable ? "Reprendre ma donne" : d.played ? "Relancer le défi" : "Jouer la donne du jour") : "Créer un compte", state.player.account ? "dailyDeal" : "go", "gold-btn wide prestige-play", state.player.account ? "" : 'data-page="register"')}
+      <p class="prestige-note">${d.completed ? "Votre résultat officiel est conservé. Entraînez-vous librement avec les mêmes cartes." : d.resumable ? "Votre partie est sauvegardée. Reprenez-la là où vous en étiez." : "Une seule donne compte au classement du jour."}</p>
     </section>
     <section class="prestige-panel prestige-leaders"><h2 class="section orn-title">Classement du jour</h2>${leaders.length ? `<ol class="prestige-leader-list">${leaders.map((x,i) => `<li><span class="prestige-rank">${i+1}</span><b>${e(x.name)}</b><strong>${fmt(x.score)} <small>pts</small></strong></li>`).join("")}</ol>` : '<p class="empty">Aucun résultat pour le moment.</p>'}</section>`;
 }
@@ -1620,7 +1620,7 @@ function finalResult(g, t, me) {
     <div class="final-scores"><div><small>Votre équipe</small><b>${won ? icon("crown") : ""}${fmt(g.scores[me % 2])}</b></div><i></i><div class="them"><small>Équipe adverse</small><b>${fmt(g.scores[1 - (me % 2)])}</b></div></div>
     ${r ? moneyLines(r) + `<div class="xp-line">✨ +${r.xp} XP${r.badges?.length ? ` · ${r.badges.map((b) => `${b.icon} ${e(b.name)}`).join(", ")}` : ""}${r.challenges?.length ? ` · 🎯 ${r.challenges.map(e).join(", ")}` : ""}</div>` : ""}
     ${
-      r?.daily ? `<p class="op-note">Donne du jour terminée. Retrouvez votre classement à l’accueil.</p>${btn("Retour au salon", "leave", "gold-btn wide")}` : t.tournament
+      r?.daily ? `<p class="op-note">${r.replay ? "Entraînement terminé. Votre résultat officiel reste inchangé." : "Donne du jour terminée. Retrouvez votre classement à l’accueil."}</p>${btn("Retour au défi", "leave", "gold-btn wide")}` : t.tournament
         ? `<p class="op-note">${
             won
               ? t.tournament.roundName === "Finale"
@@ -1667,6 +1667,68 @@ function moneyLines(r) {
 // Maquette « Choisir votre contrat ».
 // Maquette « Votre annonce ».
 let bidOptions = [];
+let pendingBid = null;
+const bidTurnKey = (t, g) => `${t.gameId}:${g.deal}:${g.version}`;
+function prepareBid(t, g) {
+  const options = BIDS.filter(n => !g.contract || n > g.contract.amount);
+  const key = bidTurnKey(t, g);
+  if (bidKey !== key) {
+    clearPendingBid();
+    bidKey = key;
+    bidSuit = null;
+    bidAmount = options[0] ?? null;
+  } else if (!options.includes(bidAmount)) bidAmount = options[0] ?? null;
+  bidOptions = options;
+  return options;
+}
+function clearPendingBid(id) {
+  if (!pendingBid || (id && pendingBid.id !== id)) return false;
+  clearTimeout(pendingBid.timer);
+  pendingBid = null;
+  syncBidControls();
+  return true;
+}
+function syncBidControls(form = document.getElementById("bid-form")) {
+  if (!form) return;
+  const amount = form.querySelector('input[name="amount"]');
+  const suit = form.querySelector('input[name="suit"]');
+  if (amount) amount.value = bidAmount ?? "";
+  if (suit) suit.value = bidSuit ?? "";
+  form.querySelectorAll("[data-action=pickAmount]").forEach(b => {
+    const on = Number(b.dataset.amount) === bidAmount;
+    b.classList.toggle("on", on);
+    b.setAttribute("aria-pressed", String(on));
+  });
+  form.querySelectorAll("[data-action=pickSuit]").forEach(b => {
+    const on = b.dataset.suit === bidSuit;
+    b.classList.toggle("on", on);
+    b.setAttribute("aria-pressed", String(on));
+  });
+  const announce = form.querySelector("[data-action=announceBid]");
+  const sending = pendingBid?.key === bidKey;
+  if (announce) {
+    announce.disabled = sending || !bidOptions.includes(bidAmount) || !HAND_ORDER.includes(bidSuit);
+    announce.setAttribute("aria-busy", String(!!sending));
+    const label = announce.querySelector(".announce-caption");
+    if (label) label.textContent = sending ? "Envoi…" : "Annoncer";
+  }
+  announceLabel(form);
+}
+function sendBid() {
+  const t = state?.table, g = t?.game;
+  const me = t?.seats.findIndex(s => s?.id === state.player.id);
+  if (!g || g.phase !== "bidding" || g.turn !== me || bidTurnKey(t,g) !== bidKey) return toast("Le tour a changé. Attendez votre prochaine annonce.");
+  if (!HAND_ORDER.includes(bidSuit)) return toast("Choisissez d’abord une couleur d’atout");
+  if (!bidOptions.includes(bidAmount)) return toast("Choisissez un montant supérieur à la dernière annonce");
+  if (pendingBid?.key === bidKey) return;
+  clearPendingBid();
+  const id = cmd("action", { version: g.version, action: { type: "bid", amount: bidAmount, suit: bidSuit } });
+  if (!id) return;
+  pendingBid = { id, key: bidKey, timer: setTimeout(() => {
+    if (clearPendingBid(id)) toast("Pas de confirmation reçue. Vérifiez le tour et réessayez.");
+  }, 5000) };
+  syncBidControls();
+}
 function arcadeBid(g, me, t) {
   const last = (g.auction ?? []).filter((a) => a.type === "bid").at(-1);
   const lastTxt = last ? `${e(t.seats[last.seat]?.name ?? "")} : <b>${amountLabel(last.amount)} ${suitHtml(last.suit)}</b>` : "";
@@ -1684,20 +1746,13 @@ function arcadeBid(g, me, t) {
     <input type="hidden" name="amount" value="${bidAmount ?? ""}"><input type="hidden" name="suit" value="${bidSuit ?? ""}">
     <div class="a-stepper">${btn("−", "stepAmount", "teal-btn", 'data-dir="-1" aria-label="Moins"', !bidOptions.length || bidOptions.indexOf(bidAmount) <= 0)}<b class="a-amt">${bidAmount ? amountLabel(bidAmount) : "—"}</b>${btn("+", "stepAmount", "teal-btn", 'data-dir="1" aria-label="Plus"', bidOptions.indexOf(bidAmount) >= bidOptions.length - 1)}</div>
     <div class="bid-suits a-suits">${HAND_ORDER.map((s) => `<button type="button" class="suit-btn ${isRed(s) ? "red" : ""} ${s === bidSuit ? "on" : ""}" data-action="pickSuit" data-suit="${s}" aria-label="Atout ${SUIT_NAMES[s]}" aria-pressed="${s === bidSuit}">${SUITS[s]}</button>`).join("")}</div>
-    <button class="gold-btn announce a-announce" name="go" value="1" ${bidOptions.length && bidSuit ? "" : "disabled"}><span class="a-off">Choisissez un atout</span><span class="a-on">Annoncer</span><b>${bidAmount ? amountLabel(bidAmount) : ""} ${bidSuit ? suitHtml(bidSuit) : ""}</b></button>
+    <button type="button" class="gold-btn announce a-announce" data-action="announceBid" ${bidOptions.length && bidSuit ? "" : "disabled"}><span class="a-off">Choisissez un atout</span><span class="a-on announce-caption">Annoncer</span><b>${bidAmount ? amountLabel(bidAmount) : ""} ${bidSuit ? suitHtml(bidSuit) : ""}</b></button>
     <div class="a-row">${btn("Passer", "pass", "teal-btn")}${btn(g.rules.flyingCounter ? "Contrer" : "Contrer", "counter", "red-btn", "", !canCounter)}</div>
   </form></div>`;
 }
 function bidPanel(g, me, t) {
   if (arcade() && g.rules.variant !== "classique") {
-    // Même règle de montant par défaut que le panneau classique.
-    const options = BIDS.filter((n) => !g.contract || n > g.contract.amount);
-    const key = `${t.gameId}:${g.deal}:${(g.auction ?? []).length}`;
-    if (bidKey !== key || !options.includes(bidAmount)) {
-      bidKey = key;
-      bidAmount = options[0] ?? null;
-    }
-    bidOptions = options;
+    prepareBid(t,g);
     return arcadeBid(g, me, t);
   }
   if (arcade()) return arcadeBid(g, me, t);
@@ -1710,14 +1765,7 @@ function bidPanel(g, me, t) {
     return `<div class="bid-zone">${auctionStrip(g, t, me)}<div class="bid-panel classic-panel"><b class="bp-title"><i>⟡</i>${g.round === 1 ? "Prenez-vous ?" : "Une autre couleur ?"}<i>⟡</i></b><div class="cp-body">${g.turnUp ? `<div class="turnup in-panel"><img ${cardAttrs(g.turnUp)} alt="${cardName(g.turnUp)}"></div>` : ""}
       <div class="cp-side"><div class="cp-choices ${g.round === 1 ? "" : "suits"}">${choices}</div>${btn("Je passe", "pass", "teal-btn wide")}</div></div></div></div>`;
   }
-  const options = BIDS.filter((n) => !g.contract || n > g.contract.amount);
-  // À chaque nouveau tour d'enchère : montant par défaut = le plus bas permis (80, ou juste au-dessus
-  // de la dernière enchère d'un joueur).
-  const key = `${t.gameId}:${g.deal}:${(g.auction ?? []).length}`;
-  if (bidKey !== key || !options.includes(bidAmount)) {
-    bidKey = key;
-    bidAmount = options[0] ?? null;
-  }
+  const options = prepareBid(t,g);
   const canCounter = g.contract && g.contract.seat % 2 !== me % 2;
   return `<div class="bid-zone">${auctionStrip(g, t, me)}
   <form id="bid-form" class="bid-panel" aria-label="Votre annonce">
@@ -1726,7 +1774,7 @@ function bidPanel(g, me, t) {
     <div class="bid-amounts">${options.map((n) => `<button type="button" class="amount ${n === bidAmount ? "on" : ""}" data-action="pickAmount" data-amount="${n}">${amountLabel(n)}</button>`).join("")}</div>
     <div class="bid-suits">${HAND_ORDER.map((s) => `<button type="button" class="suit-btn ${isRed(s) ? "red" : ""} ${s === bidSuit ? "on" : ""}" data-action="pickSuit" data-suit="${s}" aria-label="Atout ${SUIT_NAMES[s]}" aria-pressed="${s === bidSuit}">${SUITS[s]}</button>`).join("")}</div>
     <span class="bp-sep" aria-hidden="true">◆</span>
-    <div class="bid-actions">${btn("Passer", "pass", "teal-btn")}<button class="gold-btn announce" name="go" value="1" ${options.length && bidSuit ? "" : "disabled"}><span>Annoncer</span><b>${bidAmount ? amountLabel(bidAmount) : ""} ${bidSuit ? suitHtml(bidSuit) : ""}</b></button>${btn(g.rules.flyingCounter ? "Contrer<br>à la volée" : "Contrer", "counter", "red-btn", "", !canCounter)}</div>
+    <div class="bid-actions">${btn("Passer", "pass", "teal-btn")}<button type="button" class="gold-btn announce" data-action="announceBid" ${options.length && bidSuit ? "" : "disabled"}><span class="announce-caption">Annoncer</span><b>${bidAmount ? amountLabel(bidAmount) : ""} ${bidSuit ? suitHtml(bidSuit) : ""}</b></button>${btn(g.rules.flyingCounter ? "Contrer<br>à la volée" : "Contrer", "counter", "red-btn", "", !canCounter)}</div>
   </form></div>`;
 }
 // Le bouton « Annoncer 90 ♠ » suit le choix sans redessiner toute la table.
@@ -1807,7 +1855,10 @@ let bannerKey = null,
   bannerUntil = 0;
 let pressing = false,
   pendingRender = false;
-document.addEventListener("pointerdown", () => (pressing = true), true);
+document.addEventListener("pointerdown", () => {
+  clearTimeout(releaseTimer);
+  pressing = true;
+}, true);
 // Jeu d'une carte dès l'appui du doigt (sans attendre le relâchement) : la carte part aussitôt
 // vers le centre, le serveur confirme ensuite et le pli s'affiche.
 let playedOnDown = null,
@@ -1837,14 +1888,18 @@ document.addEventListener("pointerdown", (ev) => {
   render();
   setTimeout(() => playedOnDown === c && (playedOnDown = null), 1500);
 });
-const release = () =>
-  setTimeout(() => {
+let releaseTimer;
+const release = (ev) => {
+  clearTimeout(releaseTimer);
+  // Ne remplaçons pas le bouton entre le relâchement et le clic tactile.
+  releaseTimer = setTimeout(() => {
     pressing = false;
     if (pendingRender) {
       pendingRender = false;
       render();
     }
-  }, 0);
+  }, ev.type === "pointerup" && ev.target.closest?.("#bid-form") ? 150 : 0);
+};
 document.addEventListener("pointerup", release, true);
 document.addEventListener("pointercancel", release, true);
 // Photos des villes (fond des cartes de mise) : chargées seulement quand la carte approche de l'écran.
@@ -1945,6 +2000,7 @@ function render() {
     });
   }
   clock();
+  syncBidControls();
   fitBidZone();
 }
 // Ramassage : la pile en cours n'est jamais recréée par un render(). On la garde, on la remet à la place
@@ -1980,14 +2036,26 @@ function restorePile(app, keep) {
 // Sur les écrans bas (portable, petit téléphone), la zone d'annonce est réduite juste assez
 // pour ne jamais passer sous la main ni sous l'indication du tour : aucun défilement.
 function fitBidZone() {
-  const z = $(".bid-zone:not(.watching)"),
-    limit = $(".status-row");
-  if (!z || !limit) return;
-  z.style.removeProperty("scale");
-  const handTop = ($(".hand")?.getBoundingClientRect().top ?? Infinity) - 8;
-  const room = Math.min(limit.getBoundingClientRect().top, handTop) - 4 - z.getBoundingClientRect().top;
-  const need = z.scrollHeight;
-  if (need > room && room > 0) z.style.setProperty("scale", String(Math.max(0.6, room / need)));
+  const z = $(".bid-zone:not(.watching)"), arena = $(".arena"), dock = $(".dock");
+  if (!z || !arena || !dock) return;
+  z.style.removeProperty("top");
+  z.style.setProperty("scale", "1");
+  const area = arena.getBoundingClientRect();
+  const handTop = $(".hand")?.getBoundingClientRect().top ?? innerHeight;
+  const bottom = Math.min(innerHeight, dock.getBoundingClientRect().top, handTop) - 8;
+  const height = z.scrollHeight;
+  const ideal = innerWidth >= 900 && innerHeight >= 600 ? 1.2 : 1;
+  let top = z.getBoundingClientRect().top;
+  // Si l'espace sous le partenaire est trop court, remonter le panneau avant de le réduire.
+  if (bottom - top < height * 0.8) {
+    const shift = Math.min(Math.max(0, top - area.top - 8), Math.max(0, height * 0.8 - (bottom - top)));
+    if (shift > 0) {
+      z.style.setProperty("top", `${Math.max(8, top - area.top - shift)}px`);
+      top = z.getBoundingClientRect().top;
+    }
+  }
+  const room = Math.max(0, bottom - top);
+  if (height) z.style.setProperty("scale", String(Math.max(0.48, Math.min(ideal, room / height))));
 }
 addEventListener("resize", fitBidZone);
 // Retour dans l'application : le serveur revérifie l'éligibilité au bonus (au plus une fois par minute).
@@ -2878,11 +2946,12 @@ document.addEventListener("click", async (ev) => {
       modal(`<h2>Modifier mon mot de passe</h2><form id="password-form" class="stack">${field("lock", "current", "password", "Mot de passe actuel", 'autocomplete="current-password" required')}${field("lock", "password", "password", "Nouveau mot de passe", 'minlength="8" autocomplete="new-password" required')}<button class="gold-btn wide">Enregistrer</button></form>`, "sheet-modal");
       break;
     case "pickSuit":
+      if (!HAND_ORDER.includes(el.dataset.suit) || pendingBid?.key === bidKey) break;
       bidSuit = el.dataset.suit;
-      el.form.suit.value = bidSuit;
-      el.form.querySelectorAll(".suit-btn").forEach((b) => b.classList.toggle("on", b === el));
-      el.form.querySelector('button[name="go"]').disabled = false;
-      announceLabel(el.form);
+      syncBidControls(el.closest("form"));
+      break;
+    case "announceBid":
+      sendBid();
       break;
     case "oidc":
       oidc(el.dataset.provider);
@@ -3145,7 +3214,7 @@ document.addEventListener("click", async (ev) => {
       rulesModal(DEFAULT_RULES, btn("🤖 Jouer contre les robots", "confirmPractice", "cta small wide"));
       break;
     case "dailyDeal":
-      cmd("dailyDeal");
+      cmd("dailyDeal", { replay: el.dataset.replay === "true" });
       break;
     case "confirmPractice":
       cmd("practice");
@@ -3165,19 +3234,17 @@ document.addEventListener("click", async (ev) => {
       const i = bidOptions.indexOf(bidAmount) + Number(el.dataset.dir);
       if (i < 0 || i >= bidOptions.length) break;
       bidAmount = bidOptions[i];
-      el.form.amount.value = bidAmount;
       el.form.querySelector(".a-amt").textContent = amountLabel(bidAmount);
       const [minus, plus] = el.form.querySelectorAll(".a-stepper button");
       minus.disabled = i <= 0;
       plus.disabled = i >= bidOptions.length - 1;
-      announceLabel(el.form);
+      syncBidControls(el.form);
       break;
     }
     case "pickAmount":
+      if (!bidOptions.includes(Number(el.dataset.amount)) || pendingBid?.key === bidKey) break;
       bidAmount = Number(el.dataset.amount);
-      el.form.amount.value = bidAmount;
-      el.form.querySelectorAll(".amount").forEach((b) => b.classList.toggle("on", b === el));
-      announceLabel(el.form);
+      syncBidControls(el.closest("form"));
       break;
     case "take":
       cmd("action", { version: g.version, action: { type: "take", suit: el.dataset.suit } });
@@ -3276,15 +3343,11 @@ let loginDraft = null; // identifiants saisis à la connexion, réutilisés pour
 document.addEventListener("submit", async (ev) => {
   const f = ev.target;
   ev.preventDefault();
+  if (f.id === "bid-form") return sendBid();
   const d = Object.fromEntries(new FormData(f, ev.submitter));
   if (f.classList.contains("shop-item-form") || ADMIN_FORMS.has(f.id)) return (await import("./admin.js")).adminSubmit(f, d);
   try {
     switch (f.id) {
-      case "bid-form":
-        if (!d.suit) return toast("Choisissez d’abord une couleur d’atout");
-        cmd("action", { version: state.table.game.version, action: { type: "bid", amount: Number(d.amount), suit: d.suit } });
-        bidSuit = null;
-        return;
       case "chat-form":
         cmd("chat", { text: d.text });
         f.reset();
@@ -3499,6 +3562,7 @@ async function connect() {
         tone([660, 880], 0.08, 0.05);
         render();
       }
+      const wasBidReply = (msg.type === "ack" || msg.type === "error") && clearPendingBid(msg.id);
       if (msg.type === "ack" && pendingAcks[msg.id]) {
         pendingAcks[msg.id](msg);
         delete pendingAcks[msg.id];
@@ -3554,7 +3618,7 @@ async function connect() {
         delete pendingAcks[msg.id];
         if (/Solde insuffisant/.test(msg.message)) fundsModal(state.table?.stake ?? 100);
         // Coup envoyé sur un état déjà dépassé : la table vient d'être actualisée, rien à signaler.
-        if (!/Action périmée/.test(msg.message)) toast(msg.message);
+        if (wasBidReply || !/Action périmée/.test(msg.message)) toast(msg.message);
       }
     };
     ws.onmessage = perf

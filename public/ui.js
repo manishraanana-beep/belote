@@ -156,10 +156,16 @@ export const perf = (() => {
   };
 })();
 export function cmd(type, data = {}) {
-  if (ws?.readyState !== 1) return toast("Connexion en cours…");
+  if (ws?.readyState !== 1) { toast("Connexion en cours…"); return null; }
   const id = crypto.randomUUID();
   perf?.sent(id);
-  ws.send(JSON.stringify({ id, type, data }));
+  try {
+    ws.send(JSON.stringify({ id, type, data }));
+    return id;
+  } catch {
+    toast("Connexion interrompue. Réessayez.");
+    return null;
+  }
 }
 export async function api(path, body, raw = false) {
   const res = await fetch(path, {

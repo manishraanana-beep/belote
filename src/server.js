@@ -586,11 +586,26 @@ export function createApp({
     return p.inbox ?? [];
   }
   const dailyDate = () => new Intl.DateTimeFormat("fr-CA", {timeZone:"Europe/Paris",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
+  // Une tentative commencée n'est pas un résultat. On conserve la donne en cours
+  // pour que le joueur puisse la reprendre sans modifier ses cartes ni son score.
+  function unfinishedDaily(p, day) {
+    const mine = p.dailyDeal?.day === day ? p.dailyDeal : null;
+    if (!mine || Number.isFinite(mine.score)) return null;
+    const t = db.tables[mine.tableId];
+    return t?.dailyDay === day && !t.dailyReplay && t.owner === p.id &&
+      t.seats[0]?.id === p.id && t.game && t.game.phase !== "finished" ? t : null;
+  }
   function dailyView(p) {
     const day = dailyDate();
     const rows = Object.values(db.players).filter(x => x.accountId && !x.banned && x.dailyDeal?.day === day && Number.isFinite(x.dailyDeal.score)).sort((a,b) => b.dailyDeal.score - a.dailyDeal.score);
     const mine = p.dailyDeal?.day === day ? p.dailyDeal : null;
-    return { day, played: !!mine, score: mine?.score ?? null, position: Number.isFinite(mine?.score) ? 1 + rows.filter(x => x.dailyDeal.score > mine.score).length : null, total: rows.length, leaders: rows.slice(0,10).map(x=>({name:x.name,score:x.dailyDeal.score})) };
+    const completed = Number.isFinite(mine?.score);
+    return {
+      day, played: !!mine, completed, resumable: !!unfinishedDaily(p, day),
+      score: mine?.score ?? null,
+      position: completed ? 1 + rows.filter(x => x.dailyDeal.score > mine.score).length : null,
+      total: rows.length, leaders: rows.slice(0,10).map(x=>({name:x.name,score:x.dailyDeal.score}))
+    };
   }
   function playerView(p) {
     return {
@@ -769,9 +784,11 @@ export function createApp({
     if (t.dailyDay) {
       t.results = {};
       const p = db.players[t.owner];
-      if (p?.dailyDeal?.day === t.dailyDay && p.dailyDeal.tableId === t.id) {
-        p.dailyDeal.score = g.scores[0] - g.scores[1];
-        t.results[p.id] = { daily: true, won: g.scores[0] > g.scores[1], xp: 0 };
+      if (p) {
+        // Les reprises d'entraînement ne changent jamais le résultat officiel.
+        if (!t.dailyReplay && p.dailyDeal?.day === t.dailyDay && p.dailyDeal.tableId === t.id && !Number.isFinite(p.dailyDeal.score))
+          p.dailyDeal.score = g.scores[0] - g.scores[1];
+        t.results[p.id] = { daily: true, replay: !!t.dailyReplay, won: g.scores[0] > g.scores[1], xp: 0 };
       }
       return;
     }
@@ -1043,6 +1060,14 @@ export function createApp({
     if (!t) return;
     const seat = t.seats.findIndex((s) => s?.id === p.id);
     const playing = t.game && t.game.phase !== "finished";
+    if (playing && t.dailyDay === dailyDate() && !t.dailyReplay && t.owner === p.id && seat === 0 && p.dailyDeal?.tableId === t.id && !Number.isFinite(p.dailyDeal.score)) {
+      // Quitter le défi signifie faire une pause, pas perdre la tentative.
+      // Le serveur n'essaie pas de jouer à la place du participant.
+      t.dailyPaused = true;
+      t.deadline = null;
+      t.revision++;
+      return;
+    }
     if (t.tournament && playing && seat >= 0 && tournaments.isTournamentTable(t.id)) {
       // Pas de robot en tournoi : quitter une rencontre en cours vaut forfait de l'équipe.
       tournaments.forfeit(t.id, seat % 2, `Abandon de ${p.name}`);
@@ -1498,20 +1523,37 @@ export function createApp({
         check(p.accountId, "Créez un compte pour participer");
         check(!db.settings.maintenance, "Création temporairement fermée");
         const day = dailyDate();
-        check(p.dailyDeal?.day !== day, "Vous avez déjà participé aujourd’hui");
+        const mine = p.dailyDeal?.day === day ? p.dailyDeal : null;
+        const completed = Number.isFinite(mine?.score);
+        const replay = d.replay === true;
+        check(!replay || completed, "Terminez d’abord le défi officiel");
+        check(replay || !completed, "Vous avez déjà terminé le défi. Vous pouvez rejouer hors classement.");
+        const resume = !replay && unfinishedDaily(p, day);
+        if (resume) {
+          check(!t?.game || t === resume || t.game.phase === "finished", "Vous jouez déjà une partie");
+          if (p.tableId && t !== resume) leave(p);
+          p.tableId = resume.id;
+          resume.dailyPaused = false;
+          resume.seats[0] = { id: pid, name: p.name, avatar: p.avatar };
+          changed = resume;
+          break;
+        }
         check(!t?.game || t.game.phase === "finished", "Vous jouez déjà une partie");
         if (p.tableId) leave(p);
         db.dailySeed ??= {};
-        if (db.dailySeed.day !== day) db.dailySeed = {day, seed:randomBytes(32).toString("hex")};
-        changed = table("Donne du jour", pid, true);
+        if (db.dailySeed.day !== day) db.dailySeed = { day, seed: randomBytes(32).toString("hex") };
+        // Ancienne tentative interrompue sans table : on recrée la même donne.
+        // En mode entraînement, on ne touche ni à la tentative officielle ni au classement.
+        changed = table(replay ? "Donne du jour · entraînement" : "Donne du jour", pid, true);
         changed.practice = true;
         changed.dailyDay = day;
+        changed.dailyReplay = replay;
         changed.dailySeed = db.dailySeed.seed;
-        changed.seats[0] = {id:pid,name:p.name,avatar:p.avatar};
-        for(let i=1;i<4;i++) changed.seats[i] = makeBot(i,null,changed);
+        changed.seats[0] = { id: pid, name: p.name, avatar: p.avatar };
+        for (let i = 1; i < 4; i++) changed.seats[i] = makeBot(i, null, changed);
         p.tableId = changed.id;
-        p.dailyDeal = {day,tableId:changed.id};
         start(changed);
+        if (!replay) p.dailyDeal = { day, tableId: changed.id };
         break;
       }
       case "practice":
@@ -2625,11 +2667,16 @@ export function createApp({
       set = new Set();
       connections.set(p.id, set);
     }
+    const firstConnection = set.size === 0;
     set.add(ws);
     p.lastSeen = Date.now();
     const t = db.tables[p.tableId];
     const seat = t?.seats.find((s) => s?.id === p.id);
     if (seat) delete seat.disconnectedAt;
+    if (firstConnection && t?.dailyDay && t.owner === p.id && t.game?.phase !== "finished") {
+      t.dailyPaused = false;
+      update(t);
+    }
     broadcast();
     ws.alive = true;
     ws.on("pong", () => {
@@ -2709,6 +2756,17 @@ export function createApp({
     for (const t of Object.values(db.tables)) {
       // Chaque table est traitée à part : une erreur sur une table ne bloque jamais les autres.
       try {
+      // Les défis en pause restent en l'état, même après un redémarrage du serveur.
+      if (t.dailyDay && t.game?.phase !== "finished") {
+        const owner = db.players[t.owner];
+        if (!owner || (t.dailyPaused && t.dailyDay !== dailyDate())) {
+          if (owner?.tableId === t.id) owner.tableId = null;
+          delete db.tables[t.id];
+          dirty = true;
+          continue;
+        }
+        if (t.dailyPaused || !connections.has(t.owner)) continue;
+      }
       if (waitingForPlayers(t)) {
         if (callPlayers(t, now)) dirty = true;
       } else if (t.calls) endCalls(t);
