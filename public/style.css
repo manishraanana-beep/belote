@@ -3291,3 +3291,53 @@ button.prestige-challenge:active { transform: translateY(1px); }
 .scoreboard.split .us {background:linear-gradient(#3c2260,#211329);border-radius:7px 0 0 7px;}
 .scoreboard.split .them {background:linear-gradient(#711d35,#330b22);border-radius:0 7px 7px 0;}
 .scoreboard.split .sb-top b,.scoreboard.split .sb-deal em {font-variant-numeric:tabular-nums;min-width:0;}
+
+/* Décor issu directement de la maquette validée : maquette et tables réelles
+   partagent exactement la même illustration, y compris les aperçus boutique. */
+.royal-table-art {
+  --felt-filter:none;
+  display:block;position:relative;isolation:isolate;width:100%;aspect-ratio:16/9;
+  background:#2c0c32 url('/decor/royal-table-refined.webp') center / 100% 100% no-repeat;
+  overflow:hidden;pointer-events:none;
+}
+/* Recoloration limitée au velours : la bordure en or et le salon restent intacts. */
+.royal-table-art::after {
+  content:"";display:block;position:absolute;inset:0;
+  background:url('/decor/royal-table-refined.webp') center / 100% 100% no-repeat;
+  filter:var(--felt-filter);
+  -webkit-mask-image:radial-gradient(ellipse 49% 35% at 50% 59.8%,#000 97.7%,transparent 100%);
+  mask-image:radial-gradient(ellipse 49% 35% at 50% 59.8%,#000 97.7%,transparent 100%);
+}
+.royal-table-classic::after,.royal-table-violet::after {display:none;}
+.royal-table-ocean {--felt-filter:hue-rotate(-92deg) saturate(.78) brightness(1.22);}
+.royal-table-bordeaux {--felt-filter:hue-rotate(35deg) saturate(.85) brightness(.98);}
+.royal-table-lagon {--felt-filter:hue-rotate(-137deg) saturate(.75) brightness(1.29);}
+.royal-table-emerald {--felt-filter:hue-rotate(-160deg) saturate(.82) brightness(1.22);}
+.royal-table-sky {--felt-filter:hue-rotate(-106deg) saturate(.64) brightness(1.75);}
+.royal-table-ruby {--felt-filter:hue-rotate(48deg) saturate(1.15) brightness(1.24);}
+.royal-table-ivory {--felt-filter:grayscale(1) sepia(.28) brightness(3.5) contrast(.76);}
+.royal-visual.screen.game {isolation:isolate;}
+.royal-visual.screen.game > .royal-table-art {position:absolute;inset:0;z-index:-1;width:100%;height:100%;aspect-ratio:auto;}
+.royal-visual.screen.game > .arena > .felt {display:none!important;}
+.royal-visual.screen.game > .ambient {display:none!important;}
+.catalog-art .royal-table-art {width:100%;max-width:100%;border-radius:8px;}
+.catalog-detail-art .royal-table-art {width:100%;max-width:min(100%,640px);}
+.royal-table-preview.pv-scene {min-height:0;padding:0;background:#260c31;border:1px solid #d9ac61;border-radius:14px;}
+.royal-table-preview .pv-table {width:100%;max-width:none;}
+.royal-visual .gt-chip,.royal-visual .square-btn,.royal-visual .name-pill,.royal-visual .turn-pill {background:linear-gradient(140deg,#3b1242f0,#21071cf2);border-color:#ecc773;color:#fff1c8;}
+.royal-visual .turn-pill.on {background:linear-gradient(#fff2b6,#d9a13c);color:#31140b;}
+.royal-visual .seat-avatar {background:linear-gradient(135deg,#fff3b1,#e6ac35 45%,#8b4e15 68%,#ffe098);box-shadow:0 4px 9px #000a;}
+.royal-visual .scoreboard.split {border-radius:10px;border:2px solid #f4cb6d;box-shadow:inset 0 0 0 1px #8e5318,inset 0 0 0 3px #d19e4e65,0 4px 10px #0009;background:linear-gradient(#43133c,#24091f);}
+.royal-visual .scoreboard.split .us,.royal-visual .scoreboard.split .them {background:none;}
+.royal-visual .scoreboard.split .sb-top b,.royal-visual .scoreboard.split .sb-deal em {background:none;color:#ffe2a0;text-shadow:0 2px 2px #000;font-family:Georgia,serif;}
+.royal-visual .scoreboard.split .sb-top small,.royal-visual .scoreboard.split .sb-deal small {color:#fff0cc;font-family:Georgia,serif;}
+@media (orientation:landscape) and (min-width:1000px) and (min-height:600px) {
+  .royal-visual .game-top {height:clamp(75px,9.5vh,98px);align-items:center;justify-content:flex-end;}
+  .royal-visual .gt-logo {position:absolute;top:4px;left:50%;translate:-50% 0;}
+  .royal-visual .gt-logo .logo-img {width:auto;height:clamp(66px,9vh,93px);max-width:190px;object-fit:contain;}
+  .royal-visual .gt-chips {flex:0 0 auto;justify-content:flex-end;margin-right:8px;}
+  .royal-visual .scoreboard.split {--sbw:clamp(172px,17vw,230px);}
+  .royal-visual .scoreboard.split .sb-top b {font-size:clamp(22px,3vh,32px);}
+  .royal-visual .scoreboard.split .sb-top small {font-size:clamp(12px,1.5vh,15px);}
+  .royal-visual .seat.p2,.royal-visual.bidding-me .seat.p2 {left:32%;top:3%;}
+}

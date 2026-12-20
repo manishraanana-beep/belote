@@ -417,7 +417,17 @@ const shopImg = (src, cls = "") => `<img class="${cls}" src="${e(src)}" alt="" l
 function shopCategoryArt(cat) {
   return shopImg("/decor/royal-shop-"+cat+".webp", "royal-shop-art");
 }
+// Même décor en jeu et dans la fiche de chaque tapis ; seule sa couleur varie.
+const ROYAL_TABLE_THEMES = {
+  "felt-emeraude":"classic", "felt-ocean":"ocean", "felt-bordeaux":"bordeaux",
+  "felt-lagon":"lagon", "felt-velours":"violet", "felt-paris":"emerald",
+  "felt-cannes":"sky", "felt-monaco":"violet", "felt-dubai":"ruby", "felt-vegas":"ivory",
+  "tapis-vert":"emerald","tapis-bleu":"ocean","tapis-ciel":"sky","tapis-violet":"violet",
+  "tapis-rouge":"ruby","tapis-ivoire":"ivory",
+};
+const royalTableArt = (id) => `<span class="royal-table-art royal-table-${ROYAL_TABLE_THEMES[id] ?? "classic"}" aria-hidden="true"></span>`;
 function shopVisual(it) {
+  if (it.kind === "felt") return royalTableArt(it.id);
   if (it.source === "reaction") return `<span class="catalog-big-emoji" aria-hidden="true">${it.emoji}</span>`;
   if (it.source === "progress" && it.kind === "back" && !it.img) return `<span class="catalog-pattern ${it.id}"><i class="swatch ${it.id}"></i><i class="swatch ${it.id}"></i><i class="swatch ${it.id}"></i></span>`;
   if (it.source === "progress" && it.kind === "frame") return `<span class="pv-avatar ${it.id}"><span class="seat-avatar">${avatar(state.player.avatar)}</span></span>`;
@@ -495,7 +505,7 @@ function boutiqueDetail(id, source) {
   else if (active) action = '<p class="catalog-detail-active">✓ Équipé</p>';
   else if (it.owned) action = btn("Utiliser", "boutiqueApply", "gold-btn wide", `data-id="${e(id)}" data-source="${source}"`);
   else action = `<p class="catalog-detail-note">${icon("lock")} ${e(shopStateLabel(it))}</p>${p.season?.rewards.some(r=>r.id===it.id) ? btn("Voir la saison","openSeason","gold-btn wide") : ""}`;
-  const preview = it.source === "shop" && ["felt","back","emoji","frame","reaction","effect"].includes(it.kind) ? shopPreview(it) : `<div class="catalog-detail-art kind-${it.kind}">${shopVisual(it)}</div>`;
+  const preview = (it.kind === "felt" || it.source === "shop" && ["back","emoji","frame","reaction","effect"].includes(it.kind)) ? shopPreview(it) : `<div class="catalog-detail-art kind-${it.kind}">${shopVisual(it)}</div>`;
   modal(`<div class="shop-modal boutique-detail"><h2>${e(it.name)}</h2>${preview}${action}<p class="muted small">${basic ? "Les messages prédéfinis ne révèlent jamais les cartes." : "Purement cosmétique, aucun avantage sur le jeu ou le classement."}</p></div>`,"sheet-modal shop-item-modal");
 }
 function boutiqueApply(id, source) {
@@ -514,7 +524,7 @@ function shopPreview(it) {
   const p = state.player;
   if (it.kind === "avatar") return `<div class="pv-scene felt-scene"><div class="pv-seat">${avatar(it.id, "pv-av")}<b>${e(p.name)}</b></div></div>`;
   if (it.kind === "back") return `<div class="pv-scene felt-scene"><div class="pv-backs-fan">${[0, 1, 2, 3, 4].map((i) => `<img class="b${i}" src="${it.img}" alt="">`).join("")}</div></div>`;
-  if (it.kind === "felt") return `<div class="pv-scene"><div class="pv-table"><img class="pv-felt-img" src="${it.img}" alt=""><span class="pv-cards">${["AS", "10H", "KD", "9C"].map((c) => `<img ${cardAttrs(c)} alt="">`).join("")}</span></div></div>`;
+  if (it.kind === "felt") return `<div class="pv-scene royal-table-preview"><div class="pv-table">${royalTableArt(it.id)}</div></div>`;
   // Cadre : sur la table, aperçu avec son avatar — visible par toute la table, comme en jeu.
   if (it.kind === "frame") return `<div class="pv-scene felt-scene"><div class="pv-avatar ${it.id}"><div class="seat-avatar">${avatar(p.avatar)}</div></div><b>${e(p.name)}</b></div>`;
   if (it.kind === "effect") return `<div class="pv-scene felt-scene pv-effect"><span class="pv-effect-icon">${it.id === "effect-jetons" ? "🪙" : it.id === "effect-feu" ? "🎆" : "🎉"}</span></div>`;
@@ -1955,7 +1965,8 @@ function gameView() {
   const watchingBid = g.phase === "bidding" && g.turn !== me;
   const eq = state.player.progress.equipped;
   const vip = t.vip && !t.practice;
-  return `<div class="screen game phase-${g.phase} ${vip ? "theme-vip" : "theme-club"} ${myBid ? "bidding-me" : ""} ${watchingBid ? "watching-bid" : ""} ${eq.back} ${t.city ? `tapis tapis-${CITY_FELT[t.city]} city city-${t.city}` : eq.felt?.startsWith("tapis-") || eq.felt?.startsWith("felt-") ? `${eq.felt} tapis` : vip ? "" : eq.felt}">
+  return `<div class="screen game royal-visual phase-${g.phase} ${vip ? "theme-vip" : "theme-club"} ${myBid ? "bidding-me" : ""} ${watchingBid ? "watching-bid" : ""} ${eq.back} ${t.city ? `tapis tapis-${CITY_FELT[t.city]} city city-${t.city}` : eq.felt?.startsWith("tapis-") || eq.felt?.startsWith("felt-") ? `${eq.felt} tapis` : vip ? "" : eq.felt}">
+    ${royalTableArt(t.city ? "felt-"+t.city : eq.felt)}
     <div class="ambient" aria-hidden="true"><i class="lamp l1"></i><i class="lamp l2"></i><i class="leaf f1"></i><i class="leaf f2"></i></div>
     ${topBar(g, t, me)}
     <main class="arena">
