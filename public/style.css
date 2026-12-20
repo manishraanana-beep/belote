@@ -3283,7 +3283,7 @@ button.prestige-challenge:active { transform: translateY(1px); }
 }
 /* Le tapis Bordeaux déverrouillé conserve sa teinte, dans le nouveau salon. */
 @media (orientation:landscape) {
- .screen.game:not(.city).felt-bordeaux:not(.theme-vip) {background:#390b29 linear-gradient(0deg,#700b2929,#710a2222),url(/decor/royal-table.webp);background-position:center;background-size:100% 100%;background-repeat:no-repeat;}
+ .screen.game:not(.city).felt-bordeaux:not(.theme-vip) {background-color:#390b29;background-image:linear-gradient(0deg,#700b2929,#710a2222),url(/decor/royal-table.webp);background-position:center;background-size:100% 100%;background-repeat:no-repeat;}
  .screen.game:not(.city).felt-bordeaux:not(.theme-vip) .felt {background:none;box-shadow:none;filter:none;}
  .screen.game:not(.city).felt-bordeaux:not(.theme-vip) .felt::after {content:none;}
  .screen.game:not(.city).felt-bordeaux:not(.theme-vip) .ambient {display:none;}
