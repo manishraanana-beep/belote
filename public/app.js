@@ -299,10 +299,15 @@ function invitesBlock() {
   </article>`).join("")}</section>`;
 }
 // ———————————————————————————————————————————————————————————— boutique Prestige
-// En-tête commun (accueil et boutique) : logo à gauche, solde à droite avec « + » pour acheter des jetons.
+// Les points de classement ne sont ni un solde ni une monnaie.
+function rankingBadge() {
+  const pts = fmt(state.player.ranking?.points ?? 200);
+  return `<button type="button" class="rating-badge" data-action="go" data-page="classement" aria-label="Classement : ${pts} points">
+    <span class="rating-shield" aria-hidden="true">★</span><span class="rating-value"><b>${pts}</b><small>POINTS</small></span>${icon("chevron", "tiny")}</button>`;
+}
 function coinHead(extra = "") {
   return `<span class="shop-logo"><img src="/decor/logo.webp" alt="Belote Prestige"></span>
-    <div class="shop-balance"><button type="button" class="sb-main" data-action="go" data-page="classement" aria-label="Classement"><b>${fmt(state.player.ranking?.points ?? 200)} pts</b></button></div>${extra}`;
+    <div class="rating-head">${rankingBadge()}</div>${extra}`;
 }
 // Trois gammes (plan jetons/boutique, 30/10) : Classique, Rare, Prestige.
 const SHOP_GAMMES = [["Classique", "Classique"], ["Rare", "Rare"], ["Prestige", "Prestige"]];
@@ -366,8 +371,107 @@ function cityCard(v) {
     ${btn("Voir", "shopCat", "shop-voir", `data-cat="${v}"`)}</article>`;
 }
 const CITY_NAME_FR = { paris: "Paris", cannes: "Cannes", monaco: "Monaco", dubai: "Dubaï", vegas: "Las Vegas" };
+// Le catalogue en version classée : les objets possédés ou débloqués restent utilisables.
+// Aucun achat de jetons, de points ou d'objet non attribué n'est proposé par cet écran.
+const BOUTIQUE_CATS = [
+  { id: "felt", name: "Tables", subtitle: "Jouez dans votre décor préféré" },
+  { id: "back", name: "Cartes", subtitle: "Des dos de cartes à votre goût" },
+  { id: "avatar", name: "Avatars", subtitle: "Votre visage autour de la table" },
+  { id: "emoji", name: "Emojis", subtitle: "Exprimez-vous pendant la partie" },
+];
+const AVATAR_LABELS = { marc: "Marc", isabelle: "Isabelle", david: "David", claire: "Claire", pierre: "Pierre", lea: "Léa", raoul: "Raoul", tony: "Tony", rosa: "Rosa" };
+const PROG_TABLE_ART = { "felt-emeraude": "/decor/salle-table.webp", "felt-ocean": "/decor/salle-table-ocean.webp", "felt-bordeaux": "/decor/salle-table-bordeaux.webp", "felt-lagon": "/decor/salle-table-lagon.webp", "felt-velours": "/decor/salle-table-velours.webp" };
+const REACTION_NAMES = { bravo: "Bravo", merci: "Merci", belle: "Belle partie", dommage: "Pas de chance", rire: "Mort de rire", feu: "En feu", wow: "Surprise", coeur: "Cœur" };
+function boutiqueItems() {
+  const p = state.player, owned = p.progress?.cosmetics ?? [], catalog = p.shop?.items ?? [];
+  const fromProgress = owned.filter(x => ["felt","back","frame"].includes(x.kind)).map(x => ({...x, source:"progress", img: PROG_TABLE_ART[x.id] || (x.id === "back-prune" ? "/decor/dos.svg?v=bleu" : null)}));
+  const fromShop = catalog.map(x => ({...x, source:"shop"}));
+  const portraits = AVATARS.map(id => ({id, name:AVATAR_LABELS[id], kind:"avatar", source:"avatar", owned:true, img:avatarUrl(id)}));
+  const reactions = REACTIONS.map(x => ({...x, name:REACTION_NAMES[x.id] ?? x.text, kind:"emoji", source:"reaction", owned:true}));
+  return [...portraits, ...reactions, ...fromProgress, ...fromShop];
+}
+function shopGroup(it) {
+  return ["frame","avatar"].includes(it.kind) ? "avatar" : ["emoji","reaction","effect"].includes(it.kind) ? "emoji" : it.kind;
+}
+function shopActive(it) {
+  const p = state.player;
+  if (it.source === "avatar") return p.avatar === it.id;
+  if (it.source === "reaction" || it.kind === "reaction") return false;
+  return it.kind === "emoji" ? (p.shop?.favorites ?? []).includes(it.id) : p.progress?.equipped?.[it.kind] === it.id;
+}
+function shopStateLabel(it) {
+  if (shopActive(it)) return it.kind === "emoji" ? "Favori" : "Équipé";
+  if (it.source === "reaction") return "Inclus";
+  if (it.source === "avatar" || it.unlock?.type === "free") return "Gratuit";
+  if (it.owned) return "Disponible";
+  if (it.source === "progress") return it.unlock?.type === "challenge" ? "À venir" : (it.unlock?.label || "À débloquer");
+  return "À venir";
+}
+const shopImg = (src, cls = "") => `<img class="${cls}" src="${e(src)}" alt="" loading="lazy" decoding="async" draggable="false">`;
+function shopCategoryArt(cat) {
+  if (cat === "felt") return `<span class="category-table-art">${shopImg("/shop/felts/felt-violet.webp")}</span>`;
+  if (cat === "back") return `<span class="category-stack">${["vert","violet","ivoire"].map((x,i) => shopImg("/shop/backs/back-"+x+".webp", "fan-"+i)).join("")}</span>`;
+  if (cat === "avatar") return `<span class="category-portraits">${["claire","marc","raoul"].map((x,i) => shopImg(avatarUrl(x), "portrait-"+i)).join("")}</span>`;
+  return `<span class="category-emojis">${["emo-02","emo-07","emo-04"].map((x,i) => shopImg("/shop/emoji/"+x+".webp", "emo-"+i)).join("")}</span>`;
+}
+function shopVisual(it) {
+  if (it.source === "reaction") return `<span class="catalog-big-emoji" aria-hidden="true">${it.emoji}</span>`;
+  if (it.source === "progress" && it.kind === "back" && !it.img) return `<span class="catalog-pattern ${it.id}"><i class="swatch ${it.id}"></i><i class="swatch ${it.id}"></i><i class="swatch ${it.id}"></i></span>`;
+  if (it.source === "progress" && it.kind === "frame") return `<span class="pv-avatar ${it.id}"><span class="seat-avatar">${avatar(state.player.avatar)}</span></span>`;
+  if (it.kind === "reaction") return `<span class="catalog-pack">${(it.includes ?? []).slice(0,4).map(id => shopImg("/shop/emoji/"+id+".webp")).join("")}</span>`;
+  if (it.kind === "effect") return `<span class="catalog-big-emoji" aria-hidden="true">${EFFECT_ICON[it.id] ?? "✨"}</span>`;
+  return it.img ? shopImg(it.img, it.kind === "felt" && it.source === "progress" ? "catalog-scene" : "") : "";
+}
+function shopCatalogCard(it) {
+  const active = shopActive(it), label = shopStateLabel(it);
+  return `<button type="button" class="catalog-card kind-${it.kind} ${active ? "is-equipped" : ""}" data-action="shopDetail" data-id="${e(it.id)}" data-source="${it.source}">
+    <span class="catalog-art">${shopVisual(it)}${active ? '<span class="catalog-check" aria-hidden="true">✓</span>' : ""}</span>
+    <span class="catalog-copy"><b>${e(it.name)}</b><small class="${it.owned ? "is-owned" : "is-locked"}">${it.owned ? "" : icon("lock","tiny")}${e(label)}</small></span><span class="catalog-see">${it.source === "reaction" ? "Voir" : "Aperçu"} ${icon("chevron","tiny")}</span>
+  </button>`;
+}
 function boutiquePage() {
- return shell(`<div class="shop-head">${coinHead()}<h1>La boutique Prestige</h1><p class="shop-tagline">Parties gratuites et illimitées</p></div>${prestigeCard()}<article class="prestige-card"><b>Royal · 9,99 € / mois</b><p>Coach IA, analyse des parties et tous les avantages Prestige.</p></article><p class="muted small">Abonnements et cosmétiques en préparation. Aucun achat de points.</p>`, {backBtn:false,tabs:true,cls:"page-boutique page-coinhead"});
+  const cat = BOUTIQUE_CATS.find(c => c.id === page.params.cat);
+  const ownedOnly = page.params.f === "owned";
+  const items = boutiqueItems();
+  const filtered = items.filter(it => (!cat || shopGroup(it) === cat.id) && (!ownedOnly || it.owned));
+  const catTabs = `<nav class="boutique-tabs" aria-label="Catégories de la boutique">${[{id:"all",name:"Tout"},...BOUTIQUE_CATS].map(c => `<button type="button" data-action="shopCat" data-cat="${c.id}" aria-pressed="${(cat?.id ?? "all") === c.id}" class="${(cat?.id ?? "all") === c.id ? "on" : ""}">${c.name}</button>`).join("")}</nav>`;
+  const collection = `<div class="boutique-filter"><button type="button" data-action="shopFilter" data-f="all" aria-pressed="${!ownedOnly}" class="${!ownedOnly?"on":""}">Catalogue</button><button type="button" data-action="shopFilter" data-f="owned" aria-pressed="${ownedOnly}" class="${ownedOnly?"on":""}">Ma collection</button></div>`;
+  const groups = cat?.id === "avatar" ? [["avatar","Avatars"],["frame","Cadres"]] : cat?.id === "emoji" ? [["emoji","Emojis"],["reaction","Packs de réactions"],["effect","Effets de victoire"]] : [[null,cat?.name]];
+  const section = (list,title) => list.length ? `<section class="catalog-section">${title?`<h2>${e(title)}</h2>`:""}<div class="boutique-catalog">${list.map(shopCatalogCard).join("")}</div></section>` : "";
+  const content = cat ? groups.map(([kind,title]) => section(filtered.filter(x => !kind || x.kind === kind),groups.length>1?title:"")).join("") : ownedOnly ? BOUTIQUE_CATS.map(c=>section(filtered.filter(x=>shopGroup(x)===c.id),c.name)).join("") : `<div class="boutique-categories">${BOUTIQUE_CATS.map(c=>`<button type="button" data-action="shopCat" data-cat="${c.id}" class="boutique-category category-${c.id}"><span class="category-art">${shopCategoryArt(c.id)}</span><span class="category-copy"><b>${c.name}</b><small>${c.subtitle}</small><span class="category-link">Découvrir ${icon("chevron","tiny")}</span></span></button>`).join("")}</div>`;
+  return shell(`<div class="shop-head boutique-head">${coinHead()}</div>
+    <header class="boutique-intro"><h1>Boutique Prestige</h1><p>Personnalisez votre jeu.</p></header>
+    ${catTabs}${collection}
+    ${content || '<p class="boutique-empty">Aucun objet dans cette collection pour le moment.</p>'}
+    ${!cat && !ownedOnly ? `<button type="button" class="boutique-membership" data-action="shop"><span class="member-symbol" aria-hidden="true">♛</span><span><b>Abonnements Prestige &amp; Royal</b><small>Découvrez les avantages · bientôt disponibles</small></span>${icon("chevron")}</button>` : ""}
+  `, {backBtn:false,tabs:true,cls:"page-boutique page-coinhead"});
+}
+function boutiqueFind(id,source) { return boutiqueItems().find(x => x.id === id && x.source === source); }
+function boutiqueDetail(id, source) {
+  const it = boutiqueFind(id,source);
+  if (!it) return;
+  const active = shopActive(it), p = state.player;
+  const basic = it.source === "reaction", pack = it.kind === "reaction";
+  let action = "";
+  if (basic) action = '<p class="catalog-detail-note">Cette réaction est déjà disponible pendant vos parties.</p>';
+  else if (pack && it.owned) action = '<p class="catalog-detail-note">Réactions débloquées. Retrouvez-les dans vos emojis favoris.</p>';
+  else if (it.kind === "emoji" && it.owned) action = btn(active ? "Retirer des favoris" : "Ajouter aux favoris", "boutiqueApply", "gold-btn wide", `data-id="${e(id)}" data-source="${source}"`, !active && (p.shop?.favorites ?? []).length >= 8);
+  else if (active) action = '<p class="catalog-detail-active">✓ Équipé</p>';
+  else if (it.owned) action = btn("Utiliser", "boutiqueApply", "gold-btn wide", `data-id="${e(id)}" data-source="${source}"`);
+  else action = `<p class="catalog-detail-note">${icon("lock")} ${e(shopStateLabel(it))}</p>`;
+  const preview = it.source === "shop" && ["felt","back","emoji","frame","reaction","effect"].includes(it.kind) ? shopPreview(it) : `<div class="catalog-detail-art kind-${it.kind}">${shopVisual(it)}</div>`;
+  modal(`<div class="shop-modal boutique-detail"><h2>${e(it.name)}</h2>${preview}${action}<p class="muted small">${basic ? "Les messages prédéfinis ne révèlent jamais les cartes." : "Purement cosmétique, aucun avantage sur le jeu ou le classement."}</p></div>`,"sheet-modal shop-item-modal");
+}
+function boutiqueApply(id, source) {
+  const it = boutiqueFind(id,source);
+  if (!it?.owned || source === "reaction" || it.kind === "reaction") return;
+  const done = () => { closeModal(); toast(it.kind === "emoji" ? "Favoris mis à jour" : "Personnalisation mise à jour"); render(); };
+  if (source === "avatar") ask("profile", {avatar:id},done);
+  else if (it.kind === "emoji") {
+    const fav = state.player.shop.favorites ?? [];
+    if (!fav.includes(id) && fav.length >= 8) return toast("8 emojis favoris au maximum");
+    ask("shopFavorites",{ids:fav.includes(id)?fav.filter(x=>x!==id):[...fav,id]},done);
+  } else ask("equip",{id},done);
 }
 // Aperçu « en situation » : l'article tel qu'il apparaîtra pendant une partie.
 function shopPreview(it) {
@@ -746,9 +850,6 @@ function challengeBanners() {
         <span class="prestige-challenge-copy"><b>Série infernale</b><span class="prestige-challenge-desc">${status}</span><span class="prestige-challenge-cta">Viser la légende ${icon("chevron", "tiny")}</span></span>
       </button>
     </div>
-    <button type="button" class="rank-entry" data-action="go" data-page="classement">
-      <span class="rank-entry-icon">${icon("trophy")}</span><span><b>Classement général</b><small>Comparez votre rang à tous les joueurs</small></span>${icon("chevron")}
-    </button>
   </section>`;
 }
 function challengePage() {
@@ -782,7 +883,7 @@ function arcadeHome() {
     `<div class="a-hud">
       <button type="button" class="a-me" data-action="go" data-page="profile" aria-label="Mon profil">${avatar(p.avatar)}<i class="a-lvl">${l.index + 1}</i></button>
       <div class="a-me-txt"><b>${e(p.name)}</b><div class="bar a-xp"><i class="w${Math.round(l.progress * 20) * 5}"></i></div></div>
-      <button type="button" class="a-wallet" data-action="go" data-page="classement" aria-label="Classement général"><b>${fmt(p.ranking?.points ?? 200)} pts</b></button>
+      ${rankingBadge()}
     </div>
     <img class="a-logo" src="/decor/logo.webp" alt="Belote Prestige" draggable="false">
     ${needVerify() ? `<button type="button" class="notice-row" data-action="go" data-page="verify">${icon("mail")} Confirmez votre adresse e-mail ${icon("chevron", "tiny")}</button>` : ""}
@@ -3069,12 +3170,19 @@ document.addEventListener("click", async (ev) => {
     case "piggyBreak":
       break;
     case "shopFilter":
-      setPage({ ...page, params: { f: el.dataset.f } });
+      setPage({ ...page, params: { ...page.params, f: el.dataset.f } });
       render();
       break;
     case "shopCat":
-      setPage({ ...page, params: { f: "all", cat: el.dataset.cat } });
+      setPage({ ...page, params: { ...page.params, cat: el.dataset.cat === "all" ? undefined : el.dataset.cat } });
       render();
+      scrollTo(0, 0);
+      break;
+    case "shopDetail":
+      boutiqueDetail(el.dataset.id, el.dataset.source);
+      break;
+    case "boutiqueApply":
+      boutiqueApply(el.dataset.id, el.dataset.source);
       break;
     case "shopItem":
       shopItemModal(el.dataset.id);
