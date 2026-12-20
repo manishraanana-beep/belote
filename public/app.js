@@ -300,10 +300,13 @@ function invitesBlock() {
 }
 // ———————————————————————————————————————————————————————————— boutique Prestige
 // Les points de classement ne sont ni un solde ni une monnaie.
-function rankingBadge() {
+function rankingBadge(inGame = false) {
   const pts = fmt(state.player.ranking?.points ?? 200);
-  return `<button type="button" class="rating-badge" data-action="go" data-page="classement" aria-label="Classement : ${pts} points">
-    <span class="rating-shield" aria-hidden="true">★</span><span class="rating-value"><b>${pts}</b><small>POINTS</small></span>${icon("chevron", "tiny")}</button>`;
+  const content = `<span class="rating-shield" aria-hidden="true">★</span><span class="rating-value"><b>${pts}</b><small>POINTS</small></span>`;
+  // Pendant le jeu, l'écusson est informatif : aucune navigation accidentelle hors de la partie.
+  return inGame
+    ? `<span class="rating-badge rating-in-game" role="img" aria-label="Classement : ${pts} points">${content}</span>`
+    : `<button type="button" class="rating-badge" data-action="go" data-page="classement" aria-label="Classement : ${pts} points">${content}${icon("chevron", "tiny")}</button>`;
 }
 function coinHead(extra = "") {
   return `<span class="shop-logo"><img src="/decor/logo.webp" alt="Belote Prestige"></span>
@@ -430,20 +433,49 @@ function shopCatalogCard(it) {
     <span class="catalog-copy"><b>${e(it.name)}</b><small class="${it.owned ? "is-owned" : "is-locked"}">${it.owned ? "" : icon("lock","tiny")}${e(label)}</small></span><span class="catalog-see">${it.source === "reaction" ? "Voir" : "Aperçu"} ${icon("chevron","tiny")}</span>
   </button>`;
 }
+const MEMBERSHIP_PLANS = [
+  { id:"free", name:"Gratuit", price:"0 €", art:"/decor/f-classique.webp", emblem:"♠", hook:"Le plaisir de jouer", benefits:["Parties illimitées","Toutes les divisions accessibles par le classement","Publicités entre les parties (prévues)"] },
+  { id:"prestige", name:"Prestige", price:"4,99 €", art:"/decor/club-vip.webp", emblem:"♦", hook:"Votre club privé", benefits:["Sans publicité","Salons privés personnalisables","Tapis, cartes et avatars exclusifs","Statistiques détaillées"] },
+  { id:"royal", name:"Royal", price:"9,99 €", art:"/decor/prestige-series.webp", emblem:"♛", hook:"Perfectionnez votre jeu", benefits:["Tous les avantages Prestige","Coach IA et analyse des parties","Conseils d’annonces et de contres","Entraînement avec robots experts"] },
+];
+function membershipArtwork(plan) {
+  return `<span class="membership-art" aria-hidden="true">${shopImg(plan.art)}<span class="membership-emblem">${plan.emblem}</span></span>`;
+}
+function membershipPrice(plan) {
+  return `<span class="membership-price"><b>${plan.price}</b>${plan.id === "free" ? "" : "<small>/ mois</small>"}</span>`;
+}
+function membershipPreview(plan) {
+  return `<button type="button" data-action="shop" data-plan="${plan.id}" class="membership-preview membership-${plan.id}">
+    ${membershipArtwork(plan)}<span class="membership-copy"><span class="membership-name">${plan.name}</span><span class="membership-hook">${plan.hook}</span>${membershipPrice(plan)}
+    <span class="membership-link">Découvrir ${icon("chevron","tiny")}</span></span>
+  </button>`;
+}
+function membershipSection() {
+  return `<section class="membership-section" aria-labelledby="membership-heading"><div class="membership-section-head"><h2 id="membership-heading">Abonnements</h2><span>Bientôt disponibles</span></div>
+    <div class="membership-previews">${MEMBERSHIP_PLANS.filter(p => p.id !== "free").map(membershipPreview).join("")}</div>
+  </section>`;
+}
+function membershipDetail(plan) {
+  return `<article class="membership-detail membership-${plan.id}">
+    <div class="membership-detail-hero">${membershipArtwork(plan)}<div class="membership-copy"><h3 class="membership-name">${plan.name}</h3><span class="membership-hook">${plan.hook}</span>${membershipPrice(plan)}</div></div>
+    <ul class="membership-benefits">${plan.benefits.map(label=>`<li>${icon("check","tiny")}<span>${e(label)}</span></li>`).join("")}</ul>
+    <p class="membership-status">${plan.id === "free" ? "Disponible aujourd’hui" : "Offre en préparation"}</p>
+  </article>`;
+}
 function boutiquePage() {
   const cat = BOUTIQUE_CATS.find(c => c.id === page.params.cat);
   const ownedOnly = page.params.f === "owned";
   const items = boutiqueItems();
   const filtered = items.filter(it => (!cat || shopGroup(it) === cat.id) && (!ownedOnly || it.owned)).sort((a,b) => Number(shopActive(b))-Number(shopActive(a)) || Number(b.owned)-Number(a.owned));
   const catTabs = `<nav class="boutique-tabs" aria-label="Catégories de la boutique">${[{id:"all",name:"Tout"},...BOUTIQUE_CATS].map(c => `<button type="button" data-action="shopCat" data-cat="${c.id}" aria-pressed="${(cat?.id ?? "all") === c.id}" class="${(cat?.id ?? "all") === c.id ? "on" : ""}">${c.name}</button>`).join("")}</nav>`;
-  const collection = `<div class="boutique-filter"><button type="button" data-action="shopFilter" data-f="all" aria-pressed="${!ownedOnly}" class="${!ownedOnly?"on":""}">Catalogue</button><button type="button" data-action="shopFilter" data-f="owned" aria-pressed="${ownedOnly}" class="${ownedOnly?"on":""}">Ma collection</button></div>`;
+  const collection = `<div class="boutique-filter"><button type="button" data-action="shopFilter" data-f="all" aria-pressed="${!ownedOnly}" class="${!ownedOnly?"on":""}">Catalogue</button><button type="button" data-action="shopFilter" data-f="owned" aria-pressed="${ownedOnly}" class="${ownedOnly?"on":""}">Ma collection</button><button type="button" class="membership-shortcut" data-action="shop">Abonnements ${icon("chevron","tiny")}</button></div>`;
   const groups = cat?.id === "avatar" ? [["avatar","Avatars"],["frame","Cadres"]] : cat?.id === "emoji" ? [["emoji","Emojis"],["reaction","Packs de réactions"],["effect","Effets de victoire"]] : [[null,cat?.name]];
   const section = (list,title) => list.length ? `<section class="catalog-section">${title?`<h2>${e(title)}</h2>`:""}<div class="boutique-catalog">${list.map(shopCatalogCard).join("")}</div></section>` : "";
   const content = cat ? groups.map(([kind,title]) => section(filtered.filter(x => !kind || x.kind === kind),groups.length>1?title:"")).join("") : ownedOnly ? BOUTIQUE_CATS.map(c=>section(filtered.filter(x=>shopGroup(x)===c.id),c.name)).join("") : `<div class="boutique-categories">${BOUTIQUE_CATS.map(c=>`<button type="button" data-action="shopCat" data-cat="${c.id}" class="boutique-category category-${c.id}"><span class="category-art">${shopCategoryArt(c.id)}</span><span class="category-copy"><b>${c.name}</b><small>${c.subtitle}</small><span class="category-link">Découvrir ${icon("chevron","tiny")}</span></span></button>`).join("")}</div>`;
   return shell(`<div class="shop-head boutique-head">${coinHead()}<header class="boutique-intro"><h1>Boutique Prestige</h1><p>Personnalisez votre jeu.</p></header></div>
     ${catTabs}${collection}
     ${content || '<p class="boutique-empty">Aucun objet dans cette collection pour le moment.</p>'}
-    ${!cat && !ownedOnly ? `<button type="button" class="boutique-membership" data-action="shop"><span class="member-symbol" aria-hidden="true">♛</span><span><b>Abonnements Prestige &amp; Royal</b><small>Découvrez les avantages · bientôt disponibles</small></span>${icon("chevron")}</button>` : ""}
+    ${!cat && !ownedOnly ? membershipSection() : ""}
   `, {backBtn:false,tabs:true,cls:"page-boutique page-coinhead"});
 }
 function boutiqueFind(id,source) { return boutiqueItems().find(x => x.id === id && x.source === source); }
@@ -1545,7 +1577,7 @@ function topBar(g, t, me) {
   const c = contractInfo(g, t, me);
   return `<header class="game-top">
     <div class="gt-logo">${logo()}</div>
-    <div class="gt-chips"><span class="gt-chip wallet">${fmt(state.player.ranking?.points ?? 200)} pts</span><span class="gt-chip table">${e(STAKE_LOOK[t.stake]?.[1] ?? "Partie gratuite")}</span></div>
+    <div class="gt-chips">${rankingBadge(true)}<span class="gt-chip table">${e(STAKE_LOOK[t.stake]?.[1] ?? "Partie gratuite")}</span></div>
     ${btn(icon("menu"), "menu", "square-btn", 'aria-label="Menu de la partie"')}
   </header>
   <div class="scoreboard split" aria-label="Scores">${half("us", "Nous", g, me % 2)}<i></i>${half("them", "Eux", g, 1 - (me % 2))}</div>
@@ -2659,12 +2691,14 @@ function walletModal() {
     "wallet-modal",
   );
 }
-async function shopModal() {
-  modal(`<div class="modal-head"><h2>Les abonnements Belote Prestige</h2></div>
-    <article class="prestige-card"><b>Gratuit · 0 €</b><ul><li>Parties illimitées</li><li>Toutes les divisions accessibles par le classement</li><li>Publicités entre les parties (prévues)</li></ul></article>
-    ${prestigeCard()}
-    <article class="prestige-card"><b>Royal · 9,99 € / mois</b><ul><li>Tous les avantages Prestige</li><li>Coach IA et analyse des parties</li><li>Conseils d’annonces et de contres</li><li>Entraînement avec robots experts</li></ul></article>
-    <p class="muted small">Offres en préparation. Aucun paiement disponible dans cette version de test. Les abonnements ne modifient jamais le classement.</p>`, "sheet-modal");
+function shopModal(id = "") {
+  const focused = MEMBERSHIP_PLANS.find(p => p.id === id);
+  modal(`<div class="membership-modal-content">
+    <div class="modal-head"><h2>${focused ? "Abonnement " + focused.name : "Choisissez votre formule"}</h2></div>
+    <div class="membership-detail-grid ${focused ? "single" : ""}">${(focused ? [focused] : MEMBERSHIP_PLANS).map(membershipDetail).join("")}</div>
+    ${focused ? btn("Comparer les offres", "shop", "line-btn wide") : ""}
+    <p class="membership-disclaimer">Tarifs prévus. Aucun paiement disponible sur TEST. Les abonnements ne modifient jamais le classement.</p>
+    </div>`, "sheet-modal membership-modal");
 }
 async function historyModal() {
   const id = crypto.randomUUID();
@@ -2678,10 +2712,6 @@ async function historyModal() {
     modal(`<div class="modal-head"><span class="modal-icon">📜</span><h2>Historique des jetons</h2></div><ul class="ledger">${rows || '<li class="empty">Aucun mouvement pour l’instant.</li>'}</ul><p class="muted small">Journal en lecture seule : chaque règlement et chaque récompense ont un identifiant unique.</p>`, "sheet-modal");
   };
   ws.send(JSON.stringify({ id, type: "wallet", data: {} }));
-}
-// Abonnement Membre Prestige : avantages et état (paiement pas encore ouvert).
-function prestigeCard() {
-  return `<article class="prestige-card"><b>Prestige · 4,99 € / mois</b><ul><li>Sans publicité</li><li>Salons privés personnalisables</li><li>Tapis, cartes et avatars exclusifs</li><li>Statistiques détaillées</li></ul></article>`;
 }
 // Le plus petit pack qui couvre un manque donné, en bouton direct avec le solde après achat.
 function packSuggest(miss) {
@@ -3165,7 +3195,7 @@ document.addEventListener("click", async (ev) => {
       walletModal();
       break;
     case "shop":
-      shopModal();
+      shopModal(el.dataset.plan);
       break;
     case "piggyBreak":
       break;

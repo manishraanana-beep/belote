@@ -2593,3 +2593,87 @@ button.prestige-challenge:active { transform: translateY(1px); }
   .boutique-head .shop-logo img { width:132px; }
   .boutique-category { min-height:159px; }
 }
+
+/* Abonnements : les visuels utilisent le même univers illustré que les salons du jeu. */
+.membership-section { display:grid; gap:12px; margin-top:6px; }
+.membership-section-head { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:4px 12px; }
+.membership-section-head h2 { font:800 clamp(24px,5vw,30px)/1.15 var(--title); color:#ffe1a0; margin:0; }
+.membership-section-head > span { font-size:13px; color:#d8c6aa; }
+.membership-previews { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px; }
+.membership-prestige { --membership-accent:#f3db9b; --membership-border:#b99559; --membership-ink:#082d27; --membership-panel:#133e35; --membership-shadow:#123e33e8; --membership-fade:#12382d66; }
+.membership-royal { --membership-accent:#ffe3a1; --membership-border:#d1a758; --membership-ink:#24122d; --membership-panel:#342040; --membership-shadow:#291831ed; --membership-fade:#29183144; }
+.membership-free { --membership-accent:#e5e6d4; --membership-border:#7d9c91; --membership-ink:#0d2e2d; --membership-panel:#163c39; --membership-shadow:#123733ee; --membership-fade:#12373377; }
+.membership-preview,.membership-detail-hero { position:relative; isolation:isolate; overflow:hidden; min-width:0; background:var(--membership-panel); text-align:left; color:#fffaef; }
+.membership-preview {
+  display:grid; align-items:center; min-height:224px; padding:20px 20px; border:1px solid var(--membership-border); border-radius:19px;
+  box-shadow:0 7px 18px #0006,inset 0 0 0 2px #ffffff08; cursor:pointer;
+}
+.membership-preview:hover,.membership-preview:focus-visible { border-color:#ffe0a2; box-shadow:0 0 0 1px #f3cc86,0 8px 22px #0007; }
+.membership-art { position:absolute; inset:0; z-index:-1; display:block; overflow:hidden; pointer-events:none; }
+.membership-art img { position:absolute; inset:0; display:block; width:100%; height:100%; object-fit:cover; object-position:70% center; }
+.membership-art::after { position:absolute; content:""; inset:0; background:linear-gradient(90deg,var(--membership-shadow) 0%,var(--membership-shadow) 25%,var(--membership-fade) 58%,transparent 100%),linear-gradient(0deg,#0006,transparent 35%); }
+.membership-royal .membership-art img { object-position:82% center; }
+.membership-emblem {
+  display:grid; place-items:center; position:absolute; z-index:1; right:10px; top:10px; width:38px; height:38px; border-radius:50%; border:1px solid #ffe6ab;
+  color:#48270e; background:linear-gradient(140deg,#fff1bd,#d6a451 70%,#b47b2c); font:800 23px/1 sans-serif; box-shadow:0 3px 10px #0006;
+}
+.membership-copy { display:grid; align-content:center; justify-items:start; gap:8px; width:min(65%,250px); position:relative; z-index:1; }
+.membership-name { display:block; font:800 clamp(27px,5.6vw,38px)/1.08 var(--title); color:var(--membership-accent); margin:0; letter-spacing:0; text-shadow:0 2px 5px #0009; }
+.membership-hook { font:600 15px/1.2 var(--ui); color:#fff3e1; text-shadow:0 1px 4px #0009; }
+.membership-price { display:inline-flex; align-items:baseline; gap:4px; white-space:nowrap; color:#ffefc8; font-variant-numeric:lining-nums tabular-nums; }
+.membership-price b { font:800 clamp(25px,5.4vw,35px)/1.12 var(--title); text-shadow:0 2px 5px #0008; }
+.membership-price small { font:600 13px/1 var(--ui); color:#f4ddbc; }
+.membership-link { display:inline-flex; align-items:center; gap:9px; justify-content:center; padding:8px 14px; border:1px solid #ffdfa0; border-radius:10px; margin-top:4px; background:linear-gradient(#ffe4a6,#dba94e); color:#3c270e; font:700 14px/1.1 var(--ui); box-shadow:0 2px 6px #0005; }
+.membership-link .ico { width:13px; height:13px; }
+#modal.membership-modal { width:min(94vw,920px); padding:23px 18px 18px; }
+#modal.membership-modal:has(.single) { width:min(94vw,480px); }
+.membership-modal-content { display:grid; gap:12px; }
+.membership-modal .modal-head { margin-bottom:0; }
+.membership-modal .modal-head h2 { font:800 clamp(23px,5vw,29px)/1.2 var(--title); color:#ffe2a1; }
+.membership-detail-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px; }
+.membership-detail-grid.single { grid-template-columns:minmax(0,1fr); }
+.membership-detail { min-width:0; display:flex; flex-direction:column; overflow:hidden; border:1px solid var(--membership-border); border-radius:17px; background:linear-gradient(145deg,var(--membership-panel),var(--membership-ink)); box-shadow:0 5px 14px #0005; }
+.membership-detail-hero { display:grid; align-items:end; min-height:190px; padding:18px 14px; border-bottom:1px solid var(--membership-border); }
+.membership-detail-hero .membership-copy { width:100%; gap:6px; }
+.membership-detail-hero .membership-art::after { background:linear-gradient(0deg,var(--membership-shadow) 0%,var(--membership-fade) 70%,transparent 100%),linear-gradient(90deg,var(--membership-fade),transparent 65%); }
+.membership-detail-hero .membership-name { font-size:30px; }
+.membership-detail-hero .membership-price b { font-size:28px; }
+.membership-detail-grid.single .membership-detail-hero { min-height:214px; }
+.membership-detail-grid.single .membership-detail-hero .membership-copy { width:70%; }
+.membership-detail-grid.single .membership-detail-hero .membership-art::after { background:linear-gradient(90deg,var(--membership-shadow),var(--membership-fade) 62%,transparent),linear-gradient(0deg,#0005,transparent 40%); }
+.membership-benefits { display:grid; align-content:start; gap:11px; flex:1; list-style:none; margin:0; padding:18px 14px; }
+.membership-benefits li { display:flex; align-items:flex-start; gap:8px; font:500 14px/1.35 var(--ui); color:#fff4e8; text-align:left; }
+.membership-benefits .ico { flex:none; margin-top:1px; width:17px; height:17px; padding:2px; border-radius:50%; background:#ffdfa124; color:var(--membership-accent); }
+.membership-status { border-top:1px solid #f3d39840; padding:10px 8px; margin:0; color:var(--membership-accent); background:#0002; font:700 13px/1.3 var(--ui); text-align:center; }
+.membership-disclaimer { color:#d0ded7; font-size:13px; line-height:1.42; text-align:center; margin:2px 0 0; }
+@media (max-width:620px) {
+  .membership-previews,.membership-detail-grid { grid-template-columns:minmax(0,1fr); gap:11px; }
+  .membership-preview { min-height:190px; border-radius:15px; padding:15px 16px; }
+  .membership-copy { width:65%; }
+  .membership-detail-hero { min-height:175px; }
+  #modal.membership-modal { padding:22px 12px 14px; }
+}
+
+/* Sur la table, même écusson que dans l'accueil, sans action de navigation et sans
+   agrandir le bandeau du jeu. Le score Nous/Eux et les cartes restent inchangés. */
+.gt-chips { align-items:center; }
+.gt-chips .rating-in-game {
+  flex:none; align-self:center; min-height:40px; padding:4px 10px 4px 6px; gap:7px;
+  border-radius:12px; cursor:default; pointer-events:none; white-space:nowrap;
+}
+.gt-chips .rating-in-game .rating-shield { width:29px; height:33px; font-size:18px; }
+.gt-chips .rating-in-game .rating-value b { font-size:21px; }
+.gt-chips .rating-in-game .rating-value small { font-size:9px; letter-spacing:.06em; }
+@media (max-width:480px), (orientation:landscape) and (max-width:899px) {
+  .gt-chips .rating-in-game { min-height:34px; padding:3px 6px 3px 4px; gap:5px; border-radius:9px; }
+  .gt-chips .rating-in-game .rating-shield { width:23px; height:27px; font-size:15px; }
+  .gt-chips .rating-in-game .rating-value b { font-size:17px; }
+  .gt-chips .rating-in-game .rating-value small { font-size:8px; letter-spacing:.04em; }
+}
+.boutique-filter { flex-wrap:wrap; }
+.boutique-filter .membership-shortcut { display:inline-flex; align-items:center; gap:4px; border-color:#d2aa66; color:#ffe1a0; }
+.boutique-filter .membership-shortcut .ico { width:12px; height:12px; }
+@media (max-width:420px) {
+  .boutique-filter { gap:5px; }
+  .boutique-filter button { padding:7px 9px; font-size:12px; }
+}
