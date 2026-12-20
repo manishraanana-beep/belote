@@ -3040,7 +3040,7 @@ button.prestige-challenge:active { transform: translateY(1px); }
 }
 
 /* Identité royale illustrée : or sculpté, velours et ornements de la maquette. */
-.prestige-luxe {background:#28082d url('/decor/royal/velours.webp') center / cover fixed no-repeat;}
+.prestige-luxe {background:#28082d url('/decor/royal-velours.webp') center / cover fixed no-repeat;}
 .prestige-luxe .ambient {display:none;}
 .prestige-luxe .luxe-header {background:linear-gradient(180deg,#18041e 0%,#390a3d 60%,#220822 97%);border-bottom:3px solid #f6d478;box-shadow:0 2px 0 #9b5211,0 5px 10px #0008,0 0 25px #ce731e45;}
 .luxe-logo {position:relative;display:grid;gap:0;place-items:center;line-height:.9;color:#ffe6a0;padding:4px 12px;text-shadow:0 2px #854608,0 4px #42190b,0 6px 8px #000;}
@@ -3144,4 +3144,14 @@ button.prestige-challenge:active { transform: translateY(1px); }
  .royal-series .series-stats span {white-space:normal;font-size:12px;}
  .royal-series .series-stats img {width:23px;height:23px;}
  .royal-series .series-controls .series-play {width:100%;font-size:32px;}
+}
+/* Conserver le bouton Jouer entièrement visible, même sur ordinateur portable. */
+@media (orientation:landscape) and (min-width:620px) and (min-height:551px) {
+ .prestige-luxe.with-rail .luxe-header {min-height:92px;height:calc(92px + var(--safe-t));padding-block:5px;}
+ .prestige-luxe.with-rail .luxe-nav {top:calc(92px + var(--safe-t));}
+ .royal-crest {width:min(98%,910px);height:clamp(155px,27.2vh,280px);aspect-ratio:auto;}
+ .royal-crest h1 {font-size:clamp(36px,min(5.3vw,7.6vh),76px);}
+ .royal-series .series-medal-box li .series-medal {height:clamp(64px,12.9vh,140px);}
+ .royal-series .series-stats {padding-block:clamp(4px,.7vh,8px);}
+ .royal-series .series-controls .series-play {min-height:clamp(64px,10vh,110px);padding-block:clamp(7px,1.2vh,12px);}
 }
