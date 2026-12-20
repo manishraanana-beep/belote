@@ -6,7 +6,7 @@
       name="viewport"
       content="width=device-width,initial-scale=1,viewport-fit=cover"
     />
-    <meta name="theme-color" content="#0f3a3b" />
+    <meta name="theme-color" content="#250b30" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <title>Belote Prestige — belote contrée entre amis</title>
     <link rel="preload" href="/decor/logo.webp" as="image" />
@@ -32,6 +32,12 @@
     </div>
     <div id="toast" role="status" aria-live="polite"></div>
     <dialog id="modal"></dialog>
+    <dialog id="landscape-gate" aria-labelledby="landscape-title">
+      <div class="rotate-card"><img src="/decor/logo.webp" alt="Belote Prestige"><span class="rotate-device" aria-hidden="true">↻</span>
+        <h2 id="landscape-title">Tournez votre écran</h2><p id="landscape-message">Les parties se jouent uniquement en mode paysage.</p>
+        <button type="button" id="landscape-dismiss" class="line-btn">Retour au salon</button>
+      </div>
+    </dialog>
     <script type="module" src="/app.js"></script>
   </body>
 </html>

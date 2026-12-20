@@ -1,5 +1,6 @@
 import { INITIAL_RATING, DIVISIONS, divisionFor, rankedResult, qualificationResult } from "./divisions.js";
 import { membershipBenefits } from "./membership.js";
+import { seasonView, recordSeason, seasonEligible, claimSeason, chooseSeason } from "./seasons.js";
 import http from "node:http";
 import { WebSocketServer } from "ws";
 import { createHash, randomBytes, randomInt, scryptSync, timingSafeEqual } from "node:crypto";
@@ -527,7 +528,7 @@ export function createApp({
           avatar: s.avatar,
           bot: !!s.bot,
           replaced: s.replaced ?? null,
-          frame: s.bot || !db.players[s.id] ? null : progression.shown(db.players[s.id], "frame"),
+          frame: s.bot || !db.players[s.id] ? null : (shop.owns(db.players[s.id], db.players[s.id].progress?.equipped?.frame) ? db.players[s.id].progress.equipped.frame : progression.shown(db.players[s.id], "frame")),
           voice: s.bot || !db.players[s.id] ? null : progression.shown(db.players[s.id], "voice"),
           prestige: !s.bot && isPrestige(db.players[s.id]),
           vegas: !s.bot && !!db.players[s.id]?.progress?.badges?.["vegas-winner"],
@@ -637,6 +638,7 @@ export function createApp({
       push: { web: p.push?.web?.length ?? 0, native: p.push?.fcm?.length ?? 0 },
       progress: progression.view(p),
       shop: shop.view(p),
+      season: seasonView(p, shop),
       settings: p.settings,
       hidden: Object.keys(p.hidden),
       blocked: Object.keys(p.blocked),
@@ -842,6 +844,7 @@ export function createApp({
         lineup,
       });
       if (!prog.counted && !t.practice) integrity.repetition(lineup, p.progress.daily[Object.keys(p.progress.daily)[0]]["lineup:" + lineup]);
+      const season = recordSeason(p, t.gameId, seasonEligible(p,t,g), shop);
       p.history.unshift({
         table: t.name,
         date: Date.now(),
@@ -864,6 +867,7 @@ export function createApp({
         adjusted: !!row?.adjusted,
         balance: row ? toCredits(row.balance) : toCredits(economy.wallet(p).balance),
         xp: prog.xp,
+        seasonXp: season.xp,
         level: prog.level,
         badges: prog.badges,
         challenges: prog.challenges.map((c) => c.label),
@@ -1712,6 +1716,13 @@ export function createApp({
           check(["back", "felt", "frame", "effect"].includes(it.kind), "Article non équipable");
           progression.prog(p).equipped[it.kind] = it.id;
         } else progression.equip(p, d.id);
+        break;
+      case "seasonClaim":
+        check(p.accountId, "Compte requis");
+        claimSeason(p, shop);
+        break;
+      case "seasonChoose":
+        chooseSeason(p, String(d.id), shop);
         break;
       case "shopBuy":
         throw Error("Fonction désactivée dans la version classée");
