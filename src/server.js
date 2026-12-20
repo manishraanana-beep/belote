@@ -585,9 +585,17 @@ export function createApp({
     if (keep.length !== list.length) p.inbox = keep;
     return p.inbox ?? [];
   }
+  const dailyDate = () => new Intl.DateTimeFormat("fr-CA", {timeZone:"Europe/Paris",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
+  function dailyView(p) {
+    const day = dailyDate();
+    const rows = Object.values(db.players).filter(x => x.accountId && !x.banned && x.dailyDeal?.day === day && Number.isFinite(x.dailyDeal.score)).sort((a,b) => b.dailyDeal.score - a.dailyDeal.score);
+    const mine = p.dailyDeal?.day === day ? p.dailyDeal : null;
+    return { day, played: !!mine, score: mine?.score ?? null, position: Number.isFinite(mine?.score) ? 1 + rows.filter(x => x.dailyDeal.score > mine.score).length : null, total: rows.length, leaders: rows.slice(0,10).map(x=>({name:x.name,score:x.dailyDeal.score})) };
+  }
   function playerView(p) {
     return {
       ranking: { points: p.rating ?? INITIAL_RATING, division: divisionFor(p.rating ?? INITIAL_RATING)?.id ?? null, divisions: DIVISIONS },
+      dailyDeal: dailyView(p),
       winSeries: p.winSeries ?? { current: 0, best: 0 },
       membership: membershipBenefits(p.membership),
       // Historique des achats (portefeuille) : les 20 derniers.
@@ -758,6 +766,15 @@ export function createApp({
     if (t.game.phase !== "finished" || t.recorded === t.gameId) return;
     t.recorded = t.gameId;
     const g = t.game;
+    if (t.dailyDay) {
+      t.results = {};
+      const p = db.players[t.owner];
+      if (p?.dailyDeal?.day === t.dailyDay && p.dailyDeal.tableId === t.id) {
+        p.dailyDeal.score = g.scores[0] - g.scores[1];
+        t.results[p.id] = { daily: true, won: g.scores[0] > g.scores[1], xp: 0 };
+      }
+      return;
+    }
     // Règlement des crédits (atomique, une seule fois grâce à la clé de partie).
     let settlement = null;
     if (t.money && !t.money.settled) {
@@ -936,7 +953,7 @@ export function createApp({
       t.gameId = gameId;
       t.money = economy.reserve(t, t.seats.map((s) => (s.bot ? null : db.players[s.id])), { house: !!t.houseBots });
     } else t.money = null;
-    t.game = newGame(t.rules);
+    t.game = newGame(t.rules, t.dailySeed ?? null);
     t.gameId = gameId;
     t.startedAt = Date.now();
     t.rematch = null;
@@ -960,6 +977,7 @@ export function createApp({
   // Revanche : chaque joueur confirme ; lancement automatique quand les quatre sont d'accord.
   function voteRematch(t, pid, accept) {
     check(t.game?.phase === "finished", "La partie n’est pas terminée");
+    check(!t.dailyDay, "Une seule donne officielle par jour");
     check(!t.tournament, "Rencontre de tournoi : la suite se joue au tour suivant");
     t.rematch ??= { votes: {}, blocked: [] };
     if (!accept && (t.quick || t.lobby)) {
@@ -1476,6 +1494,26 @@ export function createApp({
         if (msg.type === "rematch") voteRematch(t, pid, true);
         changed = t;
         break;
+      case "dailyDeal": {
+        check(p.accountId, "Créez un compte pour participer");
+        check(!db.settings.maintenance, "Création temporairement fermée");
+        const day = dailyDate();
+        check(p.dailyDeal?.day !== day, "Vous avez déjà participé aujourd’hui");
+        check(!t?.game || t.game.phase === "finished", "Vous jouez déjà une partie");
+        if (p.tableId) leave(p);
+        db.dailySeed ??= {};
+        if (db.dailySeed.day !== day) db.dailySeed = {day, seed:randomBytes(32).toString("hex")};
+        changed = table("Donne du jour", pid, true);
+        changed.practice = true;
+        changed.dailyDay = day;
+        changed.dailySeed = db.dailySeed.seed;
+        changed.seats[0] = {id:pid,name:p.name,avatar:p.avatar};
+        for(let i=1;i<4;i++) changed.seats[i] = makeBot(i,null,changed);
+        p.tableId = changed.id;
+        p.dailyDeal = {day,tableId:changed.id};
+        start(changed);
+        break;
+      }
       case "practice":
         check(!db.settings.maintenance, "Création temporairement fermée");
         rules(d.rules);
