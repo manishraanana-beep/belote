@@ -869,7 +869,7 @@ export function createApp({
         challenges: prog.challenges.map((c) => c.label),
       };
     }
-    const rankedPlayers = Object.values(db.players).filter(p => p.accountId && !p.banned && p.stats?.games > 0).sort((a,b) => (b.rating ?? INITIAL_RATING) - (a.rating ?? INITIAL_RATING) || b.stats.wins - a.stats.wins);
+    const rankedPlayers = Object.values(db.players).filter(p => p.accountId && !p.banned && p.stats?.games > 0).sort((a,b) => (b.rating ?? INITIAL_RATING) - (a.rating ?? INITIAL_RATING) || b.stats.wins - a.stats.wins || String(a.id).localeCompare(String(b.id)));
     for (const [pid, result] of Object.entries(t.results)) {
       if (result.ranking) result.ranking.position = rankedPlayers.findIndex(p => p.id === pid) + 1;
     }
@@ -2211,7 +2211,7 @@ export function createApp({
         return json(res, e.status ?? 400, { error: e.message });
       }
     }
-    // Classement des joueurs (comptes uniquement) : victoires, parties, ratio.
+    // Classement général : comptes réels ayant joué, points, victoires et séries classées.
     if (url.pathname === "/api/classement") {
       const me = getPlayer(req);
       // Tournois gagnés : les joueurs de l'équipe championne.
@@ -2222,7 +2222,14 @@ export function createApp({
           for (const pid of tour.teamsList?.find((x) => x.id === tour.champion)?.pids ?? []) cups[pid] = (cups[pid] ?? 0) + 1;
       const rows = Object.values(db.players)
         .filter((p) => p.accountId && !p.banned && p.stats?.games > 0)
-        .map((p) => ({ id: p.id, name: p.name, avatar: p.avatar, points: p.rating ?? INITIAL_RATING, games: p.stats.games, wins: p.stats.wins, ratio: Math.round((p.stats.wins / p.stats.games) * 1000) / 10, cups: cups[p.id] ?? 0, me: p.id === me?.id }));
+        .map((p) => {
+          const current = Math.max(0, Number.isSafeInteger(p.winSeries?.current) ? p.winSeries.current : 0);
+          const best = Math.max(current, Number.isSafeInteger(p.winSeries?.best) ? p.winSeries.best : 0);
+          return { id: p.id, name: p.name, avatar: p.avatar, points: p.rating ?? INITIAL_RATING,
+            games: p.stats.games, wins: p.stats.wins, ratio: Math.round((p.stats.wins / p.stats.games) * 1000) / 10,
+            seriesCurrent: current, seriesBest: best, cups: cups[p.id] ?? 0, me: p.id === me?.id };
+        })
+        .sort((a,b) => b.points-a.points || b.wins-a.wins || String(a.id).localeCompare(String(b.id)));
       return json(res, 200, { players: rows, minGamesForRatio: 10 });
     }
     if (url.pathname === "/api/push/config") {

@@ -1906,3 +1906,26 @@ test("avatars : anciens avatars remplacés par les portraits", async () => {
   assert.equal(legacyAvatar("robot-bleu"), "robot-blanc");
   assert.equal(legacyAvatar("robot-or"), "robot-or");
 });
+
+test("classement général : points, records de séries, rang personnel et exclusion des invités", async () => {
+  const f = await fixture();
+  try {
+    const a = await member(f, "rang-a@example.com");
+    const b = await member(f, "rang-b@example.com");
+    const c = await member(f, "rang-c@example.com");
+    const guest = await f.client();
+    const p = f.app.db.players;
+    Object.assign(p[a.state.player.id], {rating: 420, stats: {games: 8,wins: 5}, winSeries:{current:2,best:4}});
+    Object.assign(p[b.state.player.id], {rating: 810, stats: {games: 18,wins: 12}, winSeries:{current:0,best:7}});
+    Object.assign(p[c.state.player.id], {rating: 9999, stats: {games: 20,wins: 20}, banned:true, winSeries:{current:20,best:20}});
+    Object.assign(p[guest.state.player.id], {rating: 9999, stats: {games: 20,wins: 20}});
+    const d = await (await fetch(f.base + "/api/classement", {headers:{Cookie:a.cookie}})).json();
+    assert.equal(d.players.length,2);
+    assert.deepEqual(d.players.map(x=>x.id),[b.state.player.id,a.state.player.id]);
+    const mine=d.players.find(x=>x.me);
+    assert.deepEqual([mine.points,mine.seriesBest,mine.seriesCurrent,mine.wins,mine.games],[420,4,2,5,8]);
+    assert.deepEqual([d.players[0].seriesBest,d.players[0].seriesCurrent],[7,0]);
+    assert.equal(d.players.filter(x=>x.me).length,1);
+    assert.ok(d.players.every(x=>!Object.hasOwn(x,"email")&&!Object.hasOwn(x,"accountId")));
+  } finally { await f.close(); }
+});

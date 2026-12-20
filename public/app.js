@@ -56,7 +56,7 @@ import { nextTip } from "./tips.js";
 import { $, e, SUITS, SUIT_NAMES, HAND_ORDER, TRUMP_STRENGTH, PLAIN_STRENGTH, RANKS, BIDS, REACTIONS, REPORT_REASONS, fmt, coins, signed, stakeRisk, DEFAULT_RULES, isRed, amountLabel, cardName, avatarUrl, avatar, myFrame, framed, btn, suitHtml, toast, perf, cmd, api, cardSound, chime, buzz, SFX, tone, modal, closeModal, icon, readLocal, writeLocal, ask, AVATARS, STAKES, unlockAudio, when, myTz } from "./ui.js";
 import { dbg, dbgInit } from "./debug-connexion.js";
 import { state, setState, ws, setWs, page, setPage, authConfig, setAuthConfig, shopConfig, setShopConfig, sound, setSound, vibra, setVibra, pendingAcks } from "./store.js";
-import { snapshot as snapCards, play as playCards, shake as shakeCard } from "./cards-motion.js";
+import { snapshot as snapCards, play as playCards, shake as shakeCard, desktopCards, patchDesktopGame } from "./cards-motion.js";
 // Les 32 cartes sont chargées et décodées d'avance : une carte jouée s'affiche aussitôt, jamais en rectangle blanc.
 const CARD_CACHE = [];
 setTimeout(() => {
@@ -222,31 +222,32 @@ function countUp() {
 // Arrivée d'une carte au centre : elle part de la main (ou de l'avatar du joueur) et se pose en glissant.
 let lastPlayRect = null;
 function animateTrick() {
-  if (!state.player.settings.animations) return;
+  if (!state.player.settings.animations || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const stable = desktopCards();
   for (const el of document.querySelectorAll(".trick:not(.collecting) .tcard:not(.seen):not(.flying)")) {
     const rel = Number(/p(\d)/.exec(el.className)?.[1] ?? 0);
     let from = null;
     if (rel === 0 && lastPlayRect && performance.now() - lastPlayRect.at < 1500) from = lastPlayRect;
     else from = document.querySelector(rel === 0 ? ".hand" : `.seat.p${rel} .seat-avatar`)?.getBoundingClientRect();
+    // Le point d'arrivée doit être celui de la carte posée, pas sa position durant playIn.
+    el.style.animation = "none";
     const to = el.getBoundingClientRect();
-    if (!from || !to.width) continue;
+    if (!from || !to.width) { el.classList.add("seen"); el.style.removeProperty("animation"); continue; }
     const dx = from.left + from.width / 2 - (to.left + to.width / 2),
       dy = from.top + from.height / 2 - (to.top + to.height / 2);
     const start = rel === 0 ? Math.min(1.25, (from.width || to.width) / to.width) : 0.45;
     el.classList.add("flying");
-    el.style.animation = "none";
-    const anim = el.animate(
-      [
+    const anim = el.animate(stable ? [
+        { translate: `${dx}px ${dy}px`, scale: String(start), opacity: rel === 0 ? 1 : 0.4 },
+        { translate: "0px 0px", scale: "1", opacity: 1 }
+      ] : [
         { transform: `translate(${dx}px, ${dy}px) rotate(${rel === 0 ? -8 : rel === 1 ? -25 : 25}deg) scale(${start})`, opacity: rel === 0 ? 1 : 0.4 },
-        { transform: "none", opacity: 1 },
-      ],
-      { duration: rel === 0 ? 440 : 500, easing: "cubic-bezier(.22,.61,.36,1)" },
-    );
-    // Carte posée : marquée « seen » avant de retirer le blocage, sinon l'animation CSS playIn se rejoue (saut).
+        { transform: "none", opacity: 1 }
+      ], { duration: rel === 0 ? 440 : 500, easing: "cubic-bezier(.22,.61,.36,1)" });
     anim.onfinish = anim.oncancel = () => {
       el.classList.remove("flying");
       el.classList.add("seen");
-      el.style.removeProperty("animation"); // l'élément est gardé : le ramassage doit pouvoir s'animer
+      el.style.removeProperty("animation");
     };
     cardSound(rel === 0 ? 1 : 0.55);
   }
@@ -745,6 +746,9 @@ function challengeBanners() {
         <span class="prestige-challenge-copy"><b>Série infernale</b><span class="prestige-challenge-desc">${status}</span><span class="prestige-challenge-cta">Viser la légende ${icon("chevron", "tiny")}</span></span>
       </button>
     </div>
+    <button type="button" class="rank-entry" data-action="go" data-page="classement">
+      <span class="rank-entry-icon">${icon("trophy")}</span><span><b>Classement général</b><small>Comparez votre rang à tous les joueurs</small></span>${icon("chevron")}
+    </button>
   </section>`;
 }
 function challengePage() {
@@ -759,12 +763,13 @@ function seriesCard() {
     <div class="prestige-challenge-copy"><h1>Série infernale</h1><p>Dix victoires de suite pour devenir une légende.</p></div>
   </header>
     <section class="prestige-panel prestige-series-panel">
+      ${btn(state.player.account ? 'Jouer <small>Partie classée gratuite</small>' : "Créer un compte", state.player.account ? "quick" : "go", "gold-btn wide prestige-play series-play", state.player.account ? "" : 'data-page="register"')}
       <div class="prestige-stats"><div><small>Votre série</small><b>${fmt(s.current)} <small>/ 10</small></b></div><div><small>Votre record</small><b>${fmt(s.best)}</b></div></div>
       <div class="prestige-track"><progress max="10" value="${Math.min(10, Math.max(0, Number(s.current) || 0))}" aria-label="Progression vers la légende"></progress></div>
       <ol class="prestige-milestones">${milestones.map(([n,ic,label])=>`<li class="${s.current >= n ? "reached" : ""}"><span class="prestige-medal" aria-hidden="true">${ic}</span><b>${n}</b><small>${label}</small></li>`).join("")}</ol>
       <p class="prestige-next">${next ? `Prochain palier : <b>${next[2]}</b> · encore ${next[0]-s.current} victoire${next[0]-s.current === 1 ? "" : "s"}` : "<b>Palier Légende atteint !</b>"}</p>
-      ${btn(state.player.account ? "Jouer une partie classée" : "Créer un compte", state.player.account ? "quick" : "go", "gold-btn wide prestige-play", state.player.account ? "" : 'data-page="register"')}
       <p class="prestige-note">Une défaite remet votre série à zéro, mais votre record reste acquis.</p>
+      ${btn(`${icon("trophy")} Classement de la Série infernale`, "go", "line-btn wide series-ranking", 'data-page="classement" data-tab="series"')}
     </section>`;
 }
 function arcadeHome() {
@@ -777,7 +782,7 @@ function arcadeHome() {
     `<div class="a-hud">
       <button type="button" class="a-me" data-action="go" data-page="profile" aria-label="Mon profil">${avatar(p.avatar)}<i class="a-lvl">${l.index + 1}</i></button>
       <div class="a-me-txt"><b>${e(p.name)}</b><div class="bar a-xp"><i class="w${Math.round(l.progress * 20) * 5}"></i></div></div>
-      <div class="a-wallet"><b>${fmt(p.ranking?.points ?? 200)} pts</b></div>
+      <button type="button" class="a-wallet" data-action="go" data-page="classement" aria-label="Classement général"><b>${fmt(p.ranking?.points ?? 200)} pts</b></button>
     </div>
     <img class="a-logo" src="/decor/logo.webp" alt="Belote Prestige" draggable="false">
     ${needVerify() ? `<button type="button" class="notice-row" data-action="go" data-page="verify">${icon("mail")} Confirmez votre adresse e-mail ${icon("chevron", "tiny")}</button>` : ""}
@@ -1065,44 +1070,72 @@ const REWARD_NAMES = {
 };
 const minLine = () => "Inscription gratuite, sans mise.";
 // ———————————————— classement des joueurs
-let ranking = null,
-  rankingAt = 0;
+let ranking = null, rankingAt = 0, rankingFor = "", rankingLoading = false, rankingError = false;
 function classementPage() {
-  if (!ranking || Date.now() - rankingAt > 30_000) {
-    rankingAt = Date.now();
-    fetch("/api/classement")
-      .then((r) => r.json())
-      .then((d) => {
-        ranking = d;
-        render();
-      })
-      .catch(() => {});
+  const p = state.player;
+  const cacheKey = [p.id, p.ranking?.points, p.stats.games, p.stats.wins, p.winSeries?.current, p.winSeries?.best].join(":");
+  if (rankingFor !== cacheKey) {
+    rankingFor = cacheKey;
+    ranking = null;
+    rankingAt = 0;
+    rankingLoading = false;
+    rankingError = false;
   }
-  const tab = page.params.tab ?? "points";
-  const min = ranking?.minGamesForRatio ?? 10;
+  if (!rankingLoading && !rankingError && Date.now() - rankingAt > 15_000) {
+    rankingAt = Date.now();
+    rankingLoading = true;
+    fetch("/api/classement", { cache: "no-store" })
+      .then(r => { if (!r.ok) throw Error("Classement indisponible"); return r.json(); })
+      .then(d => { if (rankingFor === cacheKey) ranking = d; })
+      .catch(() => { if (rankingFor === cacheKey) rankingError = true; })
+      .finally(() => {
+        if (rankingFor !== cacheKey) return;
+        rankingLoading = false;
+        if (page.name === "classement") scheduleRender();
+      });
+  }
   const sorters = {
-    points: (a, b) => (b.points ?? 200) - (a.points ?? 200) || b.wins - a.wins,
-    wins: (a, b) => b.wins - a.wins || b.ratio - a.ratio || b.games - a.games,
-    ratio: (a, b) => b.ratio - a.ratio || b.wins - a.wins,
-    games: (a, b) => b.games - a.games || b.wins - a.wins,
+    points: (a,b) => b.points-a.points || b.wins-a.wins,
+    series: (a,b) => b.seriesBest-a.seriesBest || b.seriesCurrent-a.seriesCurrent || b.points-a.points,
+    wins: (a,b) => b.wins-a.wins || b.ratio-a.ratio || b.points-a.points,
+    ratio: (a,b) => b.ratio-a.ratio || b.wins-a.wins || b.points-a.points,
+    games: (a,b) => b.games-a.games || b.wins-a.wins || b.points-a.points,
   };
-  const list = (ranking?.players ?? []).filter((x) => tab !== "ratio" || x.games >= min).sort(sorters[tab]);
-  const mine = list.findIndex((x) => x.me);
-  const medal = (i) => (i < 3 ? `<span class="rk-medal m${i}">${i + 1}</span>` : `<span class="rk-pos">${i + 1}</span>`);
-  const row = (x, i) => `<li class="rk-row ${x.me ? "me" : ""}">${medal(i)}${avatar(x.avatar)}<b>${x.cups ? `<span class="rk-cup" title="Vainqueur de tournoi">🏆${x.cups > 1 ? `<small>×${x.cups}</small>` : ""}</span> ` : ""}${e(x.name)}</b>
-    <span class="rk-val ${tab === "points" ? "on" : ""}"><b>${fmt(x.points ?? 200)}</b><small>points</small></span>
-    <span class="rk-val ${tab === "ratio" ? "on" : ""}"><b>${x.ratio.toLocaleString("fr-FR")} %</b><small>ratio</small></span>
-    <span class="rk-val ${tab === "games" ? "on" : ""}"><b>${fmt(x.games)}</b><small>parties</small></span></li>`;
-  const tabs = [["points", "Points"], ["ratio", "Ratio"], ["games", "Parties"]];
+  const tabs = [["points", "Points"], ["series", "Série"], ["wins", "Victoires"], ["ratio", "Ratio"], ["games", "Parties"]];
+  const tab = Object.hasOwn(sorters, page.params.tab) ? page.params.tab : "points";
+  const min = ranking?.minGamesForRatio ?? 10;
+  const list = (ranking?.players ?? []).filter(x => (tab !== "ratio" || x.games >= min) && (tab !== "series" || x.seriesBest > 0))
+    .sort((a,b) => sorters[tab](a,b) || String(a.id).localeCompare(String(b.id)));
+  const mine = list.findIndex(x => x.me);
+  const medal = i => i < 3 ? `<span class="rk-medal m${i}">${i+1}</span>` : `<span class="rk-pos">${i+1}</span>`;
+  const metric = x => {
+    if (tab === "series") return [fmt(x.seriesBest ?? 0), "record", fmt(x.seriesCurrent ?? 0), "en cours"];
+    if (tab === "wins") return [fmt(x.wins), "victoires", fmt(x.games), "parties"];
+    if (tab === "ratio") return [`${Number(x.ratio).toLocaleString("fr-FR")} %`, "victoires", fmt(x.games), "parties"];
+    if (tab === "games") return [fmt(x.games), "parties", fmt(x.wins), "victoires"];
+    return [fmt(x.points ?? 200), "points", fmt(x.wins), "victoires"];
+  };
+  const row = (x,i) => {
+    const [value,label,secondary,secondaryLabel] = metric(x);
+    return `<li class="rk-row ${x.me ? "me" : ""}">${medal(i)}${avatar(x.avatar)}<span class="rk-player"><b>${e(x.name)}${x.me ? ' <small>(Vous)</small>' : ""}</b>${x.cups ? `<small>🏆 ${fmt(x.cups)} tournoi${x.cups>1?"s":""}</small>` : ""}</span><span class="rk-val on"><b>${value}</b><small>${label}</small></span><span class="rk-val"><b>${secondary}</b><small>${secondaryLabel}</small></span></li>`;
+  };
+  const count = ranking ? fmt(list.length) : "—";
   return shell(
-    `<h1 class="page-title">Classement</h1>
-    <div class="seg tabs rk-tabs">${tabs.map(([k, l]) => btn(l, "go", k === tab ? "on" : "", `data-page="classement" data-tab="${k}"`)).join("")}</div>
-    ${tab === "ratio" ? `<p class="hint mid">Ratio = victoires ÷ parties jouées, à partir de ${min} parties.</p>` : ""}
-    ${!ranking ? '<p class="hint mid">Chargement…</p>' : list.length ? `<ol class="rk-list">${list.slice(0, 50).map(row).join("")}</ol>${mine >= 50 ? `<ol class="rk-list mine">${row(list[mine], mine)}</ol>` : ""}` : '<p class="hint mid">Personne n’est encore classé ici : jouez des parties avec un compte pour apparaître.</p>'}
-    ${state.player.account ? "" : '<p class="hint mid">Créez un compte pour figurer au classement.</p>'}`,
-    { tabs: true },
+    `<h1 class="page-title">Classement général</h1>
+    <section class="rank-summary" aria-label="Votre position">
+      <div class="rank-personal"><small>${tab==="series"?"Votre rang dans la série":"Votre rang"}</small><b>${rankingLoading&&!ranking?"…":mine>=0?`#${fmt(mine+1)}`:"—"}</b><span>${count} joueur${list.length===1?"":"s"}</span></div>
+      <div class="rank-personal"><small>${tab==="series"?"Votre record":"Vos points"}</small><b>${fmt(tab==="series"?(p.winSeries?.best??0):(p.ranking?.points??200))}</b><span>${tab==="series"?"victoires de suite":"points de classement"}</span></div>
+    </section>
+    <div class="seg tabs rk-tabs" aria-label="Trier le classement">${tabs.map(([k,l])=>btn(l,"go",k===tab?"on":"",`data-page="classement" data-tab="${k}" aria-pressed="${k===tab}"`)).join("")}</div>
+    ${tab==="series"?'<p class="rank-caption">Le record de victoires consécutives en parties classées, tous joueurs confondus.</p>':tab==="ratio"?`<p class="rank-caption">Pourcentage de victoires, à partir de ${min} parties.</p>`:""}
+    ${rankingError?`<div class="rank-error"><p>Classement momentanément indisponible.</p>${btn("Réessayer","retryRanking","line-btn wide")}</div>`:""}
+    ${!ranking&&!rankingError?'<p class="hint mid" role="status">Chargement du classement…</p>':list.length?`<ol class="rk-list">${list.slice(0,50).map(row).join("")}</ol>${mine>=50?`<h2 class="section">Votre position</h2><ol class="rk-list mine" start="${mine+1}">${row(list[mine],mine)}</ol>`:""}`:ranking?'<p class="empty">Aucun joueur classé pour le moment. Jouez pour entrer dans le classement.</p>':""}
+    ${tab==="series"?btn("Jouer","quick","gold-btn wide"):btn("Retour au jeu","go","line-btn wide",'data-page="home"')}`,
+    { tabs: true, cls: "rank-page" }
   );
 }
+// Tant que le classement est ouvert, actualiser aussi les résultats des autres joueurs.
+setInterval(() => { if (state && page.name === "classement" && !state.table && document.visibilityState === "visible") scheduleRender(); }, 15000);
 function tournamentsPage() {
   const list = state.tournaments ?? [];
   const unread = (state.player.inbox ?? []).filter((n) => !n.read).length;
@@ -1496,7 +1529,7 @@ function trickCards(cards, me, cls = "") {
   return `<div class="trick ${cls}">${cards.map((p) => {
     const seen = shownCards.has(p.card);
     shownCards.add(p.card);
-    return `<div class="tcard p${(p.seat - me + 4) % 4} ${seen && !cls ? "seen" : ""}"><img ${cardAttrs(p.card)} alt="${cardName(p.card)}"></div>`;
+    return `<div class="tcard p${(p.seat - me + 4) % 4} ${seen && !cls ? "seen" : ""}" data-card="${p.card}"><img ${cardAttrs(p.card)} alt="${cardName(p.card)}"></div>`;
   }).join("")}</div>`;
 }
 function contractBanner(c, g) {
@@ -1525,7 +1558,7 @@ function centerView(g, t, me) {
       bannerUntil = Date.now() + 2600;
       setTimeout(render, 2700);
     }
-    if (!g.tricks.length && !g.trick.length && Date.now() < bannerUntil) return contractBanner(c, g);
+    if (!g.tricks.length && !g.trick.length && !(sentCard && g.version === sentCard.version && Date.now() < sentCard.until) && Date.now() < bannerUntil) return contractBanner(c, g);
     // Carte que l'on vient de jouer : posée au centre tout de suite, sans attendre le serveur.
     const pending = sentCard && g.version === sentCard.version && Date.now() < sentCard.until && !g.trick.some((x) => x.card === sentCard.card) ? [{ seat: me, card: sentCard.card }] : [];
     return trickCards([...g.trick.filter((x) => !collectedCards.has(x.card)), ...pending], me);
@@ -1843,6 +1876,11 @@ let playedOnDown = null,
   lastDownPlay = 0,
   sentCard = null; // carte envoyée, masquée de la main jusqu'à la réponse du serveur (pas de retour visuel)
 const markSent = (card, version) => {
+  const el = document.querySelector(`.hand [data-card="${card}"]`);
+  if (el) {
+    const r = el.getBoundingClientRect();
+    lastPlayRect = { left:r.left, top:r.top, width:r.width, height:r.height, at:performance.now() };
+  }
   sentCard = { card, version, until: Date.now() + 2500 };
   setTimeout(() => sentCard?.card === card && Date.now() >= sentCard.until && (sentCard = null, render()), 2600);
 };
@@ -1856,10 +1894,8 @@ document.addEventListener("pointerdown", (ev) => {
   if (g.phase !== "playing" || g.turn !== me || collection || !g.legal.includes(c) || playedOnDown) return;
   playedOnDown = c;
   lastDownPlay = Date.now();
-  el.classList.add("flying");
-  const r = el.getBoundingClientRect();
-  lastPlayRect = { left: r.left, top: r.top, width: r.width, height: r.height, at: performance.now() };
   markSent(c, g.version);
+  el.classList.add("flying");
   cmd("action", { version: g.version, action: { type: "play", card: c } });
   // Affichage immédiat : la carte quitte la main (sans laisser de trou) et arrive au centre.
   pressing = false;
@@ -1893,7 +1929,8 @@ function lazyPhotos() {
   }
 }
 let lastShape = "",
-  lastShapeNode = null;
+  lastShapeNode = null,
+  dealAnimationUntil = 0;
 function render() {
   if (!state) return;
   if (renderRaf) (cancelAnimationFrame(renderRaf), (renderRaf = 0));
@@ -1908,7 +1945,9 @@ function render() {
   setSound(state.player.settings.sounds);
   const dealKey = g ? t.gameId + ":" + g.deal : null;
   const trickKey = dealKey + ":" + (g?.tricks.length ?? 0);
-  if (dealKey !== lastRenderedDeal) {
+  const newDeal = dealKey !== lastRenderedDeal;
+  const stableDesktop = !!g && desktopCards();
+  if (newDeal) {
     collection = null;
     collectedCards = new Set();
     clearTimeout(collectionTimer);
@@ -1931,8 +1970,12 @@ function render() {
     }, 1200);
   }
   lastTrickKey = trickKey;
-  dealing = !!g && dealKey !== lastRenderedDeal;
-  if (dealing) tone([392, 523, 659], 0.07, 0.035);
+  if (newDeal && g) {
+    dealAnimationUntil = performance.now() + 900;
+    tone([392, 523, 659], 0.07, 0.035);
+    if (stableDesktop) setTimeout(() => { if (lastRenderedDeal === dealKey) render(); }, 920);
+  }
+  dealing = !!g && (newDeal || (stableDesktop && performance.now() < dealAnimationUntil));
   lastRenderedDeal = dealKey;
   if (!g) sheet = null;
   const focus = document.activeElement,
@@ -1948,11 +1991,25 @@ function render() {
   const shape = html.replace(/(data-(?:deadline|countdown)="[^"]*">)[^<]*/g, "$1");
   const app = $("#app");
   if (shape !== lastShape || !app.firstElementChild || app.firstElementChild !== lastShapeNode) {
-    const keep = keepPile(app);
-    snapCards();
-    app.innerHTML = html;
-    playCards();
-    restorePile(app, keep);
+    snapCards(stableDesktop);
+    let patched = false;
+    if (stableDesktop && !newDeal && app.firstElementChild?.matches(".screen.game")) {
+      const template = document.createElement("template");
+      template.innerHTML = html;
+      patched = patchDesktopGame(app.firstElementChild, template.content.firstElementChild, setPileTargets);
+    }
+    if (!patched) {
+      const keep = keepPile(app);
+      app.innerHTML = html;
+      playCards();
+      restorePile(app, keep);
+    } else {
+      if (collection) {
+        const pile = app.querySelector(".trick");
+        if (pile) { pile.__col = collection; pile.__stage = collection.stage; }
+      }
+      playCards(true);
+    }
     lastShape = shape;
     lastShapeNode = app.firstElementChild;
   }
@@ -2758,6 +2815,11 @@ document.addEventListener("click", async (ev) => {
       break;
     case "auth":
       go(el.dataset.mode === "register" ? "register" : "login");
+      break;
+    case "retryRanking":
+      rankingAt = 0;
+      rankingError = false;
+      render();
       break;
     case "go":
       if (["home", "tables", "profile", "boutique", "settings"].includes(el.dataset.page) && !el.dataset.f) pageStack = [];
