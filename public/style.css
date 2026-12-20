@@ -3281,3 +3281,13 @@ button.prestige-challenge:active { transform: translateY(1px); }
  .prestige-luxe .royal-membership-grid {grid-template-columns:1fr;}
  .prestige-luxe .membership-previews {grid-template-columns:1fr;}
 }
+/* Le tapis Bordeaux déverrouillé conserve sa teinte, dans le nouveau salon. */
+@media (orientation:landscape) {
+ .screen.game:not(.city).felt-bordeaux:not(.theme-vip) {background:#390b29 linear-gradient(0deg,#700b2929,#710a2222),url(/decor/royal-table.webp);background-position:center;background-size:100% 100%;background-repeat:no-repeat;}
+ .screen.game:not(.city).felt-bordeaux:not(.theme-vip) .felt {background:none;box-shadow:none;filter:none;}
+ .screen.game:not(.city).felt-bordeaux:not(.theme-vip) .felt::after {content:none;}
+ .screen.game:not(.city).felt-bordeaux:not(.theme-vip) .ambient {display:none;}
+}
+.scoreboard.split .us {background:linear-gradient(#3c2260,#211329);border-radius:7px 0 0 7px;}
+.scoreboard.split .them {background:linear-gradient(#711d35,#330b22);border-radius:0 7px 7px 0;}
+.scoreboard.split .sb-top b,.scoreboard.split .sb-deal em {font-variant-numeric:tabular-nums;min-width:0;}
