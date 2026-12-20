@@ -1,4 +1,4 @@
-import { randomInt } from "node:crypto";
+import { randomInt, createHash } from "node:crypto";
 export const SUITS = ["S", "H", "D", "C"];
 export const RANKS = ["7", "8", "9", "J", "Q", "K", "10", "A"];
 export const DEFAULT_RULES = {
@@ -68,7 +68,7 @@ export function legalCards(hand, trick, t, seat) {
   }
   return [...hand];
 }
-export function newGame(rules = {}) {
+export function newGame(rules = {}, dailySeed = null) {
   const g = {
     rules: { ...DEFAULT_RULES, ...rules },
     scores: [0, 0],
@@ -76,6 +76,7 @@ export function newGame(rules = {}) {
     deal: 0,
     history: [],
     version: 0,
+    dailySeed,
   };
   deal(g);
   return g;
@@ -83,7 +84,7 @@ export function newGame(rules = {}) {
 export function deal(g) {
   const deck = SUITS.flatMap((s) => RANKS.map((r) => r + s));
   for (let i = 31; i > 0; i--) {
-    const j = randomInt(i + 1);
+    const j = g.dailySeed ? createHash("sha256").update(`${g.dailySeed}:${g.deal}:${i}`).digest().readUInt32BE(0) % (i + 1) : randomInt(i + 1);
     [deck[i], deck[j]] = [deck[j], deck[i]];
   }
   const classic = g.rules?.variant === "classique";
@@ -325,7 +326,7 @@ export function act(g, seat, a, now = Date.now()) {
         g.history.push(result);
         g.scores = g.scores.map((s, i) => s + result.score[i]);
         g.phase =
-          Math.max(...g.scores) >= g.rules.target && g.scores[0] !== g.scores[1]
+          g.dailySeed || (Math.max(...g.scores) >= g.rules.target && g.scores[0] !== g.scores[1])
             ? "finished"
             : "summary";
         g.lastEvent = result.made ? "Contrat réussi" : "Contrat chuté";
@@ -349,7 +350,7 @@ export function nextDeal(g) {
   deal(g);
 }
 export function view(g, seat) {
-  const { hands, beloteOwner, belotePlayed, stock, ...publicState } = g;
+  const { hands, beloteOwner, belotePlayed, stock, dailySeed, ...publicState } = g;
   return {
     ...structuredClone(publicState),
     // Belote / rebelote déjà jouées (cartes visibles de tous) : sert aux annonces.
