@@ -767,11 +767,14 @@ function challengePage(k) {
 function dailyDealCard() {
   const d = state.player.dailyDeal ?? {};
   const leaders = d.leaders ?? [];
-  return `${challengeHero("daily", "Mêmes cartes pour tous. À vous de faire la différence.")}
-    <section class="prestige-panel prestige-daily-panel">
-      <div class="prestige-rule-grid"><div><b>1 défi</b><small>par jour</small></div><div><b>3 robots</b><small>à votre table</small></div><div><b>Gratuit</b><small>sans mise</small></div></div>
+  return `<section class="prestige-panel prestige-daily-panel">
+      <header class="prestige-daily-hero">
+        <img class="prestige-daily-picture" src="/decor/prestige-daily.webp" width="900" height="600" alt="Cartes de belote sur du velours émeraude, avec un calendrier doré" draggable="false">
+        <div class="prestige-daily-heading"><h1>Donne du jour</h1><p>Mêmes cartes pour tous.<br>À vous de faire la différence !</p></div>
+      </header>
       ${d.completed ? `<div class="prestige-daily-result"><small>Votre résultat officiel</small><b>${fmt(d.score)} pts</b><span>${d.position}e sur ${fmt(d.total)} participants</span></div>${btn("Rejouer hors classement", "dailyDeal", "gold-btn wide prestige-play", 'data-replay="true"')}` : btn(state.player.account ? (d.resumable ? "Reprendre ma donne" : d.played ? "Relancer le défi" : "Jouer la donne du jour") : "Créer un compte", state.player.account ? "dailyDeal" : "go", "gold-btn wide prestige-play", state.player.account ? "" : 'data-page="register"')}
       <p class="prestige-note">${d.completed ? "Votre résultat officiel est conservé. Entraînez-vous librement avec les mêmes cartes." : d.resumable ? "Votre partie est sauvegardée. Reprenez-la là où vous en étiez." : "Une seule donne compte au classement du jour."}</p>
+      <div class="prestige-rule-grid"><div><b>1 défi</b><small>par jour</small></div><div><b>3 robots</b><small>à votre table</small></div><div><b>Gratuit</b><small>sans mise</small></div></div>
     </section>
     <section class="prestige-panel prestige-leaders"><h2 class="section orn-title">Classement du jour</h2>${leaders.length ? `<ol class="prestige-leader-list">${leaders.map((x,i) => `<li><span class="prestige-rank">${i+1}</span><b>${e(x.name)}</b><strong>${fmt(x.score)} <small>pts</small></strong></li>`).join("")}</ol>` : '<p class="empty">Aucun résultat pour le moment.</p>'}</section>`;
 }
