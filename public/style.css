@@ -3341,3 +3341,34 @@ button.prestige-challenge:active { transform: translateY(1px); }
   .royal-visual .scoreboard.split .sb-top small {font-size:clamp(12px,1.5vh,15px);}
   .royal-visual .seat.p2,.royal-visual.bidding-me .seat.p2 {left:32%;top:3%;}
 }
+
+/* Cartes de divisions : visuels extraits de la maquette de l'accueil validée.
+   Les seuils et les actions restent fournis par le serveur. */
+.prestige-luxe .stake-card.royal-city-card:is(.paris,.cannes,.monaco,.dubai,.vegas) {
+  display:grid;grid-template-rows:auto auto;align-items:stretch;justify-content:stretch;
+  gap:0;padding:0;min-height:0;border:2px solid #ffdb80;
+  border-top-color:#fff4c4;border-bottom-color:#c48324;border-radius:clamp(9px,1.25vw,17px);
+  background:linear-gradient(#4b113e,#24051c);overflow:hidden;isolation:isolate;
+  box-shadow:inset 0 0 0 1px #fff3bb,0 2px 0 #9d6117,0 4px 10px #18051db0;
+}
+.prestige-luxe .stake-card.royal-city-card::after,.prestige-luxe .stake-card.royal-city-card::before {content:none;}
+.prestige-luxe .royal-city-card .royal-city-photo {display:block;width:100%;height:auto;aspect-ratio:1.72;object-fit:fill;pointer-events:none;border-bottom:1px solid #e6b652;}
+.prestige-luxe .royal-city-card .royal-city-footer {
+  position:relative;display:grid;grid-template-columns:clamp(29px,3.7vw,52px) minmax(0,1fr) auto;
+  align-items:center;gap:4px;padding:3px 5px;min-height:clamp(38px,5.5vh,58px);
+  background:linear-gradient(180deg,#4e0b34,#200518);
+}
+.royal-city-shield {display:block;width:100%;height:auto;aspect-ratio:1.12;object-fit:contain;filter:drop-shadow(0 2px 2px #000);-webkit-mask-image:radial-gradient(ellipse,#000 64%,transparent 91%);mask-image:radial-gradient(ellipse,#000 64%,transparent 91%);}
+.royal-city-copy {min-width:0;display:grid;gap:2px;text-align:center;align-content:center;}
+.royal-city-copy b {font:800 clamp(13px,1.43vw,19px)/1.04 Georgia,serif;color:#ffe5a0;text-shadow:0 2px 2px #000;overflow-wrap:anywhere;}
+.royal-city-copy small {font:600 clamp(10px,1.0vw,13px)/1.12 var(--ui);color:#ffedc4;white-space:nowrap;}
+.royal-city-lock {display:grid;place-items:center;color:#ffe5a0;}
+.royal-city-lock .ico {width:clamp(10px,1.3vw,17px);height:clamp(10px,1.3vw,17px);}
+.prestige-luxe .stake-card.royal-city-card.locked {filter:none;opacity:1;border-color:#deb261;cursor:not-allowed;}
+.prestige-luxe .stake-card.royal-city-card:not(.locked):hover,.prestige-luxe .stake-card.royal-city-card:not(.locked):focus-visible {border-color:#fff1ad;box-shadow:0 0 15px #ffc85c99,0 3px 9px #000a;}
+@media (orientation:landscape) and (max-width:1000px) {
+ .prestige-luxe .royal-city-card .royal-city-footer {grid-template-columns:24px minmax(0,1fr);gap:2px;padding:3px 2px;min-height:33px;}
+ .royal-city-copy b {font-size:clamp(10px,1.45vw,14px);}
+ .royal-city-copy small {font-size:clamp(8px,1.1vw,11px);}
+ .royal-city-lock {display:none;}
+}

@@ -1007,11 +1007,10 @@ function stakeGrid(levels) {
     const d = state.player.ranking?.divisions?.find(x => x.id === cls);
     if (!d) return "";
     const locked = !state.player.account || points < d.min;
-    return `<button type="button" class="stake-card ${cls} ${locked ? "locked" : ""}" data-action="${locked ? "" : "playLobby"}" ${locked ? "disabled" : `data-stake="${stake}"`}>
-      <span class="sc-photo on" aria-hidden="true"></span>
-      <span class="sc-chip">${locked ? icon("lock") : `<b>${fmt(d.min)}</b><small>pts</small>`}</span>
-      <span class="sc-main"><b>${title}<i class="sc-flag" aria-hidden="true"></i></b><small>${locked ? (!state.player.account ? "Compte requis" : `Encore ${fmt(d.min-points)} pts`) : "Partie classée gratuite"}</small></span>
-      <span class="sc-go">${locked ? "Fermée" : "Jouer"}</span>
+    const status = locked ? (!state.player.account ? "Compte requis" : `Encore ${fmt(d.min-points)} pts`) : "Jouer";
+    return `<button type="button" class="stake-card royal-city-card ${cls} ${locked ? "locked" : ""}" data-action="${locked ? "" : "playLobby"}" aria-label="${e(title)} · ${fmt(d.min)} points requis · ${e(status)}" ${locked ? "disabled" : `data-stake="${stake}"`}>
+      <img class="royal-city-photo" src="/decor/royal-city-${cls}.webp" alt="" draggable="false" decoding="async">
+      <span class="royal-city-footer"><img class="royal-city-shield" src="/decor/royal-city-badge-${cls}.webp" alt="" draggable="false" decoding="async"><span class="royal-city-copy"><b>${e(status)}</b><small>${fmt(d.min)} pts requis</small></span>${locked ? `<span class="royal-city-lock">${icon("lock","tiny")}</span>` : ""}</span>
     </button>`;
   }).join("")}</div>`;
 }
