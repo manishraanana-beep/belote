@@ -384,7 +384,7 @@ const PROG_TABLE_ART = { "felt-emeraude": "/decor/salle-table.webp", "felt-ocean
 const REACTION_NAMES = { bravo: "Bravo", merci: "Merci", belle: "Belle partie", dommage: "Pas de chance", rire: "Mort de rire", feu: "En feu", wow: "Surprise", coeur: "Cœur" };
 function boutiqueItems() {
   const p = state.player, owned = p.progress?.cosmetics ?? [], catalog = p.shop?.items ?? [];
-  const fromProgress = owned.filter(x => ["felt","back","frame"].includes(x.kind)).map(x => ({...x, source:"progress", img: PROG_TABLE_ART[x.id] || (x.id === "back-prune" ? "/decor/dos.svg?v=bleu" : null)}));
+  const fromProgress = owned.filter(x => ["felt","back","frame"].includes(x.kind) && x.unlock?.type !== "shop" && !catalog.some(c => c.id === x.id)).map(x => ({...x, source:"progress", img: PROG_TABLE_ART[x.id] || (x.id === "back-prune" ? "/decor/dos.svg?v=bleu" : null)}));
   const fromShop = catalog.map(x => ({...x, source:"shop"}));
   const portraits = AVATARS.map(id => ({id, name:AVATAR_LABELS[id], kind:"avatar", source:"avatar", owned:true, img:avatarUrl(id)}));
   const reactions = REACTIONS.map(x => ({...x, name:REACTION_NAMES[x.id] ?? x.text, kind:"emoji", source:"reaction", owned:true}));
@@ -394,6 +394,7 @@ function shopGroup(it) {
   return ["frame","avatar"].includes(it.kind) ? "avatar" : ["emoji","reaction","effect"].includes(it.kind) ? "emoji" : it.kind;
 }
 function shopActive(it) {
+  if (!it.owned) return false;
   const p = state.player;
   if (it.source === "avatar") return p.avatar === it.id;
   if (it.source === "reaction" || it.kind === "reaction") return false;
@@ -433,14 +434,13 @@ function boutiquePage() {
   const cat = BOUTIQUE_CATS.find(c => c.id === page.params.cat);
   const ownedOnly = page.params.f === "owned";
   const items = boutiqueItems();
-  const filtered = items.filter(it => (!cat || shopGroup(it) === cat.id) && (!ownedOnly || it.owned));
+  const filtered = items.filter(it => (!cat || shopGroup(it) === cat.id) && (!ownedOnly || it.owned)).sort((a,b) => Number(shopActive(b))-Number(shopActive(a)) || Number(b.owned)-Number(a.owned));
   const catTabs = `<nav class="boutique-tabs" aria-label="Catégories de la boutique">${[{id:"all",name:"Tout"},...BOUTIQUE_CATS].map(c => `<button type="button" data-action="shopCat" data-cat="${c.id}" aria-pressed="${(cat?.id ?? "all") === c.id}" class="${(cat?.id ?? "all") === c.id ? "on" : ""}">${c.name}</button>`).join("")}</nav>`;
   const collection = `<div class="boutique-filter"><button type="button" data-action="shopFilter" data-f="all" aria-pressed="${!ownedOnly}" class="${!ownedOnly?"on":""}">Catalogue</button><button type="button" data-action="shopFilter" data-f="owned" aria-pressed="${ownedOnly}" class="${ownedOnly?"on":""}">Ma collection</button></div>`;
   const groups = cat?.id === "avatar" ? [["avatar","Avatars"],["frame","Cadres"]] : cat?.id === "emoji" ? [["emoji","Emojis"],["reaction","Packs de réactions"],["effect","Effets de victoire"]] : [[null,cat?.name]];
   const section = (list,title) => list.length ? `<section class="catalog-section">${title?`<h2>${e(title)}</h2>`:""}<div class="boutique-catalog">${list.map(shopCatalogCard).join("")}</div></section>` : "";
   const content = cat ? groups.map(([kind,title]) => section(filtered.filter(x => !kind || x.kind === kind),groups.length>1?title:"")).join("") : ownedOnly ? BOUTIQUE_CATS.map(c=>section(filtered.filter(x=>shopGroup(x)===c.id),c.name)).join("") : `<div class="boutique-categories">${BOUTIQUE_CATS.map(c=>`<button type="button" data-action="shopCat" data-cat="${c.id}" class="boutique-category category-${c.id}"><span class="category-art">${shopCategoryArt(c.id)}</span><span class="category-copy"><b>${c.name}</b><small>${c.subtitle}</small><span class="category-link">Découvrir ${icon("chevron","tiny")}</span></span></button>`).join("")}</div>`;
-  return shell(`<div class="shop-head boutique-head">${coinHead()}</div>
-    <header class="boutique-intro"><h1>Boutique Prestige</h1><p>Personnalisez votre jeu.</p></header>
+  return shell(`<div class="shop-head boutique-head">${coinHead()}<header class="boutique-intro"><h1>Boutique Prestige</h1><p>Personnalisez votre jeu.</p></header></div>
     ${catTabs}${collection}
     ${content || '<p class="boutique-empty">Aucun objet dans cette collection pour le moment.</p>'}
     ${!cat && !ownedOnly ? `<button type="button" class="boutique-membership" data-action="shop"><span class="member-symbol" aria-hidden="true">♛</span><span><b>Abonnements Prestige &amp; Royal</b><small>Découvrez les avantages · bientôt disponibles</small></span>${icon("chevron")}</button>` : ""}
