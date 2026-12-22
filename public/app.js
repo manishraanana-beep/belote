@@ -522,7 +522,10 @@ function boutiqueDetail(id, source) {
 // Avatars aussi vendus en euros (Apple / Google, ou carte sur le site), seulement quand les achats sont ouverts.
 function euroOffers(it) {
   const c = shopConfig ?? {};
-  if (!(c.purchases && (c.apple || c.google || c.stripe)) && !c.test) return "";
+  // Bouton seulement là où le paiement marche : Apple dans l'appli iPhone, Google dans l'appli Android, carte (Stripe) sur le site.
+  const android = !!(window.Capacitor?.isNativePlatform?.() && window.Capacitor.getPlatform?.() === "android");
+  const can = c.test || (c.purchases && (isIosApp() ? c.apple : android ? c.google : c.stripe));
+  if (!can) return "";
   const offers = (c.euroOffers ?? []).filter((o) => o.items.includes(it.id));
   return `<div class="euro-offers">${offers.map((o) => btn(`${o.items.length > 1 ? o.name + " · " : "Acheter · "}${packPrice(o)}`, "buy", "line-btn wide", `data-pack="${o.id}"`)).join("")}</div>`;
 }
