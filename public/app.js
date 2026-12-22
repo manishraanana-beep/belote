@@ -417,7 +417,9 @@ function shopStateLabel(it) {
   if (it.source === "avatar" || it.unlock?.type === "free") return "Gratuit";
   if (it.owned) return "Disponible";
   if (it.source === "progress") return it.unlock?.type === "challenge" ? "À venir" : (it.unlock?.label || "À débloquer");
-  return it.source === "shop" && it.diamonds ? `💎 ${it.diamonds}` : "À débloquer";
+  if (!(it.source === "shop" && it.diamonds)) return "À débloquer";
+  const offer = shopConfig?.purchases ? (shopConfig.euroOffers ?? []).find((o) => o.items.length === 1 && o.items[0] === it.id) : null;
+  return offer ? `💎 ${it.diamonds} · ${packPrice(offer)}` : `💎 ${it.diamonds}`;
 }
 const shopImg = (src, cls = "") => `<img class="${cls}" src="${e(src)}" alt="" loading="lazy" decoding="async" draggable="false">`;
 function shopCategoryArt(cat) {
@@ -525,7 +527,7 @@ function euroOffers(it) {
   // Bouton seulement là où le paiement marche : Apple dans l'appli iPhone, Google dans l'appli Android, carte (Stripe) sur le site.
   const android = !!(window.Capacitor?.isNativePlatform?.() && window.Capacitor.getPlatform?.() === "android");
   const can = c.test || (c.purchases && (isIosApp() ? c.apple : android ? c.google : c.stripe));
-  if (!can) return "";
+  if (!can) return c.purchases && (c.euroOffers ?? []).some((o) => o.items.includes(it.id)) ? '<p class="catalog-detail-note">Achat en euros dans l’appli iPhone ou Android.</p>' : "";
   const offers = (c.euroOffers ?? []).filter((o) => o.items.includes(it.id));
   return `<div class="euro-offers">${offers.map((o) => btn(`${o.items.length > 1 ? o.name + " · " : "Acheter · "}${packPrice(o)}`, "buy", "line-btn wide", `data-pack="${o.id}"`)).join("")}</div>`;
 }
@@ -3732,7 +3734,7 @@ async function connect() {
     dbg(`connect : session ${session.status}`);
     expectAccount = false;
     if (!session.ok) return toast("Accès au profil indisponible. Contactez l’administrateur.");
-    if (!shopConfig) fetch("/api/shop/config").then((r) => r.json()).then((c) => (setShopConfig(c), loadApplePrices())).catch(() => {});
+    if (!shopConfig) fetch("/api/shop/config").then((r) => r.json()).then((c) => (setShopConfig(c), loadApplePrices(), render())).catch(() => {});
     const sock = new WebSocket(`${location.protocol === "https:" ? "wss" : "ws"}://${location.host}/ws?delta=1${sessionToken() ? `&st=${encodeURIComponent(sessionToken())}` : ""}`); // delta : messages table / player / lobby
     setWs(sock);
     ws.onopen = () => {
