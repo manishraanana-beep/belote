@@ -890,7 +890,6 @@ function challengeBanners() {
         ${challengeArt()}
         <span class="prestige-challenge-copy"><b>Série infernale</b><span class="prestige-challenge-desc">${status}</span><span class="prestige-challenge-cta">Viser la légende ${icon("chevron", "tiny")}</span></span>
       </button>
-      ${seasonTeaser()}
     </div>
   </section>`;
 }
