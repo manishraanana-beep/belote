@@ -419,7 +419,7 @@ function shopStateLabel(it) {
   if (it.source === "progress") return it.unlock?.type === "challenge" ? "À venir" : (it.unlock?.label || "À débloquer");
   if (!(it.source === "shop" && it.diamonds)) return "À débloquer";
   const offer = shopConfig?.purchases ? (shopConfig.euroOffers ?? []).find((o) => o.items.length === 1 && o.items[0] === it.id) : null;
-  return offer ? `💎 ${it.diamonds} · ${packPrice(offer)}` : `💎 ${it.diamonds}`;
+  return offer ? `💎 ${it.diamonds} ou ${packPrice(offer)}` : `💎 ${it.diamonds}`;
 }
 const shopImg = (src, cls = "") => `<img class="${cls}" src="${e(src)}" alt="" loading="lazy" decoding="async" draggable="false">`;
 function shopCategoryArt(cat) {
