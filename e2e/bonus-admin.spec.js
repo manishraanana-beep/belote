@@ -68,7 +68,11 @@ test("back office : recherche d’un client, crédit manuel et modification de l
   await page.locator('#client-points-form [name="amount"]').fill("150");
   await page.locator('#client-points-form [name="reason"]').fill("Geste commercial");
   await page.locator("#client-points-form .pill").click();
-  await expect(page.locator(".client-points")).toContainText("Geste commercial");
+  await expect(page.locator(".client-points").first()).toContainText("Geste commercial");
+  await page.locator('#client-diamonds-form [name="amount"]').fill("3");
+  await page.locator('#client-diamonds-form [name="reason"]').fill("Cadeau diamants");
+  await page.locator("#client-diamonds-form .pill").click();
+  await expect(page.locator(".client-points").last()).toContainText("Cadeau diamants");
   await page.locator('#client-edit-form [name="name"]').fill("Client VIP");
   await page.locator("#client-edit-form .pill").click();
   await expect(page.locator(".client-head")).toContainText("Client VIP");

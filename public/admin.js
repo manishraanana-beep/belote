@@ -90,7 +90,9 @@ async function openClient(id) {
       <div class="row">${c.account ? `${c.prestige ? `<small>⭐ Prestige jusqu’au ${new Date(c.prestige.until).toLocaleDateString("fr-FR")}</small>` : ""}${btn("⭐ Prestige +30 j", "adminPrestige", "chip-btn", `data-id="${c.id}" data-days="30"`)}${c.prestige ? btn("Retirer Prestige", "adminPrestige", "chip-btn", `data-id="${c.id}" data-days="0"`) : ""}` : ""}</div>
       <h4>Points de classement : ${fmt(c.points ?? 0)}</h4>
       ${c.account ? `<form id="client-points-form" class="form inline"><input type="hidden" name="cid" value="${c.id}"><label>Points (négatif pour retirer)<input name="amount" type="number" step="1" min="-100000" max="100000" required></label><label>Motif<input name="reason" maxlength="120" placeholder="Geste commercial"></label><button class="pill small">Valider</button></form>
-      <div class="client-points">${(c.pointsLog ?? []).map((x) => `<div class="admin-row"><span>${when(x.at)} · ${e(x.reason)}</span><span class="${x.amount < 0 ? "neg" : "pos"}">${x.amount > 0 ? "+" : ""}${fmt(x.amount)} → ${fmt(x.points)}</span></div>`).join("")}</div>` : "<p class=\"muted small\">Invité sans compte : pas de classement.</p>"}
+      <div class="client-points">${(c.pointsLog ?? []).map((x) => `<div class="admin-row"><span>${when(x.at)} · ${e(x.reason)}</span><span class="${x.amount < 0 ? "neg" : "pos"}">${x.amount > 0 ? "+" : ""}${fmt(x.amount)} → ${fmt(x.points)}</span></div>`).join("")}</div>
+      <h4>💎 Diamants : ${fmt(c.diamonds ?? 0)}</h4><form id="client-diamonds-form" class="form inline"><input type="hidden" name="cid" value="${c.id}"><label>Diamants (négatif pour retirer)<input name="amount" type="number" step="1" min="-1000" max="1000" required></label><label>Motif<input name="reason" maxlength="120" placeholder="Geste commercial"></label><button class="pill small">Valider</button></form>
+      <div class="client-points">${(c.diamondsLog ?? []).map((x) => `<div class="admin-row"><span>${when(x.at)} · ${e(x.reason)}</span><span class="${x.amount < 0 ? "neg" : "pos"}">${x.amount > 0 ? "+" : ""}${fmt(x.amount)} → ${fmt(x.diamonds)}</span></div>`).join("")}</div>` : "<p class=\"muted small\">Invité sans compte : pas de classement.</p>"}
       <h4>Fiche</h4>
       <form id="client-edit-form" class="form"><input type="hidden" name="cid" value="${c.id}">
         <div class="form-grid"><label>Pseudo<input name="name" value="${e(c.name)}" minlength="2" maxlength="24" required></label><label>Avatar<input name="avatar" value="${e(c.avatar)}" maxlength="8"></label>
@@ -351,6 +353,10 @@ export async function adminSubmit(f, d) {
       case "client-points-form":
         if (await adminRequest({ type: "playerPoints", id: d.cid, amount: Number(d.amount), reason: d.reason }))
           toast("Points mis à jour");
+        return;
+      case "client-diamonds-form":
+        if (await adminRequest({ type: "playerDiamonds", id: d.cid, amount: Number(d.amount), reason: d.reason }))
+          toast("Diamants mis à jour");
         return;
       case "client-edit-form":
         if (await adminRequest({ type: "playerUpdate", id: d.cid, name: d.name, avatar: d.avatar, ...(d.email !== undefined ? { email: d.email, verified: d.verified === "on" } : {}), ...(d.password ? { password: d.password } : {}) }))
