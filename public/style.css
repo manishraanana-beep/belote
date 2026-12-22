@@ -2929,3 +2929,4 @@ button.prestige-challenge:active { transform: translateY(1px); }
 .diamond-balance { margin: 4px 0 0; text-align: center; color: #ffe1a1; font-weight: 700; }
 /* Écran bas : la bulle « À vous d'annoncer » cachait les couleurs d'atout ; l'anneau de l'avatar garde le temps. */
 @media (max-height: 560px) { .screen.game.bidding-me .turn-pill { display: none; } }
+.rating-diamonds { display: inline-flex; align-items: center; gap: 3px; margin-left: 8px; padding-left: 8px; border-left: 1px solid rgba(255,225,161,.35); color: #ffe1a1; font-size: 15px; }
