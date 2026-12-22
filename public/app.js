@@ -303,7 +303,7 @@ function invitesBlock() {
 // Les points de classement ne sont ni un solde ni une monnaie.
 function rankingBadge(inGame = false) {
   const pts = fmt(state.player.ranking?.points ?? 200);
-  const content = `<span class="rating-shield" aria-hidden="true">★</span><span class="rating-value"><b>${pts}</b><small>POINTS</small></span>`;
+  const content = `<span class="rating-shield" aria-hidden="true">★</span><span class="rating-value"><b>${pts}</b><small>POINTS</small></span><span class="rating-diamonds" aria-label="Diamants">💎 <b>${fmt(state.player.shop?.diamonds ?? 0)}</b></span>`;
   // Pendant le jeu, l'écusson est informatif : aucune navigation accidentelle hors de la partie.
   return inGame
     ? `<span class="rating-badge rating-in-game" role="img" aria-label="Classement : ${pts} points">${content}</span>`
