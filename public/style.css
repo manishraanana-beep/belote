@@ -2366,6 +2366,9 @@ button.prestige-challenge:active { transform: translateY(1px); }
 /* Le panneau est cliquable même sur un écran bas : pas d'animation du formulaire sous le doigt.
    Le tapis et la main gardent leur ordre de superposition pendant le jeu des cartes. */
 .screen.game.bidding-me > .arena { z-index: 11; }
+/* Pendant son annonce, le joueur voit toujours sa main (au-dessus du tapis, sans capter les touches). */
+.screen.game.bidding-me > .dock { z-index: 12; pointer-events: none; }
+.screen.game.bidding-me > .dock button { pointer-events: auto; }
 .screen.game.bidding-me .bid-panel { animation: none; }
 .bid-panel button { touch-action: manipulation; }
 .bid-panel .announce[aria-busy="true"] { opacity: .78; cursor: wait; }
