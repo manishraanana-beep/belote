@@ -157,35 +157,7 @@ export const perf = (() => {
 })();
 // Le navigateur ne peut pas imposer physiquement la rotation : on interdit l'entrée en jeu
 // en portrait et on couvre toute partie active si le joueur tourne son appareil.
-const landscape = window.matchMedia("(orientation: landscape)");
-let landscapeActive = false, landscapeRequested = false;
-export const isLandscape = () => landscape.matches;
-function updateLandscape() {
-  const d = document.getElementById("landscape-gate");
-  if (!d) return;
-  const show = !isLandscape() && (landscapeActive || landscapeRequested);
-  document.getElementById("landscape-dismiss").hidden = landscapeActive;
-  document.getElementById("landscape-message").textContent = landscapeActive
-    ? "Tournez votre appareil pour continuer. Le chronomètre de la partie continue."
-    : "Les parties se jouent uniquement en mode paysage.";
-  if (show && !d.open) d.showModal();
-  if (!show && d.open) d.close();
-  if (isLandscape()) landscapeRequested = false;
-}
-export function syncLandscapeGate(active) { landscapeActive = !!active; updateLandscape(); }
-function requireLandscape() {
-  if (isLandscape()) return true;
-  landscapeRequested = true; updateLandscape(); return false;
-}
-landscape.addEventListener?.("change",updateLandscape);
-document.getElementById("landscape-dismiss")?.addEventListener("click",()=>{landscapeRequested=false;updateLandscape();});
-document.getElementById("landscape-gate")?.addEventListener("cancel",ev=>{ev.preventDefault();if(!landscapeActive){landscapeRequested=false;updateLandscape();}});
-const playCommands = new Set(["quick","create","enter","join","playLobby","start","rematch","rematchVote","inviteAccept","practice","callAnswer","fillNow","action","next","seat"]);
-function allowCommand(type,data) {
-  return !playCommands.has(type) || (["rematchVote","callAnswer"].includes(type) && data.accept===false) || requireLandscape();
-}
 export function cmd(type, data = {}) {
-  if (!allowCommand(type,data)) return null;
   if (ws?.readyState !== 1) { toast("Connexion en cours…"); return null; }
   const id = crypto.randomUUID();
   perf?.sent(id);
@@ -385,7 +357,6 @@ export const writeLocal = (k, v) => {
 
 // Commande avec suite : le rappel ne s'exécute qu'en cas de succès (les erreurs s'affichent seules).
 export function ask(type, data, then) {
-  if (!allowCommand(type,data)) return;
   if (ws?.readyState !== 1) return toast("Connexion en cours…");
   const id = crypto.randomUUID();
   pendingAcks[id] = then;

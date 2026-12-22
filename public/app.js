@@ -53,7 +53,7 @@ const sessionToken = () => {
 }
 import { cardImage, cardSrcset, cardAttrs, CARD_SIZES } from "./cards.js";
 import { nextTip } from "./tips.js";
-import { isLandscape, syncLandscapeGate, $, e, SUITS, SUIT_NAMES, HAND_ORDER, TRUMP_STRENGTH, PLAIN_STRENGTH, RANKS, BIDS, REACTIONS, REPORT_REASONS, fmt, coins, signed, stakeRisk, DEFAULT_RULES, isRed, amountLabel, cardName, avatarUrl, avatar, myFrame, framed, btn, suitHtml, toast, perf, cmd, api, cardSound, chime, buzz, SFX, tone, modal, closeModal, icon, readLocal, writeLocal, ask, AVATARS, STAKES, unlockAudio, when, myTz } from "./ui.js";
+import { $, e, SUITS, SUIT_NAMES, HAND_ORDER, TRUMP_STRENGTH, PLAIN_STRENGTH, RANKS, BIDS, REACTIONS, REPORT_REASONS, fmt, coins, signed, stakeRisk, DEFAULT_RULES, isRed, amountLabel, cardName, avatarUrl, avatar, myFrame, framed, btn, suitHtml, toast, perf, cmd, api, cardSound, chime, buzz, SFX, tone, modal, closeModal, icon, readLocal, writeLocal, ask, AVATARS, STAKES, unlockAudio, when, myTz } from "./ui.js";
 import { dbg, dbgInit } from "./debug-connexion.js";
 import { state, setState, ws, setWs, page, setPage, authConfig, setAuthConfig, shopConfig, setShopConfig, sound, setSound, vibra, setVibra, pendingAcks } from "./store.js";
 import { snapshot as snapCards, play as playCards, shake as shakeCard, desktopCards, patchDesktopGame } from "./cards-motion.js";
@@ -103,7 +103,6 @@ try {
 // Compare l'état précédent et le nouveau pour jouer le bon effet.
 // Carte jouée pour vous : la seule carte possible, ou celle présélectionnée avant votre tour.
 function autoPlay(tries = 0) {
-  if (!isLandscape()) return;
   const t = state?.table,
     g = t?.game;
   if (!g || g.phase !== "playing") return;
@@ -1893,7 +1892,6 @@ function syncBidControls(form = document.getElementById("bid-form")) {
   announceLabel(form);
 }
 function sendBid() {
-  if (!isLandscape()) return;
   const t = state?.table, g = t?.game;
   const me = t?.seats.findIndex(s => s?.id === state.player.id);
   if (!g || g.phase !== "bidding" || g.turn !== me || bidTurnKey(t,g) !== bidKey) return toast("Le tour a changé. Attendez votre prochaine annonce.");
@@ -2109,7 +2107,6 @@ function render() {
   const t = state.table,
     g = t?.game;
   const vipTheme = (t?.vip && !t.practice) || (!t && ["vip", "vipCreate", "tournaments", "tournament"].includes(page.name));
-  syncLandscapeGate(!!t && g?.phase !== "finished");
   document.body.className = `${g ? "in-game" : t ? "in-room" : "in-lobby"} ${vipTheme ? "night-vip" : "club-pop"} ${state.player.settings.animations ? "" : "calm"}`;
   setSound(state.player.settings.sounds);
   const dealKey = g ? t.gameId + ":" + g.deal : null;
@@ -3894,4 +3891,3 @@ if (location.pathname.replace(/\/$/, "") === "/admin") {
   connect();
 }
 
-window.matchMedia("(orientation: landscape)").addEventListener?.("change",()=>{if(isLandscape() && state?.table?.game) setTimeout(autoPlay,250);});
