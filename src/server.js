@@ -22,7 +22,7 @@ import { createEconomy, economyConfig, packBonuses, STAKES, toCredits, toUnits }
 import { createProgression, TOURNAMENT_REWARDS } from "./progression.js";
 import { createTournaments, validTimeZone } from "./tournaments.js";
 import { generateVapidKeys, pushConfig, sendFcm, sendWebPush } from "./push.js";
-import { createShop, PREMIUM_AVATARS } from "./shop.js";
+import { createShop, PREMIUM_AVATARS, EURO_OFFERS } from "./shop.js";
 import { createIntegrity, integrityConfig } from "./integrity.js";
 import { stripeCheckout, stripeEvent, stripePaidSessions, verifyAppleTransaction, verifyGooglePurchase } from "./purchases.js";
 import { createRegistry } from "./registry.js";
@@ -164,7 +164,7 @@ export function createApp({
     console.error("ATTENTION : aucun volume Railway attaché. Les comptes et les crédits seront effacés au prochain déploiement. Ajoutez un volume au service (Settings › Volumes).");
   const economy = createEconomy(db, economyConfig(env));
   const SPEND_CAPS = [0, 10, 20, 50, 100];
-  const registry = createRegistry({ db, economy, toUnits, packs: () => economy.config.packs });
+  const registry = createRegistry({ db, economy, toUnits, packs: () => allPacks() });
   const progression = createProgression({ db, economy, env });
   const shop = createShop({ db, economy });
   // Fin des jetons (déc. 2026) : chaque compte qui avait des jetons reçoit une fois le cadre Fondateur.
@@ -2064,11 +2064,16 @@ export function createApp({
   function onceOk(p, pack) {
     return !pack?.once || !registry.list(p.id).some((x) => x.pack === pack.id && x.status === "paid");
   }
+  // Packs de jetons + avatars vendus en euros.
+  function allPacks() {
+    return [...economy.config.packs, ...EURO_OFFERS];
+  }
   function creditPurchase(p, purchase) {
     const { credited } = registry.record(p, purchase);
-    const pack = economy.config.packs.find((x) => x.id === purchase.packId);
+    const pack = allPacks().find((x) => x.id === purchase.packId);
     if (credited && pack?.frame) progression.grant(p, pack.frame); // cadre Fondateur, jamais revendu
     if (credited && pack?.item) shop.grant(p, pack.item); // tapis offert avec un pack ville
+    if (credited && pack?.items) for (const it of pack.items) shop.grant(p, it); // avatars achetés en euros
     persist();
     return credited;
   }
@@ -2295,24 +2300,29 @@ export function createApp({
       const c = economy.config;
       return json(res, 200, {
         packs: [],
+        euroOffers: EURO_OFFERS.map(({ id, name, price, priceCents, items }) => ({ id, name, price, priceCents, items })),
         founderUntil: c.founderUntil,
         firstPurchaseDoubleAfter: c.firstPurchaseDoubleAfter ?? 0,
         tableFeePct: c.tableFeePct ?? 0,
         commissionPct: c.commissionPct ?? 0,
         piggyCap: c.piggyCap ?? 0,
         piggyBreakPrice: c.piggyBreakPrice ?? null,
-        purchases: false,
-        stripe: false,
-        apple: false,
-        google: false,
-        test: false,
+        // Seuls les avatars s'achètent en euros (les packs de jetons restent retirés).
+        purchases: c.purchases,
+        stripe: c.purchases && c.stripe,
+        apple: c.purchases && c.apple,
+        google: c.purchases && c.google,
+        test: !!c.testShop,
       });
     }
     if (url.pathname.startsWith("/api/shop/") && req.method === "POST") {
       const cfg = economy.config;
       try {
         const action = url.pathname.slice("/api/shop/".length);
-        if (action !== "stripe-webhook") return json(res, 403, { error: "Achats de jetons désactivés" });
+        // Plus de jetons à vendre : seuls les avatars en euros (EURO_OFFERS) passent, le reste est refusé (403).
+        const offerOnly = (packId) => {
+          if (!EURO_OFFERS.some((x) => x.id === packId)) throw Object.assign(Error("Achats de jetons désactivés"), { status: 403 });
+        };
         const raw = (await readBody(req, 65536)).toString();
         if (action === "stripe-webhook") {
           // Notification signée par Stripe : peut arriver plusieurs fois, créditée une seule fois.
@@ -2326,15 +2336,15 @@ export function createApp({
           return json(res, 200, { received: true });
         }
         if (!sameOrigin(req)) throw Object.assign(Error("Origine refusée"), { status: 403 });
+        if (!(cfg.purchases || (action === "test" && cfg.testShop))) throw Object.assign(Error("La boutique est fermée pour le moment"), { status: 403 });
         const p = getPlayer(req);
-        check(p?.accountId, "Créez un compte pour acheter des jetons");
-        check(cfg.purchases || (action === "test" && cfg.testShop), "La boutique est fermée pour le moment");
+        check(p?.accountId, "Créez un compte pour acheter");
         const d = JSON.parse(raw || "{}");
         let result;
         if (action === "checkout") {
           check(cfg.stripe, "Paiement web non configuré");
-          const pack = cfg.packs.find((x) => x.id === d.pack);
-          check(pack, "Pack inconnu");
+          offerOnly(d.pack);
+          const pack = EURO_OFFERS.find((x) => x.id === d.pack);
           check(!pack.founder || founderOk(p), "Pack Fondateur indisponible");
           check(onceOk(p, pack), "Pack déjà acheté : une seule fois par compte");
           const cap = p.settings?.spendCap ?? 0;
@@ -2346,15 +2356,20 @@ export function createApp({
           return json(res, 200, { url: await stripeCheckout({ env, pack, player: p, origin: baseUrl(req) }) });
         } else if (action === "apple") {
           check(cfg.apple, "Achats iOS non configurés");
-          result = creditPurchase(p, verifyAppleTransaction(d.signedTransaction, env));
+          const tx = verifyAppleTransaction(d.signedTransaction, env);
+          offerOnly(tx.packId);
+          result = creditPurchase(p, tx);
         } else if (action === "google") {
           check(cfg.google, "Achats Android non configurés");
-          result = creditPurchase(p, await verifyGooglePurchase(d, env));
+          const tx = await verifyGooglePurchase(d, env);
+          offerOnly(tx.packId);
+          result = creditPurchase(p, tx);
         } else if (action === "test") {
           // Paiement fictif réservé au développement : refusé dès que l'environnement est en production.
           check(cfg.testShop, "Indisponible");
+          offerOnly(d.pack);
           check(d.pack !== "pack-founder" || founderOk(p), "Pack Fondateur indisponible");
-          check(onceOk(p, cfg.packs.find((x) => x.id === d.pack)), "Pack déjà acheté : une seule fois par compte");
+          check(onceOk(p, allPacks().find((x) => x.id === d.pack)), "Pack déjà acheté : une seule fois par compte");
           result = creditPurchase(p, { provider: "test", transactionId: clean(d.transactionId, 80) || id(), packId: d.pack });
         } else throw Object.assign(Error("Action inconnue"), { status: 404 });
         broadcast();

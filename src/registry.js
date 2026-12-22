@@ -21,7 +21,8 @@ export function createRegistry({ db, economy, toUnits, packs, now = () => Date.n
     const { firstPurchaseDoubleAfter } = economy.config;
     const doubled = !pack.founder && firstPurchaseDoubleAfter && now() >= firstPurchaseDoubleAfter && !list(p.id).some((x) => x.status === "paid");
     const credits = doubled ? pack.credits * 2 : pack.credits;
-    const entry = economy.post(p, `purchase:${key}`, "purchase", toUnits(credits), {
+    // Avatars vendus en euros : aucun jeton, l'objet est attribué par creditPurchase().
+    const entry = !credits ? { id: null } : economy.post(p, `purchase:${key}`, "purchase", toUnits(credits), {
       label: doubled ? `Pack ${pack.credits} crédits (premier achat doublé)` : `Pack ${pack.credits} crédits`,
       provider: purchase.provider,
       transactionId: purchase.transactionId,

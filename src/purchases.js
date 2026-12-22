@@ -126,5 +126,5 @@ export async function verifyGooglePurchase({ productId, purchaseToken }, env, fe
   if (d.purchaseState !== 0) fail("Paiement non finalisé", 402);
   // Consommation : le même jeton ne peut plus être racheté.
   if (d.consumptionState === 0) await fetchImpl(`${base}:consume`, { method: "POST", headers: { Authorization: `Bearer ${token}` } });
-  return { provider: "google", transactionId: d.orderId || purchaseToken, packId: productId };
+  return { provider: "google", transactionId: d.orderId || purchaseToken, packId: String(productId).replace(/_/g, "-") };
 }

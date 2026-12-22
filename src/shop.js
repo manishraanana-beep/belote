@@ -60,6 +60,16 @@ export const SHOP_ITEMS = [
   const c = SHOP_CATEGORIES.find((x) => x.id === it.cat);
   return { ...it, kind: c.kind, order, includes: it.includes ? it.includes.map((n) => `emo-${pad(n)}`) : undefined };
 });
+// Tout objet payable en diamants est aussi vendu en euros (achat Apple / Google ou carte sur le site,
+// achats fermés tant que BELOTE_PURCHASES n'est pas « on ») ; avatars : 0,99 € l'unité ou 2,99 € les 12.
+const EURO = { 1: [99, "0,99 €"], 2: [99, "0,99 €"], 3: [199, "1,99 €"], 4: [299, "2,99 €"], 5: [399, "3,99 €"] };
+export const EURO_OFFERS = [
+  ...SHOP_ITEMS.filter((it) => it.price || it.diamonds).map((it) => {
+    const [priceCents, price] = EURO[diamondsOf(it)];
+    return { id: `offer-${it.id}`, name: it.name, credits: 0, price, priceCents, items: [it.id], once: true };
+  }),
+  { id: "offer-avatars-12", name: "Pack 12 avatars", credits: 0, price: "2,99 €", priceCents: 299, items: PREMIUM_AVATARS.map(([v]) => `avatar-${v}`), once: true },
+];
 // Les emoji compris dans un pack « Réactions » (avec leur image, pour l'affichage).
 export const packEmojis = (ids) => ids.map((id) => ({ id, name: EMOJI_NAMES[Number(id.slice(4)) - 1], img: `/shop/emoji/${id}.webp` }));
 // Une collection par ville (tapis + dos + cadre) : complète, elle donne un titre (progression.js).

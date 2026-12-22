@@ -1824,3 +1824,21 @@ test("diamants : objet débloqué une fois, avatar équipé, solde insuffisant r
     await f.close();
   }
 });
+
+test("avatars en euros : achat (paiement de test) attribue l'avatar, une seule fois, sans jetons", async () => {
+  const f = await fixture({ env: { BELOTE_TEST_SHOP: "on", BELOTE_LOGIN_BONUS: "0" } });
+  try {
+    const a = await member(f, "avatar-euro@exemple.fr");
+    const p = f.app.db.players[a.state.player.id];
+    const before = p.wallet?.balance ?? 0;
+    assert.equal((await api(f, a.cookie, "/api/shop/test", { pack: "offer-avatar-lili", transactionId: "e1" })).status, 200);
+    assert.ok(p.progress.owned["avatar-lili"]);
+    assert.equal(p.wallet?.balance ?? 0, before);
+    assert.equal((await api(f, a.cookie, "/api/shop/test", { pack: "offer-avatar-lili", transactionId: "e2" })).status, 400);
+    assert.equal((await api(f, a.cookie, "/api/shop/test", { pack: "offer-avatars-12", transactionId: "e3" })).status, 200);
+    assert.ok(p.progress.owned["avatar-mimi-star"]);
+    assert.equal((await api(f, a.cookie, "/api/shop/test", { pack: "pack-10000", transactionId: "e4" })).status, 403);
+  } finally {
+    await f.close();
+  }
+});
