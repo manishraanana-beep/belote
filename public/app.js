@@ -388,7 +388,7 @@ const PROG_TABLE_ART = { "felt-emeraude": "/decor/salle-table.webp", "felt-ocean
 const REACTION_NAMES = { bravo: "Bravo", merci: "Merci", belle: "Belle partie", dommage: "Pas de chance", rire: "Mort de rire", feu: "En feu", wow: "Surprise", coeur: "Cœur" };
 function boutiqueItems() {
   const p = state.player, owned = p.progress?.cosmetics ?? [], catalog = p.shop?.items ?? [];
-  const fromProgress = owned.filter(x => ["felt","back","frame"].includes(x.kind) && x.unlock?.type !== "shop" && !catalog.some(c => c.id === x.id)).map(x => ({...x, source:"progress", img: PROG_TABLE_ART[x.id] || (x.id === "back-prune" ? "/decor/dos.svg?v=bleu" : null)}));
+  const fromProgress = owned.filter(x => ["felt","back","frame"].includes(x.kind) && x.unlock?.type !== "shop" && !["felt-emeraude","felt-ocean","felt-bordeaux","back-soleil","back-prune"].includes(x.id) && !catalog.some(c => c.id === x.id)).map(x => ({...x, source:"progress", img: PROG_TABLE_ART[x.id] || (x.id === "back-prune" ? "/decor/dos.svg?v=bleu" : null)}));
   const fromShop = catalog.filter(x => !(x.kind === "emoji" && !x.price)).map(x => ({...x, source:"shop"}));
   const portraits = AVATARS.map(id => ({id, name:AVATAR_LABELS[id], kind:"avatar", source:"avatar", owned:true, img:avatarUrl(id)}));
   const reactions = REACTIONS.map(x => ({...x, name:REACTION_NAMES[x.id] ?? x.text, kind:"emoji", source:"reaction", owned:true}));
