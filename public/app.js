@@ -496,6 +496,7 @@ function boutiquePage() {
   return shell(`<div class="shop-head boutique-head">${coinHead()}<header class="boutique-intro"><h1>${root?"Boutique Prestige":cat?.name??"Ma collection"}</h1><p class="diamond-balance">💎 ${fmt(state.player.shop?.diamonds ?? 0)} diamant${(state.player.shop?.diamonds ?? 0) > 1 ? "s" : ""} · 1 toutes les 10 victoires</p></header></div>
     ${header}
     ${content || '<div class="boutique-empty">Aucun objet dans ce rayon de votre collection.<br>Découvrez les autres objets en sélectionnant « Tous les objets ».</div>'}
+    ${isIosApp() && shopConfig?.apple ? `<p class="shop-restore">${btn("Restaurer mes achats", "restorePurchases", "text-link")}</p>` : ""}
   `, {backBtn:false,tabs:true,cls:"page-boutique page-coinhead shop-redesign"});
 }
 function boutiqueFind(id,source) { return boutiqueItems().find(x => x.id === id && x.source === source); }
@@ -3259,6 +3260,26 @@ document.addEventListener("click", async (ev) => {
     case "boutiqueApply":
       boutiqueApply(el.dataset.id, el.dataset.source);
       break;
+    case "restorePurchases": {
+      // Achats non consommables : Apple impose un bouton « Restaurer » (règle 3.1.1). Les transactions sont renvoyées au serveur, qui ne crédite jamais deux fois la même.
+      try {
+        const plugin = window.Capacitor?.Plugins?.NativePurchases;
+        if (!isIosApp() || !plugin?.restorePurchases) throw Error("Restauration indisponible");
+        await plugin.restorePurchases();
+        const r = await plugin.getPurchases({ productType: "inapp" });
+        let n = 0;
+        for (const tx of r?.purchases ?? []) {
+          const signedTransaction = tx?.jwsRepresentation ?? tx?.signedTransaction;
+          if (!signedTransaction) continue;
+          try { if ((await api("/api/shop/apple", { signedTransaction }))?.credited) n++; } catch {}
+        }
+        toast(n ? "Achats restaurés" : "Aucun nouvel achat à restaurer");
+        render();
+      } catch (err) {
+        toast(err.message);
+      }
+      break;
+    }
     case "diamondBuy":
       ask("shopBuy", { id: el.dataset.id }, () => { closeModal(); toast("Objet débloqué et équipé"); render(); });
       break;
