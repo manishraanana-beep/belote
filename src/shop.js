@@ -18,7 +18,12 @@ const CITY_NAME = { paris: "Paris", cannes: "Cannes", monaco: "Monaco", dubai: "
 // par ville (prompts prêts dans PROMPTS-IMAGES-BELOTE.md) — même principe que la photo de Cannes.
 const CITY_FRAME_IMG = { paris: "/shop/frames/cadre-or-3.webp", cannes: "/shop/frames/cadre-roi-2.webp", monaco: "/shop/frames/cadre-roi-3.webp", dubai: "/shop/frames/cadre-or-4.webp", vegas: "/shop/frames/cadre-or-5.webp" };
 
+// Avatars à débloquer avec des diamants (portraits de Jacques, 22/12).
+export const PREMIUM_AVATARS = [["papi-jo","Papi Jo"],["lili","Lili"],["hercule","Hercule"],["mama-rose","Mama Rose"],["leon","Léon"],["ginette","Ginette"],["marcel","Marcel"],["huguette","Huguette"],["gros-louis","Gros Louis"],["pepette","Pépette"],["leonard","Léonard"],["mimi-star","Mimi Star"]];
+// Prix en diamants (1 diamant toutes les 10 victoires) : fixé par article, sinon déduit de l'ancien prix.
+export const diamondsOf = (it) => it.diamonds ?? (it.price <= 1000 ? 1 : it.price <= 5000 ? 2 : it.price <= 20000 ? 3 : it.price <= 60000 ? 4 : 5);
 export const SHOP_CATEGORIES = [
+  { id: "avatar", kind: "avatar", name: "Avatar" },
   { id: "felt", kind: "felt", name: "Tapis" },
   { id: "back", kind: "back", name: "Dos de cartes" },
   { id: "frame", kind: "frame", name: "Cadre" },
@@ -30,6 +35,7 @@ const CITIES = ["paris", "cannes", "monaco", "dubai", "vegas"];
 const GAMME = { paris: "Classique", cannes: "Classique", monaco: "Rare", dubai: "Rare", vegas: "Prestige" };
 
 export const SHOP_ITEMS = [
+  ...PREMIUM_AVATARS.map(([v, name]) => ({ id: `avatar-${v}`, cat: "avatar", ville: null, gamme: "Classique", name, price: 0, diamonds: 2, img: `/avatars/${v}.webp` })),
   // Tapis par ville.
   ...CITIES.map((v) => ({ id: `felt-${v}`, cat: "felt", ville: v, gamme: GAMME[v], name: `Tapis ${CITY_NAME[v]}`, price: { paris: 2000, cannes: 4000, monaco: 15000, dubai: 25000, vegas: 100000 }[v], img: `/shop/felts/felt-${CITY_COLOR[v]}.webp` })),
   // Dos de cartes par ville.
@@ -94,10 +100,24 @@ export function createShop({ db, economy }) {
       return {
         items: catalog()
           .filter((it) => !it.hidden || mine[it.id])
-          .map(({ id, cat, kind, name, img, price, ville, gamme, includes }) => ({ id, cat, kind, name, img, price, ville, gamme, includes, owned: !!mine[id] })),
+          .map((it) => ({ id: it.id, cat: it.cat, kind: it.kind, name: it.name, img: it.img, price: it.price, diamonds: diamondsOf(it), ville: it.ville, gamme: it.gamme, includes: it.includes, owned: !!mine[it.id] })),
+        diamonds: p.diamonds ?? 0,
         categories: SHOP_CATEGORIES,
         favorites: (p.progress?.favorites ?? []).filter((x) => mine[x]),
       };
+    },
+    // Achat avec des diamants (gagnés en jouant, jamais achetés) : débit et attribution d'un seul coup.
+    buyDiamonds(p, id) {
+      const it = item(id);
+      if (!it || it.hidden || (it.kind === "emoji" && !it.price)) fail("Article indisponible");
+      if (!p.accountId) fail("Créez un compte pour débloquer des objets");
+      if (owned(p)[id]) fail("Vous possédez déjà cet article", { code: "owned" });
+      const cost = diamondsOf(it), have = p.diamonds ?? 0;
+      if (have < cost) fail(`Il vous manque ${cost - have} diamant${cost - have > 1 ? "s" : ""}`, { code: "diamonds" });
+      p.diamonds = have - cost;
+      owned(p)[id] = Date.now();
+      if (it.kind === "reaction") for (const emoId of it.includes ?? []) owned(p)[emoId] = Date.now();
+      return it;
     },
     buy(p, id) {
       const it = item(id);

@@ -389,7 +389,7 @@ const REACTION_NAMES = { bravo: "Bravo", merci: "Merci", belle: "Belle partie", 
 function boutiqueItems() {
   const p = state.player, owned = p.progress?.cosmetics ?? [], catalog = p.shop?.items ?? [];
   const fromProgress = owned.filter(x => ["felt","back","frame"].includes(x.kind) && x.unlock?.type !== "shop" && !catalog.some(c => c.id === x.id)).map(x => ({...x, source:"progress", img: PROG_TABLE_ART[x.id] || (x.id === "back-prune" ? "/decor/dos.svg?v=bleu" : null)}));
-  const fromShop = catalog.map(x => ({...x, source:"shop"}));
+  const fromShop = catalog.filter(x => !(x.kind === "emoji" && !x.price)).map(x => ({...x, source:"shop"}));
   const portraits = AVATARS.map(id => ({id, name:AVATAR_LABELS[id], kind:"avatar", source:"avatar", owned:true, img:avatarUrl(id)}));
   const reactions = REACTIONS.map(x => ({...x, name:REACTION_NAMES[x.id] ?? x.text, kind:"emoji", source:"reaction", owned:true}));
   // Catalogue épuré : les récompenses de progression n'apparaissent que gagnées ; un objet de la boutique
@@ -407,6 +407,7 @@ function shopActive(it) {
   if (!it.owned) return false;
   const p = state.player;
   if (it.source === "avatar") return p.avatar === it.id;
+  if (it.kind === "avatar") return p.avatar === it.id.slice(7);
   if (it.source === "reaction" || it.kind === "reaction") return false;
   return it.kind === "emoji" ? (p.shop?.favorites ?? []).includes(it.id) : p.progress?.equipped?.[it.kind] === it.id;
 }
@@ -416,8 +417,7 @@ function shopStateLabel(it) {
   if (it.source === "avatar" || it.unlock?.type === "free") return "Gratuit";
   if (it.owned) return "Disponible";
   if (it.source === "progress") return it.unlock?.type === "challenge" ? "À venir" : (it.unlock?.label || "À débloquer");
-  const reward = state.player.season?.rewards.find(r => r.id === it.id);
-  return reward ? `À gagner au niveau ${reward.at}` : "À débloquer";
+  return it.source === "shop" && it.diamonds ? `💎 ${it.diamonds}` : "À débloquer";
 }
 const shopImg = (src, cls = "") => `<img class="${cls}" src="${e(src)}" alt="" loading="lazy" decoding="async" draggable="false">`;
 function shopCategoryArt(cat) {
@@ -491,7 +491,7 @@ function boutiquePage() {
   const header = root
     ? `<div class="shop-toolbar shop-root-toolbar"><h2>Votre style de jeu</h2><button type="button" class="shop-collection-btn" data-action="shopFilter" data-f="owned">${icon("cards")}<span>Ma collection</span><small>${count}</small>${icon("chevron","tiny")}</button></div>`
     : `<div class="shop-toolbar shop-back-toolbar"><button type="button" class="shop-back-link" data-action="go" data-page="boutique">${icon("back","tiny")} Boutique</button></div>${catTabs}${collection}`;
-  return shell(`<div class="shop-head boutique-head">${coinHead()}<header class="boutique-intro"><h1>${root?"Boutique Prestige":cat?.name??"Ma collection"}</h1></header></div>
+  return shell(`<div class="shop-head boutique-head">${coinHead()}<header class="boutique-intro"><h1>${root?"Boutique Prestige":cat?.name??"Ma collection"}</h1><p class="diamond-balance">💎 ${fmt(state.player.shop?.diamonds ?? 0)} diamant${(state.player.shop?.diamonds ?? 0) > 1 ? "s" : ""} · 1 toutes les 10 victoires</p></header></div>
     ${header}
     ${content || '<div class="boutique-empty">Aucun objet dans ce rayon de votre collection.<br>Découvrez les autres objets en sélectionnant « Tous les objets ».</div>'}
   `, {backBtn:false,tabs:true,cls:"page-boutique page-coinhead shop-redesign"});
@@ -508,8 +508,14 @@ function boutiqueDetail(id, source) {
   else if (it.kind === "emoji" && it.owned) action = btn(active ? "Retirer des favoris" : "Ajouter aux favoris", "boutiqueApply", "gold-btn wide", `data-id="${e(id)}" data-source="${source}"`, !active && (p.shop?.favorites ?? []).length >= 8);
   else if (active) action = '<p class="catalog-detail-active">✓ Équipé</p>';
   else if (it.owned) action = btn("Utiliser", "boutiqueApply", "gold-btn wide", `data-id="${e(id)}" data-source="${source}"`);
-  else action = `<p class="catalog-detail-note">${icon("lock")} ${e(shopStateLabel(it))}</p>${p.season?.rewards.some(r=>r.id===it.id) ? btn("Voir la saison","openSeason","gold-btn wide") : ""}`;
-  const preview = (it.source === "shop" && ["felt","back","emoji","frame","reaction","effect"].includes(it.kind)) || it.source === "avatar" || it.source === "progress" && it.kind === "frame" ? shopPreview(it) : `<div class="catalog-detail-art kind-${it.kind}">${shopVisual(it)}</div>`;
+  else if (it.source === "shop" && it.diamonds) {
+    const have = p.shop?.diamonds ?? 0;
+    action = have >= it.diamonds
+      ? btn(`Débloquer pour 💎 ${it.diamonds}`, "diamondBuy", "gold-btn wide", `data-id="${e(id)}"`)
+      : `<p class="catalog-detail-note">${icon("lock")} Il vous manque ${it.diamonds - have} 💎. Un diamant toutes les 10 victoires.</p>`;
+  }
+  else action = `<p class="catalog-detail-note">${icon("lock")} ${e(shopStateLabel(it))}</p>`;
+  const preview = (it.source === "shop" && ["felt","back","emoji","frame","reaction","effect","avatar"].includes(it.kind)) || it.source === "avatar" || it.source === "progress" && it.kind === "frame" ? shopPreview(it) : `<div class="catalog-detail-art kind-${it.kind}">${shopVisual(it)}</div>`;
   modal(`<div class="shop-modal boutique-detail"><header class="catalog-detail-head"><h2>${e(it.name)}</h2><span class="catalog-status status-${active?"equipped":it.owned?"owned":"locked"}">${e(shopStateLabel(it))}</span></header>${preview}<div class="catalog-detail-actions">${action}</div></div>`,"sheet-modal shop-item-modal");
 }
 function boutiqueApply(id, source) {
@@ -517,6 +523,7 @@ function boutiqueApply(id, source) {
   if (!it?.owned || source === "reaction" || it.kind === "reaction") return;
   const done = () => { closeModal(); toast(it.kind === "emoji" ? "Favoris mis à jour" : "Personnalisation mise à jour"); render(); };
   if (source === "avatar") ask("profile", {avatar:id},done);
+  else if (it.kind === "avatar") ask("profile", {avatar:id.slice(7)},done);
   else if (it.kind === "emoji") {
     const fav = state.player.shop.favorites ?? [];
     if (!fav.includes(id) && fav.length >= 8) return toast("8 emojis favoris au maximum");
@@ -526,7 +533,7 @@ function boutiqueApply(id, source) {
 // Aperçu « en situation » : l'article tel qu'il apparaîtra pendant une partie.
 function shopPreview(it) {
   const p = state.player;
-  if (it.kind === "avatar") return `<div class="pv-scene felt-scene"><div class="pv-seat">${avatar(it.id, "pv-av")}<b>${e(p.name)}</b></div></div>`;
+  if (it.kind === "avatar") return `<div class="pv-scene felt-scene"><div class="pv-seat">${avatar(it.source === "shop" ? it.id.slice(7) : it.id, "pv-av")}<b>${e(p.name)}</b></div></div>`;
   if (it.kind === "back") return `<div class="pv-scene felt-scene"><div class="pv-backs-fan">${[0, 1, 2, 3, 4].map((i) => `<img class="b${i}" src="${it.img}" alt="">`).join("")}</div></div>`;
   if (it.kind === "felt") return `<div class="pv-scene"><div class="pv-table"><img class="pv-felt-img" src="${it.img}" alt=""><span class="pv-cards">${["AS", "10H", "KD", "9C"].map((c) => `<img ${cardAttrs(c)} alt="">`).join("")}</span></div></div>`;
   // Cadre : sur la table, aperçu avec son avatar — visible par toute la table, comme en jeu.
@@ -1515,7 +1522,7 @@ function pageView() {
   // Un joueur déjà connecté est reconnu (session d'un an) et arrive directement à l'accueil.
   if (guest && !GUEST_PAGES.has(page.name)) setPage({ name: "welcome", params: {} });
   else if (!page.name) setPage({ name: "home", params: {} });
-  const views = { welcome: welcomePage, register: registerPage, login: loginPage, forgot: forgotPage, reset: resetPage, verify: verifyPage, home: homePage, 'challenge-series': challengePage, season: seasonPage, tables: tablesPage, profile: profilePage, avatar: avatarPage, history: historyPage, rules: () => rulesPage(), settings: settingsPage, legal: legalPage, fair: fairPage, vip: vipPage, vipCreate: vipCreatePage, tournaments: tournamentsPage, tournament: tournamentPage, boutique: boutiquePage, classement: classementPage };
+  const views = { welcome: welcomePage, register: registerPage, login: loginPage, forgot: forgotPage, reset: resetPage, verify: verifyPage, home: homePage, 'challenge-series': challengePage, tables: tablesPage, profile: profilePage, avatar: avatarPage, history: historyPage, rules: () => rulesPage(), settings: settingsPage, legal: legalPage, fair: fairPage, vip: vipPage, vipCreate: vipCreatePage, tournaments: tournamentsPage, tournament: tournamentPage, boutique: boutiquePage, classement: classementPage };
   return (views[page.name] ?? homePage)();
 }
 
@@ -3234,8 +3241,6 @@ document.addEventListener("click", async (ev) => {
     case "wallet":
       walletModal();
       break;
-    case "openSeason":
-      closeModal();go("season");break;
     case "seasonClaim":
       ask("seasonClaim",{},()=>toast("Récompenses récupérées"));
       break;
@@ -3261,6 +3266,9 @@ document.addEventListener("click", async (ev) => {
       break;
     case "boutiqueApply":
       boutiqueApply(el.dataset.id, el.dataset.source);
+      break;
+    case "diamondBuy":
+      ask("shopBuy", { id: el.dataset.id }, () => { closeModal(); toast("Objet débloqué et équipé"); render(); });
       break;
     case "shopItem":
       shopItemModal(el.dataset.id);

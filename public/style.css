@@ -2924,3 +2924,4 @@ button.prestige-challenge:active { transform: translateY(1px); }
 .frame-v-dubai { --frame-img: url(/shop/frames/cadre-or-4.webp); --fw: 123.59%; --fh: 128.66%; --fl: -10.83%; --ft: -13.57%; }
 .frame-v-vegas { --frame-img: url(/shop/frames/cadre-or-5.webp); --fw: 129.99%; --fh: 131.70%; --fl: -13.98%; --ft: -15.20%; }
 .catalog-art > img.catalog-frame-only { width: 96px; height: 96px; max-width: 100%; }
+.diamond-balance { margin: 4px 0 0; text-align: center; color: #ffe1a1; font-weight: 700; }
