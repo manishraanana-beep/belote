@@ -155,11 +155,19 @@ export const perf = (() => {
     },
   };
 })();
+// Le navigateur ne peut pas imposer physiquement la rotation : on interdit l'entrée en jeu
+// en portrait et on couvre toute partie active si le joueur tourne son appareil.
 export function cmd(type, data = {}) {
-  if (ws?.readyState !== 1) return toast("Connexion en cours…");
+  if (ws?.readyState !== 1) { toast("Connexion en cours…"); return null; }
   const id = crypto.randomUUID();
   perf?.sent(id);
-  ws.send(JSON.stringify({ id, type, data }));
+  try {
+    ws.send(JSON.stringify({ id, type, data }));
+    return id;
+  } catch {
+    toast("Connexion interrompue. Réessayez.");
+    return null;
+  }
 }
 export async function api(path, body, raw = false) {
   const res = await fetch(path, {
@@ -185,20 +193,32 @@ export function cardSound(vol = 0.5) {
   if (!sound) return;
   try {
     audioCtx ??= new AudioContext();
-    const ctx = audioCtx,
-      len = Math.floor(ctx.sampleRate * 0.09),
-      buf = ctx.createBuffer(1, len, ctx.sampleRate),
-      data = buf.getChannelData(0);
-    for (let i = 0; i < len; i++) data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 3);
-    const src = ctx.createBufferSource(),
-      bp = ctx.createBiquadFilter(),
-      g = ctx.createGain();
+    const ctx = audioCtx;
+    const len = Math.floor(ctx.sampleRate * 0.075);
+    const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+    const data = buf.getChannelData(0);
+    let prev = 0;
+    for (let i = 0; i < len; i++) {
+      const t = i / ctx.sampleRate;
+      const n = Math.random() * 2 - 1;
+      const paper = n - 0.65 * prev;
+      prev = n;
+      const attack = Math.min(1, t / 0.0008);
+      const snap = attack * Math.exp(-t / 0.0035);
+      const tail = attack * Math.exp(-t / 0.018);
+      data[i] = 0.65 * paper * snap + 0.20 * n * tail;
+    }
+    const src = ctx.createBufferSource();
+    const hp = ctx.createBiquadFilter();
+    const lp = ctx.createBiquadFilter();
+    const g = ctx.createGain();
     src.buffer = buf;
-    bp.type = "bandpass";
-    bp.frequency.value = 2600;
-    bp.Q.value = 0.8;
-    g.gain.value = 0.35 * vol;
-    src.connect(bp).connect(g).connect(ctx.destination);
+    hp.type = "highpass";
+    hp.frequency.value = 420;
+    lp.type = "lowpass";
+    lp.frequency.value = 6200;
+    g.gain.value = 0.55 * Math.max(0, Math.min(1, vol));
+    src.connect(hp).connect(lp).connect(g).connect(ctx.destination);
     src.start();
   } catch {}
 }

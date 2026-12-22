@@ -2,24 +2,16 @@ import { test, expect } from "@playwright/test";
 
 const shots = "test-results/screens/";
 const setBonus = (page, amount) => page.evaluate((amount) => fetch("/api/admin", { method: "POST", headers: { Authorization: "Bearer cle-e2e", "Content-Type": "application/json" }, body: JSON.stringify({ type: "loginBonus", amount }) }), amount);
-test("roue du jour : pas de tour le jour de l'inscription, compte à rebours de 24 h", async ({ browser }) => {
+test("roue du jour : désactivée, aucun tour possible", async ({ browser }) => {
   const email = `bonus${Date.now()}@exemple.fr`;
   const phone = await (await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true })).newPage();
   await phone.addInitScript(() => sessionStorage.setItem("discover", "1"));
   await phone.goto("/");
-  await setBonus(phone, 200);
-  try {
-    expect(await phone.evaluate(async (email) => (await fetch("/api/auth/register", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email, password: "motdepasse" }) })).ok, email)).toBe(true);
-    await phone.reload();
-    await phone.waitForTimeout(1200);
-    // Les crédits de bienvenue suffisent : la roue ne s'ouvre pas, prochain tour dans environ 24 h.
-    await expect(phone.locator(".wheel-modal")).toHaveCount(0);
-    await phone.evaluate(() => { const b = document.createElement("button"); b.dataset.action = "wheel"; document.body.append(b); b.click(); b.remove(); });
-    await expect(phone.locator(".wheel-modal .wheel-next")).toContainText(/2[34] h/);
-    await expect(phone.locator('.wheel-modal button[data-action="spin"]')).toHaveCount(0);
-  } finally {
-    await setBonus(phone, 0);
-  }
+  expect(await phone.evaluate(async (email) => (await fetch("/api/auth/register", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email, password: "motdepasse" }) })).ok, email)).toBe(true);
+  await phone.reload();
+  await phone.waitForTimeout(1200);
+  await expect(phone.locator(".wheel-modal")).toHaveCount(0);
+  await expect(phone.locator('button[data-action="spin"]')).toHaveCount(0);
 });
 
 test("administration : réglage du bonus, création d’un tournoi au calendrier", async ({ page }) => {

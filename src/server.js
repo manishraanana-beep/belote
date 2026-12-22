@@ -1,3 +1,6 @@
+import { INITIAL_RATING, DIVISIONS, divisionFor, rankedResult, qualificationResult } from "./divisions.js";
+import { membershipBenefits } from "./membership.js";
+import { seasonView, recordSeason, seasonEligible, claimSeason, chooseSeason } from "./seasons.js";
 import http from "node:http";
 import { WebSocketServer } from "ws";
 import { createHash, randomBytes, randomInt, scryptSync, timingSafeEqual } from "node:crypto";
@@ -128,6 +131,7 @@ export function createApp({
   dataDir = process.env.BELOTE_DATA_DIR || process.env.RAILWAY_VOLUME_MOUNT_PATH || path.join(root, ".data"),
   tickMs = 250,
   botDelay = 800,
+  dailyChallengeEnabled = false, // Donne du jour retirée de la version TEST ; données historiques conservées.
   adminKey = (process.env.BELOTE_ADMIN_KEY ?? "").trim().replace(/^(["'])(.*)\1$/, "$2"),
   fillSeconds = Number(process.env.BELOTE_FILL_SECONDS) || 8,
   // Arrivée des robots dans le salon : un toutes les 0,7 s, puis départ 1,5 s après (plus court si l'attente l'est).
@@ -163,6 +167,13 @@ export function createApp({
   const registry = createRegistry({ db, economy, toUnits, packs: () => economy.config.packs });
   const progression = createProgression({ db, economy, env });
   const shop = createShop({ db, economy });
+  // Fin des jetons (déc. 2026) : chaque compte qui avait des jetons reçoit une fois le cadre Fondateur.
+  // Les soldes restent enregistrés (rien n'est effacé), ils ne servent simplement plus en jeu.
+  for (const p of Object.values(db.players))
+    if (p.accountId && !p.jetonsMerci && (p.wallet?.balance ?? 0) > 0) {
+      progression.grant(p, "frame-fondateur");
+      p.jetonsMerci = Date.now();
+    }
   // Mise de « Jouer maintenant » (robots compris) ; 0 pour la désactiver.
   const QUICK_STAKE = Number(env.BELOTE_QUICK_STAKE ?? 200);
   const avatarOk = (v, p) => validAvatar(v, p);
@@ -524,7 +535,7 @@ export function createApp({
           avatar: s.avatar,
           bot: !!s.bot,
           replaced: s.replaced ?? null,
-          frame: s.bot || !db.players[s.id] ? null : progression.shown(db.players[s.id], "frame"),
+          frame: s.bot || !db.players[s.id] ? null : (shop.owns(db.players[s.id], db.players[s.id].progress?.equipped?.frame) ? db.players[s.id].progress.equipped.frame : progression.shown(db.players[s.id], "frame")),
           voice: s.bot || !db.players[s.id] ? null : progression.shown(db.players[s.id], "voice"),
           prestige: !s.bot && isPrestige(db.players[s.id]),
           vegas: !s.bot && !!db.players[s.id]?.progress?.badges?.["vegas-winner"],
@@ -583,8 +594,34 @@ export function createApp({
     if (keep.length !== list.length) p.inbox = keep;
     return p.inbox ?? [];
   }
+  const dailyDate = () => new Intl.DateTimeFormat("fr-CA", {timeZone:"Europe/Paris",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
+  // Une tentative commencée n'est pas un résultat. On conserve la donne en cours
+  // pour que le joueur puisse la reprendre sans modifier ses cartes ni son score.
+  function unfinishedDaily(p, day) {
+    const mine = p.dailyDeal?.day === day ? p.dailyDeal : null;
+    if (!mine || Number.isFinite(mine.score)) return null;
+    const t = db.tables[mine.tableId];
+    return t?.dailyDay === day && !t.dailyReplay && t.owner === p.id &&
+      t.seats[0]?.id === p.id && t.game && t.game.phase !== "finished" ? t : null;
+  }
+  function dailyView(p) {
+    const day = dailyDate();
+    const rows = Object.values(db.players).filter(x => x.accountId && !x.banned && x.dailyDeal?.day === day && Number.isFinite(x.dailyDeal.score)).sort((a,b) => b.dailyDeal.score - a.dailyDeal.score);
+    const mine = p.dailyDeal?.day === day ? p.dailyDeal : null;
+    const completed = Number.isFinite(mine?.score);
+    return {
+      day, played: !!mine, completed, resumable: !!unfinishedDaily(p, day),
+      score: mine?.score ?? null,
+      position: completed ? 1 + rows.filter(x => x.dailyDeal.score > mine.score).length : null,
+      total: rows.length, leaders: rows.slice(0,10).map(x=>({name:x.name,score:x.dailyDeal.score}))
+    };
+  }
   function playerView(p) {
     return {
+      ranking: { points: p.rating ?? INITIAL_RATING, division: divisionFor(p.rating ?? INITIAL_RATING)?.id ?? null, divisions: DIVISIONS },
+      ...(dailyChallengeEnabled ? { dailyDeal: dailyView(p) } : {}),
+      winSeries: p.winSeries ?? { current: 0, best: 0 },
+      membership: membershipBenefits(p.membership),
       // Historique des achats (portefeuille) : les 20 derniers.
       founderOffer: founderOk(p),
       prestige: isPrestige(p) ? { until: p.prestige.until, daily: PRESTIGE_DAILY } : null,
@@ -608,6 +645,7 @@ export function createApp({
       push: { web: p.push?.web?.length ?? 0, native: p.push?.fcm?.length ?? 0 },
       progress: progression.view(p),
       shop: shop.view(p),
+      season: seasonView(p, shop),
       settings: p.settings,
       hidden: Object.keys(p.hidden),
       blocked: Object.keys(p.blocked),
@@ -753,6 +791,17 @@ export function createApp({
     if (t.game.phase !== "finished" || t.recorded === t.gameId) return;
     t.recorded = t.gameId;
     const g = t.game;
+    if (t.dailyDay) {
+      t.results = {};
+      const p = db.players[t.owner];
+      if (p) {
+        // Les reprises d'entraînement ne changent jamais le résultat officiel.
+        if (!t.dailyReplay && p.dailyDeal?.day === t.dailyDay && p.dailyDeal.tableId === t.id && !Number.isFinite(p.dailyDeal.score))
+          p.dailyDeal.score = g.scores[0] - g.scores[1];
+        t.results[p.id] = { daily: true, replay: !!t.dailyReplay, won: g.scores[0] > g.scores[1], xp: 0 };
+      }
+      return;
+    }
     // Règlement des crédits (atomique, une seule fois grâce à la clé de partie).
     let settlement = null;
     if (t.money && !t.money.settled) {
@@ -772,13 +821,23 @@ export function createApp({
         p = s && !s.bot ? db.players[s.id] : null;
       if (!p) continue;
       const won = seat % 2 === winTeam;
+      let ranking = null;
+      const division = cityDivision(t);
+      if ((t.quick || division) && !t.practice && !t.money && p.accountId && g.scores[0] !== g.scores[1]) {
+        const points = p.rating ?? INITIAL_RATING;
+        ranking = points < INITIAL_RATING ? qualificationResult(points, won) : rankedResult(points, division?.id ?? "paris", won);
+        p.rating = ranking.points;
+        p.winSeries ??= { current: 0, best: 0 };
+        p.winSeries.current = won ? p.winSeries.current + 1 : 0;
+        p.winSeries.best = Math.max(p.winSeries.best, p.winSeries.current);
+      }
       p.stats.games++;
       if (won) p.stats.wins++;
       const row = settlement?.rows.find((r) => r.pid === p.id);
       const team = seat % 2;
       const capot = g.history.some((h) => h.contract.amount === 250 && h.made && h.contract.seat % 2 === team);
       const counterWin = g.history.some((h) => h.multiplier > 1 && !h.made && h.contract.seat % 2 !== team);
-      if (!t.practice) payReferral(p);
+      // Parrainage en jetons désactivé.
       const prog = progression.record(p, {
         practice: t.practice ?? false,
         won,
@@ -792,6 +851,7 @@ export function createApp({
         lineup,
       });
       if (!prog.counted && !t.practice) integrity.repetition(lineup, p.progress.daily[Object.keys(p.progress.daily)[0]]["lineup:" + lineup]);
+      const season = recordSeason(p, t.gameId, seasonEligible(p,t,g), shop);
       p.history.unshift({
         table: t.name,
         date: Date.now(),
@@ -804,6 +864,7 @@ export function createApp({
       });
       p.history = p.history.slice(0, 30);
       t.results[p.id] = {
+        ranking,
         won,
         rubicon,
         stake: t.stake ?? 0,
@@ -813,10 +874,15 @@ export function createApp({
         adjusted: !!row?.adjusted,
         balance: row ? toCredits(row.balance) : toCredits(economy.wallet(p).balance),
         xp: prog.xp,
+        seasonXp: season.xp,
         level: prog.level,
         badges: prog.badges,
         challenges: prog.challenges.map((c) => c.label),
       };
+    }
+    const rankedPlayers = Object.values(db.players).filter(p => p.accountId && !p.banned && p.stats?.games > 0).sort((a,b) => (b.rating ?? INITIAL_RATING) - (a.rating ?? INITIAL_RATING) || b.stats.wins - a.stats.wins || String(a.id).localeCompare(String(b.id)));
+    for (const [pid, result] of Object.entries(t.results)) {
+      if (result.ranking) result.ranking.position = rankedPlayers.findIndex(p => p.id === pid) + 1;
     }
     if (t.tournament) tournaments.matchFinished(t.id, winTeam, g.scores);
     // Les joueurs remplacés par un robot restent engagés : leur résultat leur est aussi communiqué.
@@ -901,20 +967,22 @@ export function createApp({
     // « Jouer maintenant » : partie courte en 750 points ; tables des villes : 1 000 points.
     if (t.quick || t.lobby) Object.assign(t.rules, { target: t.rules.variant === "classique" ? CLASSIC_TARGET : t.quick ? QUICK_TARGET : DEFAULT_RULES.target, allPass: "rotate" });
     const gameId = id();
-    if (t.houseBots) {
+    const division = cityDivision(t);
+    if (division) check(t.seats.every(s => s.bot || cityEligible(db.players[s.id], t)), "Classement insuffisant pour cette ville");
+    if (t.houseBots && !division) {
       // Partie rapide : les robots jouent pour la Maison. La mise d'origine est reprise à chaque partie
       // (revanche comprise) ; elle n'est suspendue que si un joueur n'a pas de compte ou pas les crédits.
       t.quickStake ??= t.stake;
       const humans = t.seats.filter((s) => !s.bot).map((s) => db.players[s.id]);
       t.stake = humans.some((h) => !h?.accountId || economy.available(h) < toUnits(t.quickStake + economy.tableFee(t.quickStake))) ? 0 : t.quickStake;
     }
-    if (t.stake) {
+    if (t.stake && !division) {
       if (!t.houseBots) check(t.seats.every((s) => !s.bot), "Les parties avec jetons se jouent entre quatre joueurs");
       check(t.seats.every((s) => s.bot || db.players[s.id]?.accountId), "Chaque joueur doit avoir un compte pour jouer avec des jetons");
       t.gameId = gameId;
       t.money = economy.reserve(t, t.seats.map((s) => (s.bot ? null : db.players[s.id])), { house: !!t.houseBots });
     } else t.money = null;
-    t.game = newGame(t.rules);
+    t.game = newGame(t.rules, t.dailySeed ?? null);
     t.gameId = gameId;
     t.startedAt = Date.now();
     t.rematch = null;
@@ -938,6 +1006,7 @@ export function createApp({
   // Revanche : chaque joueur confirme ; lancement automatique quand les quatre sont d'accord.
   function voteRematch(t, pid, accept) {
     check(t.game?.phase === "finished", "La partie n’est pas terminée");
+    check(!t.dailyDay, "Une seule donne officielle par jour");
     check(!t.tournament, "Rencontre de tournoi : la suite se joue au tour suivant");
     t.rematch ??= { votes: {}, blocked: [] };
     if (!accept && (t.quick || t.lobby)) {
@@ -970,7 +1039,10 @@ export function createApp({
     for (const s of t.seats) if (s?.bot && botsVote && !s.owner) t.rematch.votes[s.id] = true;
     const ready = t.seats.every((s) => s && t.rematch.votes[s.id]);
     if (!ready) return;
-    if (t.stake) {
+    if (cityDivision(t)) {
+      t.rematch.blocked = t.seats.filter(s => !s.bot && !cityEligible(db.players[s.id], t)).map(s => s.name);
+      if (t.rematch.blocked.length) return;
+    } else if (t.stake) {
       t.rematch.blocked = t.seats.filter((s) => (s.bot ? !t.houseBots : economy.available(db.players[s.id]) < 2 * t.stake + toUnits(economy.tableFee(t.stake)))).map((s) => s.name);
       if (t.rematch.blocked.length) return;
     }
@@ -1000,6 +1072,14 @@ export function createApp({
     if (!t) return;
     const seat = t.seats.findIndex((s) => s?.id === p.id);
     const playing = t.game && t.game.phase !== "finished";
+    if (dailyChallengeEnabled && playing && t.dailyDay === dailyDate() && !t.dailyReplay && t.owner === p.id && seat === 0 && p.dailyDeal?.tableId === t.id && !Number.isFinite(p.dailyDeal.score)) {
+      // Quitter le défi signifie faire une pause, pas perdre la tentative.
+      // Le serveur n'essaie pas de jouer à la place du participant.
+      t.dailyPaused = true;
+      t.deadline = null;
+      t.revision++;
+      return;
+    }
     if (t.tournament && playing && seat >= 0 && tournaments.isTournamentTable(t.id)) {
       // Pas de robot en tournoi : quitter une rencontre en cours vaut forfait de l'équipe.
       tournaments.forfeit(t.id, seat % 2, `Abandon de ${p.name}`);
@@ -1068,6 +1148,9 @@ export function createApp({
     check(++r.n <= 25, "Trop de requêtes");
   }
   // Le joueur doit disposer de la mise, sans compter les crédits déjà réservés ailleurs.
+  function cityDivision(t) { return t.lobby ? DIVISIONS.find(d => d.id === CITIES[t.stake]?.[0]) : undefined; }
+  function cityEligible(p, t) { const d = cityDivision(t); return !d || !!p?.accountId && (p.rating ?? INITIAL_RATING) >= d.min; }
+  function canJoinTable(p, t) { if (cityDivision(t)) check(cityEligible(p, t), "Classement insuffisant pour cette ville"); else canStake(p, t.stake); }
   function canStake(p, stake) {
     if (!stake) return;
     check(p.accountId, "Créez un compte pour jouer avec des jetons");
@@ -1084,7 +1167,7 @@ export function createApp({
   }
   const stakeOf = (v) => {
     const n = Number(v ?? 0);
-    check(n === 0 || STAKES.includes(n), "Mise invalide");
+    check(n === 0, "Les mises sont désactivées");
     return n;
   };
   const blockedEither = (a, b) => !!(a.blocked?.[b.id] || b.blocked?.[a.id]);
@@ -1139,7 +1222,8 @@ export function createApp({
     if (cur && (cur.game ? cur.game.phase !== "finished" : cur.seats.some((s) => s && !s.bot && s.id !== p.id) || cur.tournament)) return false;
     if (x.seats.some((s) => s && !s.bot && blockedEither(p, db.players[s.id] ?? {}))) return false;
     const stake = stakeKey(x);
-    if (stake && (!p.accountId || economy.available(p) < toUnits(stake + economy.tableFee(stake)))) return false;
+    if (cityDivision(x)) { if (!cityEligible(p, x)) return false; }
+    else if (stake && (!p.accountId || economy.available(p) < toUnits(stake + economy.tableFee(stake)))) return false;
     return true;
   }
   function callPlayers(x, now) {
@@ -1290,7 +1374,7 @@ export function createApp({
           target.seats.some((s) => !s),
           "Table complète",
         );
-        canStake(p, target.stake);
+        canJoinTable(p, target);
         if (target.vip) {
           validateInvite(target, d);
           if (!target.pending.includes(pid)) target.pending.push(pid);
@@ -1310,8 +1394,8 @@ export function createApp({
         // le plus de joueurs, sans invitation ; la partie démarre seule à quatre.
         check(!db.settings.maintenance, "Entrées temporairement fermées");
         const stake = Number(d.stake);
-        check(LOBBY.includes(stake), "Mise inconnue");
-        canStake(p, stake);
+        check(LOBBY.includes(stake), "Ville inconnue");
+        canJoinTable(p, { lobby: true, stake });
         if (p.tableId) {
           const cur = db.tables[p.tableId];
           check(!cur?.game || cur.game.phase === "finished", "Quittez votre table actuelle");
@@ -1447,6 +1531,44 @@ export function createApp({
         if (msg.type === "rematch") voteRematch(t, pid, true);
         changed = t;
         break;
+      case "dailyDeal": {
+        check(dailyChallengeEnabled, "Ce défi n’est plus disponible");
+        check(p.accountId, "Créez un compte pour participer");
+        check(!db.settings.maintenance, "Création temporairement fermée");
+        const day = dailyDate();
+        const mine = p.dailyDeal?.day === day ? p.dailyDeal : null;
+        const completed = Number.isFinite(mine?.score);
+        const replay = d.replay === true;
+        check(!replay || completed, "Terminez d’abord le défi officiel");
+        check(replay || !completed, "Vous avez déjà terminé le défi. Vous pouvez rejouer hors classement.");
+        const resume = !replay && unfinishedDaily(p, day);
+        if (resume) {
+          check(!t?.game || t === resume || t.game.phase === "finished", "Vous jouez déjà une partie");
+          if (p.tableId && t !== resume) leave(p);
+          p.tableId = resume.id;
+          resume.dailyPaused = false;
+          resume.seats[0] = { id: pid, name: p.name, avatar: p.avatar };
+          changed = resume;
+          break;
+        }
+        check(!t?.game || t.game.phase === "finished", "Vous jouez déjà une partie");
+        if (p.tableId) leave(p);
+        db.dailySeed ??= {};
+        if (db.dailySeed.day !== day) db.dailySeed = { day, seed: randomBytes(32).toString("hex") };
+        // Ancienne tentative interrompue sans table : on recrée la même donne.
+        // En mode entraînement, on ne touche ni à la tentative officielle ni au classement.
+        changed = table(replay ? "Donne du jour · entraînement" : "Donne du jour", pid, true);
+        changed.practice = true;
+        changed.dailyDay = day;
+        changed.dailyReplay = replay;
+        changed.dailySeed = db.dailySeed.seed;
+        changed.seats[0] = { id: pid, name: p.name, avatar: p.avatar };
+        for (let i = 1; i < 4; i++) changed.seats[i] = makeBot(i, null, changed);
+        p.tableId = changed.id;
+        start(changed);
+        if (!replay) p.dailyDeal = { day, tableId: changed.id };
+        break;
+      }
       case "practice":
         check(!db.settings.maintenance, "Création temporairement fermée");
         rules(d.rules);
@@ -1470,7 +1592,7 @@ export function createApp({
           leave(p);
         }
         // Avec un compte et assez de crédits : partie à 200 (robots compris, adossés à la Maison).
-        const quickStake = p.accountId && economy.available(p) >= toUnits(QUICK_STAKE) ? QUICK_STAKE : 0;
+        const quickStake = 0;
         // Un joueur attend déjà (partie rapide ou table publique de même mise) : on le rejoint.
         // Variante : contrée (par défaut) ou belote classique, chacune avec ses propres tables.
         const variant = d.variant === "classique" ? "classique" : "";
@@ -1602,21 +1724,17 @@ export function createApp({
           progression.prog(p).equipped[it.kind] = it.id;
         } else progression.equip(p, d.id);
         break;
-      case "shopBuy": {
-        const r = shop.buy(p, String(d.id));
-        // Objet équipable (cadre, tapis, dos, effet) : posé tout de suite, comme le joueur s'y attend.
-        if (["back", "felt", "frame", "effect"].includes(r.item.kind)) progression.prog(p).equipped[r.item.kind] = r.item.id;
-        reply = { bought: r.item.id, balance: r.balance };
+      case "seasonClaim":
+        check(p.accountId, "Compte requis");
+        claimSeason(p, shop);
         break;
-      }
-      case "shopGift": {
-        const friend = db.players[String(d.to)];
-        check(friend && p.friends[friend.id], "Choisissez un ami");
-        const r = shop.gift(p, friend, String(d.id), d.note);
-        deliver(friend.id, { kind: "cadeau", title: `🎁 ${p.name} vous a offert un objet`, body: r.note ? `« ${r.note} »` : `${r.item.name} : à découvrir dans votre boutique.` });
-        reply = { gifted: r.item.id, balance: r.balance };
+      case "seasonChoose":
+        chooseSeason(p, String(d.id), shop);
         break;
-      }
+      case "shopBuy":
+        throw Error("Fonction désactivée dans la version classée");
+      case "shopGift":
+        throw Error("Fonction désactivée dans la version classée");
       case "shopFavorites":
         shop.setFavorites(p, d.ids);
         break;
@@ -1652,12 +1770,8 @@ export function createApp({
         break;
       case "checkin":
         break;
-      case "spin": {
-        check(p.accountId, "Compte requis");
-        const e = loginBonus(p);
-        check(e, "Roue déjà tournée : revenez demain");
-        return { segment: e.segment, amount: toCredits(e.amount), balance: toCredits(e.balance), streak: e.streak, mult: e.mult };
-      }
+      case "spin":
+        throw Error("Fonction désactivée dans la version classée");
       case "wallet":
         return {
           wallet: economy.history(p).map((x) => ({
@@ -1749,7 +1863,7 @@ export function createApp({
         check(target, "Table fermée");
         check(!target.game || target.game.phase === "finished", "La partie a déjà commencé");
         check(!p.tableId || p.tableId === target.id, "Quittez votre table actuelle");
-        canStake(p, target.stake);
+        canJoinTable(p, target);
         if (target.vip && !inv.fromOwner) {
           if (!target.pending.includes(pid)) target.pending.push(pid);
         } else seatPlayer(target, p, Number.isInteger(inv.seat) && !target.seats[inv.seat] ? inv.seat : undefined);
@@ -2115,7 +2229,7 @@ export function createApp({
         return json(res, e.status ?? 400, { error: e.message });
       }
     }
-    // Classement des joueurs (comptes uniquement) : victoires, parties, ratio.
+    // Classement général : comptes réels ayant joué, points, victoires et séries classées.
     if (url.pathname === "/api/classement") {
       const me = getPlayer(req);
       // Tournois gagnés : les joueurs de l'équipe championne.
@@ -2126,7 +2240,14 @@ export function createApp({
           for (const pid of tour.teamsList?.find((x) => x.id === tour.champion)?.pids ?? []) cups[pid] = (cups[pid] ?? 0) + 1;
       const rows = Object.values(db.players)
         .filter((p) => p.accountId && !p.banned && p.stats?.games > 0)
-        .map((p) => ({ id: p.id, name: p.name, avatar: p.avatar, games: p.stats.games, wins: p.stats.wins, ratio: Math.round((p.stats.wins / p.stats.games) * 1000) / 10, cups: cups[p.id] ?? 0, me: p.id === me?.id }));
+        .map((p) => {
+          const current = Math.max(0, Number.isSafeInteger(p.winSeries?.current) ? p.winSeries.current : 0);
+          const best = Math.max(current, Number.isSafeInteger(p.winSeries?.best) ? p.winSeries.best : 0);
+          return { id: p.id, name: p.name, avatar: p.avatar, points: p.rating ?? INITIAL_RATING,
+            games: p.stats.games, wins: p.stats.wins, ratio: Math.round((p.stats.wins / p.stats.games) * 1000) / 10,
+            seriesCurrent: current, seriesBest: best, cups: cups[p.id] ?? 0, me: p.id === me?.id };
+        })
+        .sort((a,b) => b.points-a.points || b.wins-a.wins || String(a.id).localeCompare(String(b.id)));
       return json(res, 200, { players: rows, minGamesForRatio: 10 });
     }
     if (url.pathname === "/api/push/config") {
@@ -2163,24 +2284,25 @@ export function createApp({
     if (url.pathname === "/api/shop/config") {
       const c = economy.config;
       return json(res, 200, {
-        packs: packBonuses(c.packs).map(({ id, name, credits, price, priceCents, bonus, founder, item, once, note }) => ({ id, name, credits, price, priceCents, bonus, founder, item, once, note })),
+        packs: [],
         founderUntil: c.founderUntil,
         firstPurchaseDoubleAfter: c.firstPurchaseDoubleAfter ?? 0,
         tableFeePct: c.tableFeePct ?? 0,
         commissionPct: c.commissionPct ?? 0,
         piggyCap: c.piggyCap ?? 0,
         piggyBreakPrice: c.piggyBreakPrice ?? null,
-        purchases: c.purchases,
-        stripe: c.stripe,
-        apple: c.apple,
-        google: c.google,
-        test: c.testShop,
+        purchases: false,
+        stripe: false,
+        apple: false,
+        google: false,
+        test: false,
       });
     }
     if (url.pathname.startsWith("/api/shop/") && req.method === "POST") {
       const cfg = economy.config;
       try {
         const action = url.pathname.slice("/api/shop/".length);
+        if (action !== "stripe-webhook") return json(res, 403, { error: "Achats de jetons désactivés" });
         const raw = (await readBody(req, 65536)).toString();
         if (action === "stripe-webhook") {
           // Notification signée par Stripe : peut arriver plusieurs fois, créditée une seule fois.
@@ -2572,11 +2694,16 @@ export function createApp({
       set = new Set();
       connections.set(p.id, set);
     }
+    const firstConnection = set.size === 0;
     set.add(ws);
     p.lastSeen = Date.now();
     const t = db.tables[p.tableId];
     const seat = t?.seats.find((s) => s?.id === p.id);
     if (seat) delete seat.disconnectedAt;
+    if (firstConnection && t?.dailyDay && t.owner === p.id && t.game?.phase !== "finished") {
+      t.dailyPaused = false;
+      update(t);
+    }
     broadcast();
     ws.alive = true;
     ws.on("pong", () => {
@@ -2656,6 +2783,17 @@ export function createApp({
     for (const t of Object.values(db.tables)) {
       // Chaque table est traitée à part : une erreur sur une table ne bloque jamais les autres.
       try {
+      // Les défis en pause restent en l'état, même après un redémarrage du serveur.
+      if (t.dailyDay && t.game?.phase !== "finished") {
+        const owner = db.players[t.owner];
+        if (!owner || (t.dailyPaused && t.dailyDay !== dailyDate())) {
+          if (owner?.tableId === t.id) owner.tableId = null;
+          delete db.tables[t.id];
+          dirty = true;
+          continue;
+        }
+        if (t.dailyPaused || !connections.has(t.owner)) continue;
+      }
       if (waitingForPlayers(t)) {
         if (callPlayers(t, now)) dirty = true;
       } else if (t.calls) endCalls(t);

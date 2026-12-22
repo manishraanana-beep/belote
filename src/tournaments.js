@@ -63,7 +63,7 @@ export function normalize(input, rewardIds) {
   check(validTimeZone(timeZone), "Fuseau horaire inconnu");
   const teams = Number(d.teams);
   check(FORMATS.includes(teams), "Format : 8, 16 ou 32 équipes");
-  const minBalance = Number(d.minBalance ?? 0);
+  const minBalance = 0;
   check(Number.isInteger(minBalance) && minBalance >= 0 && minBalance <= 10_000_000, "Seuil de jetons invalide");
   const r = d.rules ?? {};
   const rules = { target: Number(r.target ?? 1000), turnSeconds: Number(r.turnSeconds ?? 20), flyingCounter: r.flyingCounter !== false };
@@ -79,12 +79,12 @@ export function normalize(input, rewardIds) {
   const pz = d.prizes ?? {};
   const prizes = {};
   for (const k of ["winner", "finalist"]) {
-    prizes[k] = Number(pz[k] ?? 0);
+    prizes[k] = 0;
     check(Number.isInteger(prizes[k]) && prizes[k] >= 0 && prizes[k] <= 1_000_000, "Enjeu invalide");
   }
   // Droit d'entrée en jetons (payé au départ, seulement par les joueurs qui jouent) ;
   // cagnotte = droits d'entrée moins la part de la Maison (10 à 20 %), partagée 70 / 30.
-  const entryFee = Number(d.entryFee ?? 0);
+  const entryFee = 0;
   check(Number.isInteger(entryFee) && entryFee >= 0 && entryFee <= 100_000, "Droit d’entrée invalide");
   const houseCut = Number(d.houseCut ?? 15);
   check(Number.isInteger(houseCut) && houseCut >= 10 && houseCut <= 20, "Part de la Maison : 10 à 20 %");
@@ -274,12 +274,7 @@ export function createTournaments({ db, now = () => Date.now(), hooks, rewardIds
   }
 
   // ———————————————— joueurs
-  function eligible(tour, p) {
-    const available = hooks.available(p); // en crédits
-    const need = Math.max(tour.minBalance, tour.entryFee ?? 0);
-    if (available < need)
-      fail(`Solde insuffisant : ${need} jetons minimum`, { code: "funds", balance: available, missing: need - available, required: need });
-  }
+  function eligible(tour, p) { /* Free entry for all players. */ }
   function lateReminders(tour, pid) {
     const t = now();
     const rh = tour.reminderHours ?? 3;
@@ -420,17 +415,7 @@ export function createTournaments({ db, now = () => Date.now(), hooks, rewardIds
       }
       return false;
     }
-    // Droit d'entrée prélevé maintenant, une seule fois, uniquement sur les joueurs qui jouent.
-    if (tour.entryFee > 0) {
-      tour.paid ??= {};
-      for (const pid of teams.flatMap((t) => t.pids)) {
-        if (tour.paid[pid] !== undefined) continue;
-        const p = player(pid);
-        tour.paid[pid] = p ? (hooks.entry?.(p, tour.entryFee, `tournoi:${tour.id}:entree:${pid}`, tour.name) ?? 0) : 0;
-      }
-      const total = Object.values(tour.paid).reduce((a, b) => a + b, 0);
-      tour.pot = Math.floor((total * (100 - tour.houseCut)) / 100);
-    }
+    // Tournois gratuits : aucun prélèvement.
     for (const t of teams) t.name = t.pids.length ? [...t.pids.map(name), ...Array(t.bots ?? 0).fill("Robot")].join(" & ") : `Robots ${t.robots}`;
     // Tirage au sort du tableau (aléa cryptographique) ; les places vides sont des exemptions.
     for (let i = teams.length - 1; i > 0; i--) {
@@ -573,32 +558,7 @@ export function createTournaments({ db, now = () => Date.now(), hooks, rewardIds
     give(tour.teamsList.flatMap((t) => t.pids), "participant");
     give([final.a, final.b].filter(Boolean).flatMap((x) => team(tour, x).pids), "finalist");
     if (winnerId) give(team(tour, winnerId).pids, "winner");
-    // Enjeux : le vainqueur reçoit le premier prix, l'équipe finaliste battue le second.
-    tour.prizes ??= { winner: 0, finalist: 0 };
-    const pay = (pids, kind) => {
-      for (const pid of pids) {
-        const p = player(pid);
-        if (p && tour.prizes[kind] > 0) hooks.prize?.(p, tour.prizes[kind], `tournoi:${tour.id}:${kind}:${pid}`, tour.name);
-      }
-    };
-    // Cagnotte des droits d'entrée : 70 % à l'équipe gagnante, 30 % à la finaliste (robots exclus ;
-    // une part sans joueur reste à la Maison).
-    const share = (pids, pct, kind) => {
-      if (!tour.pot || !pids.length) return;
-      const each = Math.floor((tour.pot * pct) / 100 / pids.length);
-      for (const pid of pids) {
-        const p = player(pid);
-        if (p && each > 0) hooks.prize?.(p, each, `tournoi:${tour.id}:cagnotte:${kind}:${pid}`, tour.name);
-      }
-    };
-    if (winnerId) {
-      share(team(tour, winnerId).pids, 70, "winner");
-      const other = [final.a, final.b].find((x) => x && x !== winnerId);
-      if (other) share(team(tour, other).pids, 30, "finalist");
-      pay(team(tour, winnerId).pids, "winner");
-      const loser = [final.a, final.b].find((x) => x && x !== winnerId);
-      if (loser) pay(team(tour, loser).pids, "finalist");
-    }
+    // Récompenses exclusivement symboliques.
     const champ = winnerId ? team(tour, winnerId) : null;
     for (const t of tour.teamsList) notify(tour, t.pids, "fin", `${tour.name} : ${champ ? `victoire de ${champ.name}` : "terminé"}`, t.id === winnerId ? "Félicitations, vous remportez le tournoi !" : "Merci pour votre participation.");
   }
@@ -652,13 +612,13 @@ export function createTournaments({ db, now = () => Date.now(), hooks, rewardIds
       timeZone: tour.timeZone,
       teams: tour.teams,
       minTeams: tour.minTeams,
-      minBalance: tour.minBalance,
+      minBalance: 0,
       rules: { ...tour.rules, reconnectSeconds: tour.reconnectSeconds, forfeitSeconds: tour.forfeitSeconds },
       rewards: tour.rewards,
-      prizes: tour.prizes ?? { winner: 0, finalist: 0 },
-      entryFee: tour.entryFee ?? 0,
+      prizes: { winner: 0, finalist: 0 },
+      entryFee: 0,
       houseCut: tour.houseCut ?? 15,
-      pot: tour.pot ?? null,
+      pot: null,
       reminderHours: tour.reminderHours ?? 3,
       insufficient: tour.insufficient,
       postponeMinutes: tour.postponeMinutes,

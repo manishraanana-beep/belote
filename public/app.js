@@ -56,7 +56,7 @@ import { nextTip } from "./tips.js";
 import { $, e, SUITS, SUIT_NAMES, HAND_ORDER, TRUMP_STRENGTH, PLAIN_STRENGTH, RANKS, BIDS, REACTIONS, REPORT_REASONS, fmt, coins, signed, stakeRisk, DEFAULT_RULES, isRed, amountLabel, cardName, avatarUrl, avatar, myFrame, framed, btn, suitHtml, toast, perf, cmd, api, cardSound, chime, buzz, SFX, tone, modal, closeModal, icon, readLocal, writeLocal, ask, AVATARS, STAKES, unlockAudio, when, myTz } from "./ui.js";
 import { dbg, dbgInit } from "./debug-connexion.js";
 import { state, setState, ws, setWs, page, setPage, authConfig, setAuthConfig, shopConfig, setShopConfig, sound, setSound, vibra, setVibra, pendingAcks } from "./store.js";
-import { snapshot as snapCards, play as playCards, shake as shakeCard } from "./cards-motion.js";
+import { snapshot as snapCards, play as playCards, shake as shakeCard, desktopCards, patchDesktopGame } from "./cards-motion.js";
 // Les 32 cartes sont chargées et décodées d'avance : une carte jouée s'affiche aussitôt, jamais en rectangle blanc.
 const CARD_CACHE = [];
 setTimeout(() => {
@@ -228,8 +228,10 @@ function animateTrick() {
     let from = null;
     if (rel === 0 && lastPlayRect && performance.now() - lastPlayRect.at < 1500) from = lastPlayRect;
     else from = document.querySelector(rel === 0 ? ".hand" : `.seat.p${rel} .seat-avatar`)?.getBoundingClientRect();
+    // Le point d'arrivée doit être celui de la carte posée, pas sa position durant playIn.
+    el.style.animation = "none";
     const to = el.getBoundingClientRect();
-    if (!from || !to.width) continue;
+    if (!from || !to.width) { el.classList.add("seen"); el.style.removeProperty("animation"); continue; }
     const dx = from.left + from.width / 2 - (to.left + to.width / 2),
       dy = from.top + from.height / 2 - (to.top + to.height / 2);
     const start = rel === 0 ? Math.min(1.25, (from.width || to.width) / to.width) : 0.45;
@@ -246,7 +248,7 @@ function animateTrick() {
     anim.onfinish = anim.oncancel = () => {
       el.classList.remove("flying");
       el.classList.add("seen");
-      el.style.removeProperty("animation"); // l'élément est gardé : le ramassage doit pouvoir s'animer
+      el.style.removeProperty("animation");
     };
     cardSound(rel === 0 ? 1 : 0.55);
   }
@@ -298,10 +300,18 @@ function invitesBlock() {
   </article>`).join("")}</section>`;
 }
 // ———————————————————————————————————————————————————————————— boutique Prestige
-// En-tête commun (accueil et boutique) : logo à gauche, solde à droite avec « + » pour acheter des jetons.
+// Les points de classement ne sont ni un solde ni une monnaie.
+function rankingBadge(inGame = false) {
+  const pts = fmt(state.player.ranking?.points ?? 200);
+  const content = `<span class="rating-shield" aria-hidden="true">★</span><span class="rating-value"><b>${pts}</b><small>POINTS</small></span>`;
+  // Pendant le jeu, l'écusson est informatif : aucune navigation accidentelle hors de la partie.
+  return inGame
+    ? `<span class="rating-badge rating-in-game" role="img" aria-label="Classement : ${pts} points">${content}</span>`
+    : `<button type="button" class="rating-badge" data-action="go" data-page="classement" aria-label="Classement : ${pts} points">${content}${icon("chevron", "tiny")}</button>`;
+}
 function coinHead(extra = "") {
   return `<span class="shop-logo"><img src="/decor/logo.webp" alt="Belote Prestige"></span>
-    <div class="shop-balance"><button type="button" class="sb-main" data-action="wallet" aria-label="Portefeuille"><i class="coin big"></i><b>${jetons(state.player.wallet.available / 2)}</b></button><button type="button" class="plus" data-action="shop" aria-label="Acheter des jetons">+</button></div>${extra}`;
+    <div class="rating-head">${rankingBadge()}</div>${extra}`;
 }
 // Trois gammes (plan jetons/boutique, 30/10) : Classique, Rare, Prestige.
 const SHOP_GAMMES = [["Classique", "Classique"], ["Rare", "Rare"], ["Prestige", "Prestige"]];
@@ -365,34 +375,147 @@ function cityCard(v) {
     ${btn("Voir", "shopCat", "shop-voir", `data-cat="${v}"`)}</article>`;
 }
 const CITY_NAME_FR = { paris: "Paris", cannes: "Cannes", monaco: "Monaco", dubai: "Dubaï", vegas: "Las Vegas" };
+// Le catalogue en version classée : les objets possédés ou débloqués restent utilisables.
+// Aucun achat de jetons, de points ou d'objet non attribué n'est proposé par cet écran.
+const BOUTIQUE_CATS = [
+  { id: "felt", name: "Tables", subtitle: "Tapis et décors" },
+  { id: "back", name: "Cartes", subtitle: "Dos de cartes" },
+  { id: "avatar", name: "Avatars", subtitle: "Portraits et cadres" },
+  { id: "emoji", name: "Emojis", subtitle: "Réactions et effets" },
+];
+const AVATAR_LABELS = { marc: "Marc", isabelle: "Isabelle", david: "David", claire: "Claire", pierre: "Pierre", lea: "Léa", raoul: "Raoul", tony: "Tony", rosa: "Rosa" };
+const PROG_TABLE_ART = { "felt-emeraude": "/decor/salle-table.webp", "felt-ocean": "/decor/salle-table-ocean.webp", "felt-bordeaux": "/decor/salle-table-bordeaux.webp", "felt-lagon": "/decor/salle-table-lagon.webp", "felt-velours": "/decor/salle-table-velours.webp" };
+const REACTION_NAMES = { bravo: "Bravo", merci: "Merci", belle: "Belle partie", dommage: "Pas de chance", rire: "Mort de rire", feu: "En feu", wow: "Surprise", coeur: "Cœur" };
+function boutiqueItems() {
+  const p = state.player, owned = p.progress?.cosmetics ?? [], catalog = p.shop?.items ?? [];
+  const fromProgress = owned.filter(x => ["felt","back","frame"].includes(x.kind) && x.unlock?.type !== "shop" && !catalog.some(c => c.id === x.id)).map(x => ({...x, source:"progress", img: PROG_TABLE_ART[x.id] || (x.id === "back-prune" ? "/decor/dos.svg?v=bleu" : null)}));
+  const fromShop = catalog.map(x => ({...x, source:"shop"}));
+  const portraits = AVATARS.map(id => ({id, name:AVATAR_LABELS[id], kind:"avatar", source:"avatar", owned:true, img:avatarUrl(id)}));
+  const reactions = REACTIONS.map(x => ({...x, name:REACTION_NAMES[x.id] ?? x.text, kind:"emoji", source:"reaction", owned:true}));
+  return [...portraits, ...reactions, ...fromProgress, ...fromShop];
+}
+function shopGroup(it) {
+  return ["frame","avatar"].includes(it.kind) ? "avatar" : ["emoji","reaction","effect"].includes(it.kind) ? "emoji" : it.kind;
+}
+function shopActive(it) {
+  if (!it.owned) return false;
+  const p = state.player;
+  if (it.source === "avatar") return p.avatar === it.id;
+  if (it.source === "reaction" || it.kind === "reaction") return false;
+  return it.kind === "emoji" ? (p.shop?.favorites ?? []).includes(it.id) : p.progress?.equipped?.[it.kind] === it.id;
+}
+function shopStateLabel(it) {
+  if (shopActive(it)) return it.kind === "emoji" ? "Favori" : "Équipé";
+  if (it.source === "reaction") return "Inclus";
+  if (it.source === "avatar" || it.unlock?.type === "free") return "Gratuit";
+  if (it.owned) return "Disponible";
+  if (it.source === "progress") return it.unlock?.type === "challenge" ? "À venir" : (it.unlock?.label || "À débloquer");
+  const reward = state.player.season?.rewards.find(r => r.id === it.id);
+  return reward ? `Saison · palier ${reward.at}` : "À venir";
+}
+const shopImg = (src, cls = "") => `<img class="${cls}" src="${e(src)}" alt="" loading="lazy" decoding="async" draggable="false">`;
+function shopCategoryArt(cat) {
+  // Photos et illustrations des véritables objets du catalogue.
+  if (cat === "felt") return `<span class="category-table-art">${shopImg("/shop/felts/felt-violet.webp")}${shopImg("/shop/felts/felt-vert.webp","table-second")}</span>`;
+  if (cat === "back") return `<span class="category-stack">${["vert","violet","ivoire"].map((x,i) => shopImg("/shop/backs/back-"+x+".webp", "fan-"+i)).join("")}</span>`;
+  if (cat === "avatar") return `<span class="category-portraits">${["claire","marc","raoul"].map((x,i) => shopImg(avatarUrl(x), "portrait-"+i)).join("")}</span>`;
+  return `<span class="category-emojis">${["emo-02","emo-07","emo-04"].map((x,i) => shopImg("/shop/emoji/"+x+".webp", "emo-"+i)).join("")}</span>`;
+}
+function shopVisual(it) {
+  if (it.source === "reaction") return `<span class="catalog-big-emoji" aria-hidden="true">${it.emoji}</span>`;
+  if (it.source === "progress" && it.kind === "back" && !it.img) return `<span class="catalog-pattern ${it.id}"><i class="swatch ${it.id}"></i><i class="swatch ${it.id}"></i><i class="swatch ${it.id}"></i></span>`;
+  if (it.kind === "frame") return `<span class="pv-avatar ${it.id}"><span class="seat-avatar">${avatar(state.player.avatar)}</span></span>`;
+  if (it.kind === "reaction") return `<span class="catalog-pack">${(it.includes ?? []).slice(0,4).map(id => shopImg("/shop/emoji/"+id+".webp")).join("")}</span>`;
+  if (it.kind === "effect") return `<span class="catalog-big-emoji" aria-hidden="true">${EFFECT_ICON[it.id] ?? "✨"}</span>`;
+  return it.img ? shopImg(it.img, it.kind === "felt" && it.source === "progress" ? "catalog-scene" : "") : "";
+}
+function shopCatalogCard(it) {
+  const active = shopActive(it), label = shopStateLabel(it);
+  const status = active ? "equipped" : it.owned ? "owned" : "locked";
+  return `<button type="button" class="catalog-card kind-${it.kind} ${active ? "is-equipped" : ""}" data-action="shopDetail" data-id="${e(it.id)}" data-source="${it.source}" aria-label="${e(it.name)} · ${e(label)} · Aperçu">
+    <span class="catalog-art">${shopVisual(it)}${active ? '<span class="catalog-check" aria-hidden="true">✓</span>' : ""}${!it.owned?'<span class="catalog-lock" aria-hidden="true">'+icon("lock","tiny")+'</span>':""}</span>
+    <span class="catalog-copy"><b>${e(it.name)}</b><span class="catalog-bottom"><small class="catalog-status status-${status}">${e(label)}</small><span class="catalog-arrow" aria-hidden="true">${icon("chevron","tiny")}</span></span></span>
+  </button>`;
+}
+const MEMBERSHIP_PLANS = [
+  { id:"free", name:"Gratuit", price:"0 €", art:"/decor/f-classique.webp", emblem:"♠", hook:"Votre saison commence ici", benefits:["Parties gratuites illimitées","3 récompenses par saison","10 paliers de progression","Classement identique pour tous"] },
+  { id:"prestige", name:"Prestige", price:"4,99 €", art:"/decor/royal-member-prestige.webp", emblem:"♦", hook:"La collection de la saison", benefits:["10 récompenses par saison, dont les 3 gratuites","Tapis et dos de cartes à débloquer","Cadres et réactions de la collection","Objets acquis conservés"] },
+  { id:"royal", name:"Royal", price:"9,99 €", art:"/decor/royal-member-royal.webp", emblem:"♛", hook:"Le privilège des collectionneurs", benefits:["15 récompenses par saison, dont les 10 Prestige","Un cadeau Royal au choix chaque mois","Choix parmi les anciennes collections et les objets premium","Objets acquis conservés"] },
+];
+function membershipArtwork(plan) {
+  return `<span class="membership-art" aria-hidden="true">${shopImg(plan.art)}</span>`;
+}
+function membershipPrice(plan) {
+  return `<span class="membership-price"><b>${plan.price}</b>${plan.id === "free" ? "" : "<small>/ mois</small>"}</span>`;
+}
+function membershipPreview(plan) {
+  return `<button type="button" data-action="shop" data-plan="${plan.id}" class="membership-preview membership-${plan.id}">
+    ${membershipArtwork(plan)}
+    <span class="membership-copy"><span class="membership-name">${plan.name}</span>${membershipPrice(plan)}
+    <span class="membership-hook">${plan.id==="royal"?"15 récompenses + 1 cadeau au choix":"10 récompenses par saison"}</span>
+    <span class="membership-link">Voir les avantages ${icon("chevron","tiny")}</span></span>
+  </button>`;
+}
+function membershipSection() {
+  return `<section class="membership-section" aria-labelledby="membership-heading"><div class="membership-section-head"><div><h2 id="membership-heading">Abonnements</h2><small>Prochainement disponibles</small></div><button class="shop-compare" type="button" data-action="shop">Comparer ${icon("chevron","tiny")}</button></div>
+    <div class="membership-previews">${MEMBERSHIP_PLANS.filter(p => p.id !== "free").map(membershipPreview).join("")}</div>
+  </section>`;
+}
+function membershipDetail(plan) {
+  return `<article class="membership-detail membership-${plan.id}">
+    <div class="membership-detail-hero">${membershipArtwork(plan)}<div class="membership-copy"><h3 class="membership-name">${plan.name}</h3><span class="membership-hook">${plan.hook}</span>${membershipPrice(plan)}</div></div>
+    <ul class="membership-benefits">${plan.benefits.map(label=>`<li>${icon("check","tiny")}<span>${e(label)}</span></li>`).join("")}</ul>
+    <p class="membership-status">${plan.id === "free" ? "Disponible aujourd’hui" : "Offre en préparation"}</p>
+  </article>`;
+}
 function boutiquePage() {
-  const p = state.player,
-    f = page.params.f ?? "all",
-    cat = page.params.cat;
-  const chips = `<div class="shop-chips" role="tablist">${[["all", "Tout"], ...SHOP_GAMMES, ["owned", "Possédés"]].map(([k, l]) => btn(l, "shopFilter", `shop-chip ${f === k && !cat ? "on" : ""}`, `data-f="${k}" role="tab"`)).join("")}</div>`;
-  let body;
-  if (f === "all" && !cat)
-    body = `<h2 class="shop-sub">Collections par ville</h2><div class="shop-grid">${CITY_ORDER.map(cityCard).join("")}</div>
-      <h2 class="shop-sub">Autres objets</h2><div class="shop-grid sg-items">${(p.shop?.items ?? []).filter((x) => !x.ville).map(itemCard).join("")}</div>`;
-  else {
-    const list = (p.shop?.items ?? []).filter((x) => (cat ? x.ville === cat : f === "owned" ? x.owned : x.gamme === f));
-    const title = cat ? CITY_NAME_FR[cat] : SHOP_GAMMES.find(([k]) => k === f)?.[1] ?? "Possédés";
-    const done = cat && list.length && list.every((x) => x.owned);
-    body = `<button type="button" class="shop-back" data-action="shopFilter" data-f="all">${icon("back", "tiny")} Toutes les catégories</button><h2 class="shop-sub">${e(title ?? "")}</h2>
-      ${cat ? `<p class="muted small">${done ? `🏆 Collection complète : titre « ${e(CITY_TITLE[cat])} » débloqué.` : `Tapis, dos de cartes et cadre de ${e(CITY_NAME_FR[cat])} : les trois donnent le titre « ${e(CITY_TITLE[cat])} ».`}</p>` : ""}
-      <div class="shop-grid sg-items">${list.map(itemCard).join("") || `<p class="empty">${f === "owned" ? "Vous ne possédez encore aucun article de la boutique." : "Aucun article."}</p>`}</div>`;
-  }
-  return shell(
-    `<div class="shop-head">
-      ${coinHead()}
-      <h1>La boutique Prestige</h1>
-      ${btn(iosShopClosed() ? "Gagner des jetons" : "Acheter des jetons", "shop", "shop-buy-coins")}
-      <p class="shop-tagline">Personnalisez votre jeu · Achats à l’unité</p>
-    </div>
-    ${chips}${body}
-    <p class="shop-foot">${icon("check", "tiny")} Goodies conservés · Aucun avantage de jeu</p>`,
-    { backBtn: false, tabs: true, cls: "page-boutique page-coinhead" },
-  );
+  const cat = BOUTIQUE_CATS.find(c => c.id === page.params.cat);
+  const ownedOnly = page.params.f === "owned";
+  const items = boutiqueItems();
+  const filtered = items.filter(it => (!cat || shopGroup(it) === cat.id) && (!ownedOnly || it.owned))
+    .sort((a,b) => Number(shopActive(b))-Number(shopActive(a)) || Number(b.owned)-Number(a.owned));
+  const root = !cat && !ownedOnly;
+  const count = items.filter(it=>it.owned).length;
+  const catTabs = `<nav class="boutique-tabs" aria-label="Rayons de la boutique">${[{id:"all",name:"Tout"},...BOUTIQUE_CATS].map(c => `<button type="button" data-action="shopCat" data-cat="${c.id}" aria-pressed="${(cat?.id ?? "all") === c.id}" class="${(cat?.id ?? "all") === c.id ? "on" : ""}">${c.name}</button>`).join("")}</nav>`;
+  const collection = `<div class="shop-toolbar"><div class="boutique-filter" role="group" aria-label="Objets affichés"><button type="button" data-action="shopFilter" data-f="all" aria-pressed="${!ownedOnly}" class="${!ownedOnly?"on":""}">Tous les objets</button><button type="button" data-action="shopFilter" data-f="owned" aria-pressed="${ownedOnly}" class="${ownedOnly?"on":""}">Mes objets</button></div><span class="shop-count">${filtered.length} objet${filtered.length!==1?"s":""}</span></div>`;
+  const groups = cat?.id === "avatar" ? [["avatar","Avatars"],["frame","Cadres"]] : cat?.id === "emoji" ? [["emoji","Emojis"],["reaction","Packs de réactions"],["effect","Effets de victoire"]] : [[null,cat?.name]];
+  const section = (list,title) => list.length ? `<section class="catalog-section">${title?`<h2>${e(title)}</h2>`:""}<div class="boutique-catalog">${list.map(shopCatalogCard).join("")}</div></section>` : "";
+  const content = root ? `<div class="boutique-categories">${BOUTIQUE_CATS.map(c=>`<button type="button" data-action="shopCat" data-cat="${c.id}" class="boutique-category category-${c.id}"><span class="category-art">${shopCategoryArt(c.id)}</span><span class="category-copy"><span><b>${c.name}</b><small>${c.subtitle}</small></span><span class="category-link" aria-hidden="true">${icon("chevron")}</span></span></button>`).join("")}</div>` : cat ? groups.map(([kind,title]) => section(filtered.filter(x => !kind || x.kind === kind),groups.length>1?title:"")).join("") : BOUTIQUE_CATS.map(c=>section(filtered.filter(x=>shopGroup(x)===c.id),c.name)).join("");
+  const header = root
+    ? `<div class="shop-toolbar shop-root-toolbar"><h2>Votre style de jeu</h2><button type="button" class="shop-collection-btn" data-action="shopFilter" data-f="owned">${icon("cards")}<span>Ma collection</span><small>${count}</small>${icon("chevron","tiny")}</button></div>`
+    : `<div class="shop-toolbar shop-back-toolbar"><button type="button" class="shop-back-link" data-action="go" data-page="boutique">${icon("back","tiny")} Boutique</button><button class="shop-compare" type="button" data-action="shop">Abonnements ${icon("chevron","tiny")}</button></div>${catTabs}${collection}`;
+  return shell(`<div class="shop-head boutique-head">${coinHead()}<header class="boutique-intro"><h1>${root?"Boutique Prestige":cat?.name??"Ma collection"}</h1></header></div>
+    ${header}
+    ${content || '<div class="boutique-empty">Aucun objet dans ce rayon de votre collection.<br>Découvrez les autres objets en sélectionnant « Tous les objets ».</div>'}
+    ${root ? membershipSection() : ""}
+  `, {backBtn:false,tabs:true,cls:"page-boutique page-coinhead shop-redesign"});
+}
+function boutiqueFind(id,source) { return boutiqueItems().find(x => x.id === id && x.source === source); }
+function boutiqueDetail(id, source) {
+  const it = boutiqueFind(id,source);
+  if (!it) return;
+  const active = shopActive(it), p = state.player;
+  const basic = it.source === "reaction", pack = it.kind === "reaction";
+  let action = "";
+  if (basic) action = '<p class="catalog-detail-note">Cette réaction est déjà disponible pendant vos parties.</p>';
+  else if (pack && it.owned) action = '<p class="catalog-detail-note">Réactions débloquées. Retrouvez-les dans vos emojis favoris.</p>';
+  else if (it.kind === "emoji" && it.owned) action = btn(active ? "Retirer des favoris" : "Ajouter aux favoris", "boutiqueApply", "gold-btn wide", `data-id="${e(id)}" data-source="${source}"`, !active && (p.shop?.favorites ?? []).length >= 8);
+  else if (active) action = '<p class="catalog-detail-active">✓ Équipé</p>';
+  else if (it.owned) action = btn("Utiliser", "boutiqueApply", "gold-btn wide", `data-id="${e(id)}" data-source="${source}"`);
+  else action = `<p class="catalog-detail-note">${icon("lock")} ${e(shopStateLabel(it))}</p>${p.season?.rewards.some(r=>r.id===it.id) ? btn("Voir la saison","openSeason","gold-btn wide") : ""}`;
+  const preview = (it.source === "shop" && ["felt","back","emoji","frame","reaction","effect"].includes(it.kind)) || it.source === "avatar" || it.source === "progress" && it.kind === "frame" ? shopPreview(it) : `<div class="catalog-detail-art kind-${it.kind}">${shopVisual(it)}</div>`;
+  modal(`<div class="shop-modal boutique-detail"><header class="catalog-detail-head"><h2>${e(it.name)}</h2><span class="catalog-status status-${active?"equipped":it.owned?"owned":"locked"}">${e(shopStateLabel(it))}</span></header>${preview}<div class="catalog-detail-actions">${action}</div></div>`,"sheet-modal shop-item-modal");
+}
+function boutiqueApply(id, source) {
+  const it = boutiqueFind(id,source);
+  if (!it?.owned || source === "reaction" || it.kind === "reaction") return;
+  const done = () => { closeModal(); toast(it.kind === "emoji" ? "Favoris mis à jour" : "Personnalisation mise à jour"); render(); };
+  if (source === "avatar") ask("profile", {avatar:id},done);
+  else if (it.kind === "emoji") {
+    const fav = state.player.shop.favorites ?? [];
+    if (!fav.includes(id) && fav.length >= 8) return toast("8 emojis favoris au maximum");
+    ask("shopFavorites",{ids:fav.includes(id)?fav.filter(x=>x!==id):[...fav,id]},done);
+  } else ask("equip",{id},done);
 }
 // Aperçu « en situation » : l'article tel qu'il apparaîtra pendant une partie.
 function shopPreview(it) {
@@ -438,7 +561,6 @@ function shopItemModal(id) {
 function shopFundsModal(it, missing) {
   const w = state.player.wallet;
   const free = [
-    w.loginBonus && (wheelReady() || w.loginBonus.next <= Date.now()) ? btn("🎡 Roue du jour : un tour vous attend", "wheel", "menu-item") : "",
     btn("🎯 Défis du jour", "challenges", "menu-item"),
   ].join("");
   modal(
@@ -755,7 +877,65 @@ function playHero() {
         <button type="button" class="${classic ? "" : "on"}" data-action="arcMode" data-mode="contree" aria-pressed="${!classic}">Contrée</button>
         <button type="button" class="${classic ? "on" : ""}" data-action="arcMode" data-mode="classique" aria-pressed="${classic}">Classique</button>
       </div>
-      <button type="button" class="gold-btn a-play" data-action="${classic ? "quickClassic" : "quick"}">JOUER<small class="a-play-sub">Partie rapide en 750 points${state.player.account && state.player.wallet.available / 2 >= 200 + feeOf(200) ? ` · 200 jetons${feeOf(200) ? ` + droit de table ${feeOf(200)}` : ""}` : ""}</small></button>
+      <button type="button" class="gold-btn a-play" data-action="${classic ? "quickClassic" : "quick"}">JOUER<small class="a-play-sub">Partie rapide en 750 points · gratuite</small></button>
+    </section>`;
+}
+function challengeArt() {
+  return '<img class="prestige-challenge-art" src="/decor/prestige-series.webp" alt="" draggable="false">';
+}
+function seasonMonth(s) {return new Date(s.start).toLocaleDateString("fr-FR",{month:"long",year:"numeric",timeZone:"UTC"});}
+function seasonTeaser(shop = false) {
+  const s = state.player.season;
+  if (!s) return "";
+  return `<button class="prestige-challenge season-banner" data-action="go" data-page="season" type="button">
+    <img class="prestige-challenge-art" src="${e(s.art)}" alt="" draggable="false"><span class="prestige-challenge-copy"><b>${e(s.name)}</b><span class="prestige-challenge-desc">${s.level} / 10 paliers · ${s.xp} XP</span><progress max="3000" value="${s.xp}" aria-label="Progression de saison"></progress><span class="prestige-challenge-cta">Collection de saison ${icon("chevron","tiny")}</span></span></button>`;
+}
+function challengeBanners() {
+  const progress = state.player.winSeries ?? { current: 0, best: 0 };
+  const status = progress.current > 0 ? `${fmt(progress.current)} victoire${progress.current === 1 ? "" : "s"} de suite` : "Enchaînez les victoires";
+  return `<section class="prestige-challenges" aria-label="Défis Prestige">
+    <h2 class="section orn-title">Défis Prestige</h2>
+    <div class="prestige-challenge-grid">
+      <button type="button" class="prestige-challenge prestige-series" data-action="go" data-page="challenge-series">
+        ${challengeArt()}
+        <span class="prestige-challenge-copy"><b>Série infernale</b><span class="prestige-challenge-desc">${status}</span><span class="prestige-challenge-cta">Viser la légende ${icon("chevron", "tiny")}</span></span>
+      </button>
+    </div>
+  </section>`;
+}
+function seasonReward(r) {
+  const label=r.owned?"Acquis":!r.unlocked?`Palier ${r.at}`:!r.eligible?"Pass requis":"À récupérer";
+  return `<div class="season-reward tier-${r.tier} ${r.owned?"reward-owned":""}"><span class="reward-art">${shopVisual({...r, source:"shop"})}</span><div><small>${r.tier==="free"?"Gratuit":r.tier==="prestige"?"Prestige":"Royal"}</small><b>${e(r.name)}</b><span>${r.owned?"✓ ":""}${label}</span></div></div>`;
+}
+function seasonPage() {
+  const s=state.player.season;
+  if(!s) return shell('<p>La saison est en cours de chargement.</p>',{tabs:true,cls:"page-season"});
+  const claim=s.rewards.some(r=>r.unlocked&&r.eligible&&!r.claimed&&!r.owned);
+  return shell(`<section class="season-hero luxe-panel"><div class="season-hero-art"><img src="${e(s.art)}" alt=""></div><div class="season-hero-copy"><small>PASS DE SAISON · ${e(seasonMonth(s))}</small><h1>${e(s.name)}</h1><p>Chaque partie terminée compte, même en cas de défaite : +100 XP.</p><div class="season-progress"><b>${s.xp} / 3 000 XP</b><span>Palier ${s.level} / 10</span><progress max="3000" value="${s.xp}"></progress></div><div class="season-actions">${btn("▶ Jouer","quick","gold-btn")}${btn("Comparer les pass","shop","line-btn")}</div></div></section>
+    <header class="season-section-head"><h2>Vos récompenses</h2><span>Fin le ${new Date(s.end-1).toLocaleDateString("fr-FR",{day:"numeric",month:"long",timeZone:"UTC"})} · Pass ${s.tier==="free"?"Gratuit":s.tier==="prestige"?"Prestige":"Royal"}</span></header>
+    ${claim?btn("Récupérer mes récompenses","seasonClaim","gold-btn wide"):""}
+    <div class="season-levels">${Array.from({length:10},(_,i)=>i+1).map(n=>`<article class="season-level ${s.level>=n?"level-complete":""}"><header><b>Palier ${n}</b><small>${n*300} XP ${s.level>=n?"✓":""}</small></header>${s.rewards.filter(r=>r.at===n).map(seasonReward).join("")}</article>`).join("")}</div>
+    <section class="royal-gift luxe-panel"><div><h2>♛ Le cadeau Royal</h2><p>${s.choice?"Votre cadeau du mois a été choisi.":"Un objet premium au choix chaque mois, parmi les collections passées."}</p></div><div class="gift-grid">${s.choices.map(r=>`<article>${shopVisual({...r,source:"shop"})}<b>${e(r.name)}</b>${r.owned?'<small>Acquis</small>':s.tier==="royal"&&!s.choice?btn("Choisir","seasonChoose","gold-btn small",`data-id="${e(r.id)}"`):'<small>Royal</small>'}</article>`).join("")}</div>${s.tier!=="royal"?btn("Découvrir Royal","shop","line-btn",'data-plan="royal"'):""}</section>
+    <section><h2 class="section">Collections du club</h2><div class="season-archives">${s.archive.map(x=>`<article><img src="${e(x.art)}" alt=""><b>${e(x.name)}</b><small>${x.level?x.level+"/10 paliers": "Collection à découvrir"}</small></article>`).join("")}</div></section>
+    <p class="prestige-note">Vos XP de saison sont indépendants du classement. Les objets acquis restent dans votre boutique. L’entraînement ne compte pas.</p>`,{tabs:true,cls:"page-season"});
+}
+function challengePage() {return shell(seriesCard(),{tabs:true,cls:"page-prestige-challenge"});}
+function seriesCard() {
+  const s = state.player.winSeries ?? { current: 0, best: 0 };
+  const milestones = [[3,"🥉","Bronze"],[5,"🥈","Argent"],[7,"🥇","Or"],[9,"💎","Diamant"],[10,"👑","Légende"]];
+  const next = milestones.find(([n]) => n > s.current);
+  return `<header class="prestige-challenge prestige-series prestige-challenge-hero">
+    ${challengeArt()}
+    <div class="prestige-challenge-copy"><h1>Série infernale</h1><p>Dix victoires de suite pour devenir une légende.</p></div>
+  </header>
+    <section class="prestige-panel prestige-series-panel">
+      ${btn(state.player.account ? 'Jouer <small>Partie classée gratuite</small>' : "Créer un compte", state.player.account ? "quick" : "go", "gold-btn wide prestige-play series-play", state.player.account ? "" : 'data-page="register"')}
+      <div class="prestige-stats"><div><small>Votre série</small><b>${fmt(s.current)} <small>/ 10</small></b></div><div><small>Votre record</small><b>${fmt(s.best)}</b></div></div>
+      <div class="prestige-track"><progress max="10" value="${Math.min(10, Math.max(0, Number(s.current) || 0))}" aria-label="Progression vers la légende"></progress></div>
+      <ol class="prestige-milestones">${milestones.map(([n,ic,label])=>`<li class="${s.current >= n ? "reached" : ""}"><span class="prestige-medal" aria-hidden="true">${ic}</span><b>${n}</b><small>${label}</small></li>`).join("")}</ol>
+      <p class="prestige-next">${next ? `Prochain palier : <b>${next[2]}</b> · encore ${next[0]-s.current} victoire${next[0]-s.current === 1 ? "" : "s"}` : "<b>Palier Légende atteint !</b>"}</p>
+      <p class="prestige-note">Une défaite remet votre série à zéro, mais votre record reste acquis.</p>
+      ${btn(`${icon("trophy")} Classement de la Série infernale`, "go", "line-btn wide series-ranking", 'data-page="classement" data-tab="series"')}
     </section>`;
 }
 function arcadeHome() {
@@ -768,13 +948,14 @@ function arcadeHome() {
     `<div class="a-hud">
       <button type="button" class="a-me" data-action="go" data-page="profile" aria-label="Mon profil">${avatar(p.avatar)}<i class="a-lvl">${l.index + 1}</i></button>
       <div class="a-me-txt"><b>${e(p.name)}</b><div class="bar a-xp"><i class="w${Math.round(l.progress * 20) * 5}"></i></div></div>
-      <div class="a-wallet"><button type="button" data-action="wallet" aria-label="Portefeuille"><i class="a-coin"></i><b>${fmt(p.wallet.available / 2)}</b></button><button type="button" class="a-plus" data-action="shop" aria-label="Acheter des jetons">+</button></div>
+      ${rankingBadge()}
     </div>
     <img class="a-logo" src="/decor/logo.webp" alt="Belote Prestige" draggable="false">
     ${needVerify() ? `<button type="button" class="notice-row" data-action="go" data-page="verify">${icon("mail")} Confirmez votre adresse e-mail ${icon("chevron", "tiny")}</button>` : ""}
-    ${p.account ? "" : `<button type="button" class="notice-row" data-action="go" data-page="register">${icon("user")} Créez votre compte : 2 000 jetons offerts ${icon("chevron", "tiny")}</button>`}
+    ${p.account ? "" : `<button type="button" class="notice-row" data-action="go" data-page="register">${icon("user")} Créez votre compte pour enregistrer votre classement ${icon("chevron", "tiny")}</button>`}
     ${invitesBlock()}
     ${playHero()}
+    ${challengeBanners()}
     ${friendsOnline()}
     ${levels.length ? `<h2 class="a-h">Tables</h2>${stakeGrid(levels)}` : ""}
     <h2 class="a-h">Tournois</h2>
@@ -783,10 +964,10 @@ function arcadeHome() {
       const tag = tour?.stage === "open" ? "Inscriptions ouvertes" : tour?.stage === "running" ? "En cours" : tour ? "Bientôt" : "";
       return `<button type="button" class="a-banner a-tour" data-action="go" data-page="tournaments"><img src="/decor/club-vip.webp" alt="">${tag ? `<span class="a-tag coral">${tag}</span>` : ""}<b>${tour ? e(tour.name) : "Tournois"}</b><small>${nextTourLine()}</small></button>`;
     })()}
-    <button type="button" class="a-banner a-vip" data-action="go" data-page="vip"><img src="/decor/f-vip.webp" alt=""><b>Jouer entre amis</b><small>Tables privées, gratuites ou avec mise</small></button>
+    <button type="button" class="a-banner a-vip" data-action="go" data-page="vip"><img src="/decor/f-vip.webp" alt=""><b>Jouer entre amis</b><small>Tables privées gratuites</small></button>
     <div class="a-shortcuts">
       ${p.account ? `<button type="button" data-action="referral"><span class="a-sc">${aIcon("gift")}</span>Parrainer</button>` : ""}
-      ${p.account ? `<button type="button" data-action="wheel"><span class="a-sc">${aIcon("wheel")}${wheelReady() ? '<i class="dot"></i>' : ""}</span>Roue</button>` : ""}
+      
       <button type="button" data-action="go" data-page="classement"><span class="a-sc">${aIcon("trophy")}</span>Classement</button>
     </div>`,
     { backBtn: false, tabs: true, cls: "page-home page-arcade" },
@@ -803,10 +984,10 @@ function homePage() {
     <div class="me-row">
       <button type="button" class="me" data-action="go" data-page="profile">${framed(avatar(p.avatar, "lg ring"))}<span><b>${e(p.name)} ${icon("chevron", "tiny")}</b><small>${levelTitle()}</small></span></button>
     </div>
-    ${p.account && p.wallet.loginBonus?.amount > 0 ? (wheelReady() ? `<p class="bonus-line">${btn("🎡 La roue du jour vous attend ! Tourner", "wheel", "inline-link")}</p>` : `<p class="bonus-line">🎡 Prochaine roue du jour dans <b data-countdown="${p.wallet.loginBonus.next}"></b>${p.wallet.loginBonus.streak ? ` · série ${p.wallet.loginBonus.streak} j 🔥` : ""}</p>`) : ""}
     ${needVerify() ? `<button type="button" class="notice-row" data-action="go" data-page="verify">${icon("mail")} Confirmez votre adresse e-mail ${icon("chevron", "tiny")}</button>` : ""}
-    ${p.account ? "" : `<button type="button" class="notice-row" data-action="go" data-page="register">${icon("user")} Créez votre compte : 2 000 jetons offerts ${icon("chevron", "tiny")}</button>`}
+    ${p.account ? "" : `<button type="button" class="notice-row" data-action="go" data-page="register">${icon("user")} Créez votre compte pour enregistrer votre classement ${icon("chevron", "tiny")}</button>`}
     ${playHero()}
+    ${challengeBanners()}
     ${live ? `<p class="live-now"><i class="live-dot"></i>${live} partie${live > 1 ? "s" : ""} en cours en ce moment</p>` : ""}
     ${invitesBlock()}
     ${friendsOnline()}
@@ -817,7 +998,7 @@ function homePage() {
     </div>
     <div class="quick-tiles">
       ${state.player.account ? qtile("gift", "Parrainer", "referral") : ""}
-      ${state.player.account ? qtile("wheel", "Roue", "wheel", "", wheelReady() ? '<i class="dot"></i>' : "") : ""}
+      
       ${qtile("friends", "Amis", "friends", "", pending ? `<i class="badge-n">${pending}</i>` : "")}
       ${qtile("rank", "Classement", "go", 'data-page="classement"')}
     </div>
@@ -845,11 +1026,9 @@ const STAKE_LOOK = { 500: ["paris", "Paris"], 1500: ["cannes", "Cannes"], 5000: 
 const CITY_FELT = { paris: "vert", cannes: "ciel", monaco: "violet", dubai: "rouge", vegas: "ivoire" };
 // Prochain objectif après une victoire : la ville suivante que le solde ne permet pas encore.
 function nextGoal() {
-  const bal = Math.floor(state.player.wallet.available / 2);
-  const next = stakeLevels().find((k) => bal < k + feeOf(k));
-  if (!next) return "";
-  const name = STAKE_LOOK[next]?.[1] ?? `la table à ${fmt(next)}`;
-  return `<p class="next-goal">🎯 Plus que <b>${fmt(next + feeOf(next) - bal)} jetons</b> pour jouer à ${e(name)}</p>`;
+  const points = state.player.ranking?.points ?? 200;
+  const next = state.player.ranking?.divisions?.find(d => d.min > points);
+  return next ? `<p class="next-goal">🎯 Encore <b>${fmt(next.min-points)} points</b> pour ${e(next.name)}</p>` : "";
 }
 // Accueil : amis connectés et disponibles, défi en un clic (table privée gratuite, l'ami est invité).
 function friendsOnline() {
@@ -860,27 +1039,25 @@ function friendsOnline() {
 function stakeTables() {
   const levels = [...new Set(state.tables.filter((t) => t.lobby && t.stake).map((t) => t.stake))].sort((a, b) => a - b);
   if (!levels.length) return "";
-  return `<h2 class="section orn-title">Tables avec mise</h2>${stakeGrid(levels)}<p class="robot-note">${icon("robot")}<span>Tables automatiquement complétées avec d’autres joueurs. Les places encore libres après quelques secondes sont prises par des robots.</span></p>`;
+  return `<h2 class="section orn-title">Divisions classées</h2>${stakeGrid(levels)}<p class="robot-note">${icon("robot")}<span>Tables automatiquement complétées avec d’autres joueurs. Les places encore libres après quelques secondes sont prises par des robots.</span></p>`;
 }
 // Droit de table (fixé par le serveur), lu sur une table de même mise.
 const feeOf = (stake) => state.tables.find((t) => t.stake === stake)?.fee ?? (stake && shopConfig?.tableFeePct ? Math.round((stake * shopConfig.tableFeePct) / 100) : 0);
 const stakeLevels = () => [...new Set(state.tables.filter((t) => t.lobby && t.stake).map((t) => t.stake))].sort((a, b) => a - b);
 function stakeGrid(levels) {
-  return `<div class="stake-grid">${levels
-    .map((stake) => {
-      const [cls, title] = STAKE_LOOK[stake] ?? ["royale", `Table à ${fmt(stake)}`];
-      const gain = state.tables.find((t) => t.stake === stake)?.gain ?? stake;
-      // Ville trop chère : cadenas, « Il te manque X jetons », bouton qui ouvre directement la boutique.
-      const bal = Math.floor((state.player.wallet?.available ?? 0) / 2);
-      const locked = !!state.player.account && bal < stake;
-      return `<button type="button" class="stake-card ${cls} ${locked ? "locked" : ""}" data-action="${locked ? "shop" : "playLobby"}" ${locked ? "" : `data-stake="${stake}"`}>
-        <span class="sc-photo" aria-hidden="true"></span>
-        <span class="sc-chip">${locked ? icon("lock") : `<b>${fmt(stake)}</b><small>jetons</small>`}</span>
-        <span class="sc-main"><b>${title}<i class="sc-flag" aria-hidden="true"></i></b><small>${locked ? `Il te manque <b>${fmt(stake - bal)}</b> jetons` : `Mise ${fmt(stake)} · gain +${fmt(gain)}`}</small></span>
-        <span class="sc-go">${locked ? "Débloquer" : "Jouer"}</span>
-      </button>`;
-    })
-    .join("")}</div>`;
+  const points = state.player.ranking?.points ?? 200;
+  return `<div class="stake-grid">${levels.map(stake => {
+    const [cls, title] = STAKE_LOOK[stake] ?? ["royale", "Division"];
+    const d = state.player.ranking?.divisions?.find(x => x.id === cls);
+    if (!d) return "";
+    const locked = !state.player.account || points < d.min;
+    return `<button type="button" class="stake-card ${cls} ${locked ? "locked" : ""}" data-action="${locked ? "" : "playLobby"}" ${locked ? "disabled" : `data-stake="${stake}"`}>
+      <span class="sc-photo" aria-hidden="true"></span>
+      <span class="sc-chip">${locked ? icon("lock") : `<b>${fmt(d.min)}</b><small>pts</small>`}</span>
+      <span class="sc-main"><b>${title}<i class="sc-flag" aria-hidden="true"></i></b><small>${locked ? (!state.player.account ? "Compte requis" : `Encore ${fmt(d.min-points)} pts`) : "Partie classée gratuite"}</small></span>
+      <span class="sc-go">${locked ? "Fermée" : "Jouer"}</span>
+    </button>`;
+  }).join("")}</div>`;
 }
 function tableCard(t) {
   const busy = t.status === "Partie en cours";
@@ -985,15 +1162,10 @@ function settingsPage() {
 function legalPage() {
   return shell(
     `<h1 class="page-title">Conditions et confidentialité</h1>
-    <div class="text-card"><h3>Ce que nous conservons</h3><p>Votre pseudo, votre avatar ou photo, votre adresse e-mail si vous créez un compte, vos statistiques, votre historique de parties, de jetons et d’achats. Aucune donnée n’est revendue.</p>
-    <h3>Jetons de jeu</h3><p>Les jetons servent uniquement à jouer. Ils ne peuvent être ni retirés, ni transférés, ni offerts, ni revendus, ni convertis en argent ou en lots réels. Les parties avec jetons sont réservées aux personnes majeures.</p>
+    <div class="text-card"><h3>Ce que nous conservons</h3><p>Votre pseudo, votre avatar ou photo, votre adresse e-mail si vous créez un compte, vos statistiques, votre historique de parties et d’achats. Aucune donnée n’est revendue.</p>
+    <h3>Classement compétitif</h3><p>Les parties sont gratuites. Le classement évolue selon les résultats, sans mise ni récompense monétaire.</p>
     <h3>Vos droits</h3><p>Vous pouvez modifier votre profil et supprimer votre compte à tout moment depuis les réglages : toutes vos données sont alors effacées.</p>
     <h3>Bonne conduite</h3><p>Respect, pas de triche ni d’arrangement entre comptes. Les messages injurieux sont masqués ; les signalements sont examinés par la modération.</p></div>
-    <div class="text-card"><h3>Conditions de vente des jetons</h3>
-    <p>${isIosApp() ? "Les prix sont indiqués par l’App Store avant chaque achat, toutes taxes comprises." : "Les prix sont indiqués en euros, toutes taxes comprises, avant chaque achat."} Un achat crédite immédiatement le nombre de jetons affiché.</p>
-    <p><b>Droit de rétractation :</b> vous disposez de 14 jours après l’achat pour demander le remboursement des jetons achetés qui n’ont pas encore été utilisés, en écrivant à l’aide (Réglages › Aide & contact). Les jetons remboursés sont retirés de votre solde.</p>
-    <p>Sur iPhone, les achats passent par l’App Store (paiement et remboursement gérés par Apple, via reportaproblem.apple.com).</p><p>En cas de remboursement ou d’opposition bancaire, les jetons correspondants sont repris.</p>
-    ${isIosApp() ? "<p>L’historique de vos achats est consultable à tout moment dans votre portefeuille.</p>" : `<p><b>Plafond de dépenses :</b> vous pouvez fixer un plafond mensuel dans votre portefeuille. L’historique de vos achats y est consultable à tout moment.</p>`}</div>
     <div class="stack">${btn("⚖️ Jeu équitable", "go", "line-btn wide", 'data-page="fair"')}${btn("Fermer", "back", "gold-btn wide")}</div>`,
   );
 }
@@ -1004,7 +1176,7 @@ function fairPage() {
     <p>Les donnes, les robots et les offres ne dépendent <b>jamais</b> de votre solde, de vos pertes ou de vos achats.</p>
     <h3>Les robots</h3><p>Les robots sont toujours signalés par le badge <b>ROBOT</b>. Ils ne voient que ce qu’un joueur humain voit à leur place : leur main et les cartes jouées, jamais les cartes cachées.</p>
     <p>Tous les robots, partenaires comme adversaires, suivent le même système d’annonces (100 : maître à l’atout ; 90 : je cherche le Valet ou le 9 ; 80 : deux As), expliqué dans les règles.</p>
-    <h3>Les jetons</h3><p>Les jetons n’ont aucune valeur hors du jeu : ils ne se gagnent pas contre de l’argent et ne se revendent pas.</p></div>
+    <h3>Compétition</h3><p>Les parties sont gratuites, sans mise. Le classement reflète les résultats des joueurs.</p></div>
     ${btn("Fermer", "back", "gold-btn wide")}`,
   );
 }
@@ -1031,7 +1203,7 @@ function vipCreatePage() {
       <label class="toggle-row">${icon("bolt")}<span>Contrée à la volée</span><input type="checkbox" name="flyingCounter" checked><i class="sw"></i></label>
       <label class="toggle-row">${icon("robot")}<span>Compléter avec des robots</span><input type="checkbox" name="fillBots" checked><i class="sw"></i></label>
       <label class="toggle-row">${icon("clock")}<span>Temps de réflexion par tour</span><select name="turnSeconds">${[15, 20, 30, 45, 60].map((n) => `<option value="${n}" ${n === r.turnSeconds ? "selected" : ""}>${n} s</option>`).join("")}</select></label>
-      <div class="lbl">Mise par joueur<div class="seg radio wrap">${[0, ...STAKES].map((n) => `<label><input type="radio" name="stake" value="${n}" ${n ? "" : "checked"}><span>${n ? fmt(n) : "Gratuit"}</span></label>`).join("")}</div><small class="hint">Avec jetons : quatre joueurs humains, perte limitée à la mise.</small></div>
+      <input type="hidden" name="stake" value="0"><p class="hint">Partie gratuite, sans mise.</p>
       <input type="hidden" name="counterWindowSeconds" value="${r.counterWindowSeconds}"><input type="hidden" name="reconnectSeconds" value="${r.reconnectSeconds}"><input type="hidden" name="capotValue" value="${r.capotValue}"><input type="hidden" name="scoring" value="${r.scoring}"><input type="hidden" name="allPass" value="${r.allPass}">${r.beloteRetained ? '<input type="hidden" name="beloteRetained" value="on">' : ""}<input type="hidden" name="beloteCountsContract" value="on">
       <button class="gold-btn wide">${icon("crown")} Créer ma table</button>
     </form>
@@ -1049,10 +1221,6 @@ function tourChip(t) {
 function rewardsText(t) {
   const lines = [];
   const names = (ids) => ids.map((x) => REWARD_NAMES[x] ?? x).join(", ");
-  if (t.entryFee) lines.push(`🎟️ Droit d’entrée : ${t.entryFee} jetons par joueur, payé au départ (rien si vous ne jouez pas)`);
-  if (t.entryFee) lines.push(`🏦 Cagnotte${t.pot != null ? ` : ${t.pot} jetons` : ""} — droits d’entrée moins ${t.houseCut} % (part du jeu) ; 70 % aux vainqueurs, 30 % aux finalistes`);
-  if (t.prizes?.winner) lines.push(`💰 Enjeu vainqueurs : ${t.prizes.winner} jetons par joueur`);
-  if (t.prizes?.finalist) lines.push(`💰 Enjeu finalistes : ${t.prizes.finalist} jetons par joueur`);
   if (t.rewards.winner.length) lines.push(`🏆 Vainqueurs : ${names(t.rewards.winner)}`);
   if (t.rewards.finalist.length) lines.push(`🥈 Finalistes : ${names(t.rewards.finalist)}`);
   if (t.rewards.participant.length) lines.push(`🎟️ Participants : ${names(t.rewards.participant)}`);
@@ -1066,45 +1234,74 @@ const REWARD_NAMES = {
   "back-velours": "dos de cartes Velours VIP",
   "felt-velours": "tapis Velours violet",
 };
-const minLine = (t) => (t.minBalance ? `Solde minimum requis : ${fmt(t.minBalance)} jetons. ` : "") + "Inscription gratuite, aucun jeton prélevé.";
+const minLine = () => "Inscription gratuite, sans mise.";
 // ———————————————— classement des joueurs
-let ranking = null,
-  rankingAt = 0;
+let ranking = null, rankingAt = 0, rankingFor = "", rankingLoading = false, rankingError = false;
 function classementPage() {
-  if (!ranking || Date.now() - rankingAt > 30_000) {
-    rankingAt = Date.now();
-    fetch("/api/classement")
-      .then((r) => r.json())
-      .then((d) => {
-        ranking = d;
-        render();
-      })
-      .catch(() => {});
+  const p = state.player;
+  const cacheKey = [p.id, p.ranking?.points, p.stats.games, p.stats.wins, p.winSeries?.current, p.winSeries?.best].join(":");
+  if (rankingFor !== cacheKey) {
+    rankingFor = cacheKey;
+    ranking = null;
+    rankingAt = 0;
+    rankingLoading = false;
+    rankingError = false;
   }
-  const tab = page.params.tab ?? "wins";
-  const min = ranking?.minGamesForRatio ?? 10;
+  if (!rankingLoading && !rankingError && Date.now() - rankingAt > 15_000) {
+    rankingAt = Date.now();
+    rankingLoading = true;
+    fetch("/api/classement", { cache: "no-store" })
+      .then(r => { if (!r.ok) throw Error("Classement indisponible"); return r.json(); })
+      .then(d => { if (rankingFor === cacheKey) ranking = d; })
+      .catch(() => { if (rankingFor === cacheKey) rankingError = true; })
+      .finally(() => {
+        if (rankingFor !== cacheKey) return;
+        rankingLoading = false;
+        if (page.name === "classement") scheduleRender();
+      });
+  }
   const sorters = {
-    wins: (a, b) => b.wins - a.wins || b.ratio - a.ratio || b.games - a.games,
-    ratio: (a, b) => b.ratio - a.ratio || b.wins - a.wins,
-    games: (a, b) => b.games - a.games || b.wins - a.wins,
+    points: (a,b) => b.points-a.points || b.wins-a.wins,
+    series: (a,b) => b.seriesBest-a.seriesBest || b.seriesCurrent-a.seriesCurrent || b.points-a.points,
+    wins: (a,b) => b.wins-a.wins || b.ratio-a.ratio || b.points-a.points,
+    ratio: (a,b) => b.ratio-a.ratio || b.wins-a.wins || b.points-a.points,
+    games: (a,b) => b.games-a.games || b.wins-a.wins || b.points-a.points,
   };
-  const list = (ranking?.players ?? []).filter((x) => tab !== "ratio" || x.games >= min).sort(sorters[tab]);
-  const mine = list.findIndex((x) => x.me);
-  const medal = (i) => (i < 3 ? `<span class="rk-medal m${i}">${i + 1}</span>` : `<span class="rk-pos">${i + 1}</span>`);
-  const row = (x, i) => `<li class="rk-row ${x.me ? "me" : ""}">${medal(i)}${avatar(x.avatar)}<b>${x.cups ? `<span class="rk-cup" title="Vainqueur de tournoi">🏆${x.cups > 1 ? `<small>×${x.cups}</small>` : ""}</span> ` : ""}${e(x.name)}</b>
-    <span class="rk-val ${tab === "wins" ? "on" : ""}"><b>${fmt(x.wins)}</b><small>victoires</small></span>
-    <span class="rk-val ${tab === "ratio" ? "on" : ""}"><b>${x.ratio.toLocaleString("fr-FR")} %</b><small>ratio</small></span>
-    <span class="rk-val ${tab === "games" ? "on" : ""}"><b>${fmt(x.games)}</b><small>parties</small></span></li>`;
-  const tabs = [["wins", "Victoires"], ["ratio", "Ratio"], ["games", "Parties"]];
+  const tabs = [["points", "Points"], ["series", "Série"], ["wins", "Victoires"], ["ratio", "Ratio"], ["games", "Parties"]];
+  const tab = Object.hasOwn(sorters, page.params.tab) ? page.params.tab : "points";
+  const min = ranking?.minGamesForRatio ?? 10;
+  const list = (ranking?.players ?? []).filter(x => (tab !== "ratio" || x.games >= min) && (tab !== "series" || x.seriesBest > 0))
+    .sort((a,b) => sorters[tab](a,b) || String(a.id).localeCompare(String(b.id)));
+  const mine = list.findIndex(x => x.me);
+  const medal = i => i < 3 ? `<span class="rk-medal m${i}">${i+1}</span>` : `<span class="rk-pos">${i+1}</span>`;
+  const metric = x => {
+    if (tab === "series") return [fmt(x.seriesBest ?? 0), "record", fmt(x.seriesCurrent ?? 0), "en cours"];
+    if (tab === "wins") return [fmt(x.wins), "victoires", fmt(x.games), "parties"];
+    if (tab === "ratio") return [`${Number(x.ratio).toLocaleString("fr-FR")} %`, "victoires", fmt(x.games), "parties"];
+    if (tab === "games") return [fmt(x.games), "parties", fmt(x.wins), "victoires"];
+    return [fmt(x.points ?? 200), "points", fmt(x.wins), "victoires"];
+  };
+  const row = (x,i) => {
+    const [value,label,secondary,secondaryLabel] = metric(x);
+    return `<li class="rk-row ${x.me ? "me" : ""}">${medal(i)}${avatar(x.avatar)}<span class="rk-player"><b>${e(x.name)}${x.me ? ' <small>(Vous)</small>' : ""}</b>${x.cups ? `<small>🏆 ${fmt(x.cups)} tournoi${x.cups>1?"s":""}</small>` : ""}</span><span class="rk-val on"><b>${value}</b><small>${label}</small></span><span class="rk-val"><b>${secondary}</b><small>${secondaryLabel}</small></span></li>`;
+  };
+  const count = ranking ? fmt(list.length) : "—";
   return shell(
-    `<h1 class="page-title">Classement</h1>
-    <div class="seg tabs rk-tabs">${tabs.map(([k, l]) => btn(l, "go", k === tab ? "on" : "", `data-page="classement" data-tab="${k}"`)).join("")}</div>
-    ${tab === "ratio" ? `<p class="hint mid">Ratio = victoires ÷ parties jouées, à partir de ${min} parties.</p>` : ""}
-    ${!ranking ? '<p class="hint mid">Chargement…</p>' : list.length ? `<ol class="rk-list">${list.slice(0, 50).map(row).join("")}</ol>${mine >= 50 ? `<ol class="rk-list mine">${row(list[mine], mine)}</ol>` : ""}` : '<p class="hint mid">Personne n’est encore classé ici : jouez des parties avec un compte pour apparaître.</p>'}
-    ${state.player.account ? "" : '<p class="hint mid">Créez un compte pour figurer au classement.</p>'}`,
-    { tabs: true },
+    `<h1 class="page-title">Classement général</h1>
+    <section class="rank-summary" aria-label="Votre position">
+      <div class="rank-personal"><small>${tab==="series"?"Votre rang dans la série":"Votre rang"}</small><b>${rankingLoading&&!ranking?"…":mine>=0?`#${fmt(mine+1)}`:"—"}</b><span>${count} joueur${list.length===1?"":"s"}</span></div>
+      <div class="rank-personal"><small>${tab==="series"?"Votre record":"Vos points"}</small><b>${fmt(tab==="series"?(p.winSeries?.best??0):(p.ranking?.points??200))}</b><span>${tab==="series"?"victoires de suite":"points de classement"}</span></div>
+    </section>
+    <div class="seg tabs rk-tabs" aria-label="Trier le classement">${tabs.map(([k,l])=>btn(l,"go",k===tab?"on":"",`data-page="classement" data-tab="${k}" aria-pressed="${k===tab}"`)).join("")}</div>
+    ${tab==="series"?'<p class="rank-caption">Le record de victoires consécutives en parties classées, tous joueurs confondus.</p>':tab==="ratio"?`<p class="rank-caption">Pourcentage de victoires, à partir de ${min} parties.</p>`:""}
+    ${rankingError?`<div class="rank-error"><p>Classement momentanément indisponible.</p>${btn("Réessayer","retryRanking","line-btn wide")}</div>`:""}
+    ${!ranking&&!rankingError?'<p class="hint mid" role="status">Chargement du classement…</p>':list.length?`<ol class="rk-list">${list.slice(0,50).map(row).join("")}</ol>${mine>=50?`<h2 class="section">Votre position</h2><ol class="rk-list mine" start="${mine+1}">${row(list[mine],mine)}</ol>`:""}`:ranking?'<p class="empty">Aucun joueur classé pour le moment. Jouez pour entrer dans le classement.</p>':""}
+    ${tab==="series"?btn("Jouer","quick","gold-btn wide"):btn("Retour au jeu","go","line-btn wide",'data-page="home"')}`,
+    { tabs: true, cls: "rank-page" }
   );
 }
+// Tant que le classement est ouvert, actualiser aussi les résultats des autres joueurs.
+setInterval(() => { if (state && page.name === "classement" && !state.table && document.visibilityState === "visible") scheduleRender(); }, 15000);
 function tournamentsPage() {
   const list = state.tournaments ?? [];
   const unread = (state.player.inbox ?? []).filter((n) => !n.read).length;
@@ -1312,7 +1509,7 @@ function pageView() {
   // Un joueur déjà connecté est reconnu (session d'un an) et arrive directement à l'accueil.
   if (guest && !GUEST_PAGES.has(page.name)) setPage({ name: "welcome", params: {} });
   else if (!page.name) setPage({ name: "home", params: {} });
-  const views = { welcome: welcomePage, register: registerPage, login: loginPage, forgot: forgotPage, reset: resetPage, verify: verifyPage, home: homePage, tables: tablesPage, profile: profilePage, avatar: avatarPage, history: historyPage, rules: () => rulesPage(), settings: settingsPage, legal: legalPage, fair: fairPage, vip: vipPage, vipCreate: vipCreatePage, tournaments: tournamentsPage, tournament: tournamentPage, boutique: boutiquePage, classement: classementPage };
+  const views = { welcome: welcomePage, register: registerPage, login: loginPage, forgot: forgotPage, reset: resetPage, verify: verifyPage, home: homePage, 'challenge-series': challengePage, season: seasonPage, tables: tablesPage, profile: profilePage, avatar: avatarPage, history: historyPage, rules: () => rulesPage(), settings: settingsPage, legal: legalPage, fair: fairPage, vip: vipPage, vipCreate: vipCreatePage, tournaments: tournamentsPage, tournament: tournamentPage, boutique: boutiquePage, classement: classementPage };
   return (views[page.name] ?? homePage)();
 }
 
@@ -1352,9 +1549,7 @@ function roomView() {
       ? `<div class="code-card"><small>Code d’invitation</small><div class="code"><b>${e(t.code)}</b>${btn(icon("copy"), "copyCode", "round-btn small", 'aria-label="Copier le code"')}</div>
         <div class="row2">${btn(`${icon("link")} Copier le lien`, "copyInvite", "line-btn")}${btn(`${icon("share")} Partager`, "shareInvite", "line-btn")}</div>${tableWhatsapp(t)}</div>`
       : "";
-  const stake = t.stake
-    ? `<div class="stake-card">${coins(t.stake, "big")}<div><b>Mise par joueur</b><small>Engagé au lancement : votre solde, au plus ${fmt(2 * t.stake)} (rubicon).${t.fee ? ` Droit de table : ${fmt(t.fee)} jetons, payé au lancement (rendu si la partie est annulée).` : ""}</small></div></div>`
-    : `<p class="free-line">${icon("check")} Partie gratuite</p>`;
+  const stake = `<p class="free-line">${icon("check")} Partie gratuite</p>`;
   const pending = owner
     ? t.pending.map((p) => `<div class="request">${icon("user")}<span><b>${e(p.name)}</b> demande une place</span>${btn("Accepter", "admit", "gold-btn small", `data-player="${p.id}"`)}${btn("Refuser", "reject", "mini-btn ghost", `data-player="${p.id}"`)}</div>`).join("")
     : "";
@@ -1389,7 +1584,7 @@ function contractInfo(g, t, me) {
 const multLabel = (m) => (m === 4 ? "Surcontré" : m === 2 ? "Contré" : "");
 function tableLabel(t) {
   const kind = t.tournament ? `${e(t.tournament.name)}${t.tournament.roundName ? ` · ${e(t.tournament.roundName)}` : ""}` : t.practice ? "Entraînement" : t.vip ? "Table entre amis" : "Table classique";
-  return t.stake ? `${kind} • ${fmt(t.stake)} jetons` : kind;
+  return kind;
 }
 // Bandeau du haut (maquette « Votre annonce ») : logo, solde, table, menu, puis le score Nous / Eux.
 // Thème Arcade : pastille des scores (NOUS · état · EUX) et barre des points de la donne.
@@ -1415,7 +1610,7 @@ function topBar(g, t, me) {
   const c = contractInfo(g, t, me);
   return `<header class="game-top">
     <div class="gt-logo">${logo()}</div>
-    <div class="gt-chips"><span class="gt-chip wallet">${coins(state.player.wallet.available / 2)}</span><span class="gt-chip table" title="${tableLabel(t)}"><i class="poker-chip" aria-hidden="true"></i><span>${t.stake ? `${fmt(t.stake)} jetons` : tableLabel(t)}</span></span></div>
+    <div class="gt-chips">${rankingBadge(true)}<span class="gt-chip table">${e(STAKE_LOOK[t.stake]?.[1] ?? "Partie gratuite")}</span></div>
     ${btn(icon("menu"), "menu", "square-btn", 'aria-label="Menu de la partie"')}
   </header>
   <div class="scoreboard split" aria-label="Scores">${half("us", "Nous", g, me % 2)}<i></i>${half("them", "Eux", g, 1 - (me % 2))}</div>
@@ -1500,7 +1695,7 @@ function trickCards(cards, me, cls = "") {
   return `<div class="trick ${cls}">${cards.map((p) => {
     const seen = shownCards.has(p.card);
     shownCards.add(p.card);
-    return `<div class="tcard p${(p.seat - me + 4) % 4} ${seen && !cls ? "seen" : ""}"><img ${cardAttrs(p.card)} alt="${cardName(p.card)}"></div>`;
+    return `<div class="tcard p${(p.seat - me + 4) % 4} ${seen && !cls ? "seen" : ""}" data-card="${p.card}"><img ${cardAttrs(p.card)} alt="${cardName(p.card)}"></div>`;
   }).join("")}</div>`;
 }
 function contractBanner(c, g) {
@@ -1529,7 +1724,7 @@ function centerView(g, t, me) {
       bannerUntil = Date.now() + 2600;
       setTimeout(render, 2700);
     }
-    if (!g.tricks.length && !g.trick.length && Date.now() < bannerUntil) return contractBanner(c, g);
+    if (!g.tricks.length && !g.trick.length && !(sentCard && g.version === sentCard.version && Date.now() < sentCard.until) && Date.now() < bannerUntil) return contractBanner(c, g);
     // Carte que l'on vient de jouer : posée au centre tout de suite, sans attendre le serveur.
     const pending = sentCard && g.version === sentCard.version && Date.now() < sentCard.until && !g.trick.some((x) => x.card === sentCard.card) ? [{ seat: me, card: sentCard.card }] : [];
     return trickCards([...g.trick.filter((x) => !collectedCards.has(x.card)), ...pending], me);
@@ -1590,18 +1785,20 @@ function finalResult(g, t, me) {
   const mine = votes[state.player.id];
   const blocked = t.rematch?.blocked ?? [];
   // Solde inférieur à la mise : « Rejouer » verrouillé, le gratuit d'abord, puis le plus petit pack qui suffit.
-  const short = !won && state.player.account && t.stake && !t.tournament ? Math.max(0, Math.ceil(t.stake + feeOf(t.stake) - state.player.wallet.available / 2)) : 0;
+  const division = state.player.ranking?.divisions?.find(d => d.id === STAKE_LOOK[t.stake]?.[0]);
+  const short = division ? Math.max(0, division.min - (r?.ranking?.points ?? state.player.ranking?.points ?? 200)) : 0;
   return `<div class="overlay-page final ${won ? "win" : "lose"}"><div class="op-inner">
     ${won ? '<div class="confetti" aria-hidden="true">' + "<i></i>".repeat(14) + "</div>" : ""}
+    ${won && state.player.settings.animations && ["effect-confettis","effect-feu"].includes(state.player.progress.equipped?.effect) ? `<div class="season-victory-effect ${e(state.player.progress.equipped.effect)}" aria-hidden="true"><span>${EFFECT_ICON[state.player.progress.equipped.effect]}</span><span>${EFFECT_ICON[state.player.progress.equipped.effect]}</span><span>${EFFECT_ICON[state.player.progress.equipped.effect]}</span></div>` : ""}
     ${won ? '<img class="art final-art-img" src="/decor/victoire.webp" alt="" draggable="false">' : `<div class="final-art">${avatar(t.seats[me]?.avatar, "xl")}${avatar(t.seats[(me + 2) % 4]?.avatar, "xl")}</div>`}
     <div class="ribbon">${won ? "Victoire !" : "Défaite…"}</div>
     ${won ? btn("📤 Partager ma victoire", "shareWin", "line-btn small share-win") : ""}
     ${won && state.player.account && !t.tournament ? nextGoal() : ""}
-    ${state.player.account || t.tournament ? "" : `<div class="guest-keep"><b>${won ? "Garde ta victoire !" : "Garde ta progression !"}</b><small>Crée ton compte : 2 000 jetons offerts, ton niveau et tes parties sont conservés.</small>${btn("Créer mon compte", "go", "gold-btn small", 'data-page="register"')}</div>`}
+    ${state.player.account || t.tournament ? "" : `<div class="guest-keep"><b>${won ? "Garde ta victoire !" : "Garde ta progression !"}</b><small>Crée ton compte pour conserver ton niveau et tes parties.</small>${btn("Créer mon compte", "go", "gold-btn small", 'data-page="register"')}</div>`}
     <div class="final-scores"><div><small>Votre équipe</small><b>${won ? icon("crown") : ""}${fmt(g.scores[me % 2])}</b></div><i></i><div class="them"><small>Équipe adverse</small><b>${fmt(g.scores[1 - (me % 2)])}</b></div></div>
-    ${r ? moneyLines(r) + `<div class="xp-line">✨ +${r.xp} XP${r.badges?.length ? ` · ${r.badges.map((b) => `${b.icon} ${e(b.name)}`).join(", ")}` : ""}${r.challenges?.length ? ` · 🎯 ${r.challenges.map(e).join(", ")}` : ""}</div>` : ""}
+    ${r ? moneyLines(r) + `${r.seasonXp ? `<div class="xp-line">♛ +${r.seasonXp} XP de saison</div>` : ""}<div class="xp-line">✨ +${r.xp} XP${r.badges?.length ? ` · ${r.badges.map((b) => `${b.icon} ${e(b.name)}`).join(", ")}` : ""}${r.challenges?.length ? ` · 🎯 ${r.challenges.map(e).join(", ")}` : ""}</div>` : ""}
     ${
-      t.tournament
+      r?.daily ? `<p class="op-note">Partie terminée.</p>${btn("Retour à l’accueil", "leave", "gold-btn wide")}` : t.tournament
         ? `<p class="op-note">${
             won
               ? t.tournament.roundName === "Finale"
@@ -1611,9 +1808,8 @@ function finalResult(g, t, me) {
           }</p>
       ${btn(`${icon("trophy")} Voir le tableau du tournoi`, "backToTour", "gold-btn wide")}`
         : `<div class="votes">${t.seats.map((s) => `<span class="vote ${s && votes[s.id] ? "ok" : ""}" title="${e(s?.name ?? "")}">${avatar(s?.avatar)}<i>${s && votes[s.id] ? "✓" : "…"}</i></span>`).join("")}</div>
-    ${t.stake ? `<p class="op-note">${e(stakeRisk(t.stake))}</p>` : ""}
-    ${blocked.length ? `<p class="warn">Solde insuffisant pour ${blocked.map(e).join(", ")}. ${btn("Boutique", "shop", "inline-link")} · ${btn("Tables moins chères", "cheaper", "inline-link")}</p>` : ""}
-    ${short ? lostFunds(t.stake, short) : ""}
+    ${blocked.length ? `<p class="warn">Classement insuffisant pour ${blocked.map(e).join(", ")}.</p>` : ""}
+    ${short ? `<p class="warn">Encore ${fmt(short)} points pour retrouver cette division.</p>` : ""}
     ${mine ? '<p class="waiting-vote">En attente des autres joueurs…</p>' : btn(`${short ? icon("lock") : icon("refresh")} Rejouer avec cette table`, "rematchYes", "gold-btn wide", "", !!short)}
     ${btn(`${icon("home")} Retour au salon`, "rematchNo", "line-btn wide")}
     ${btn(`${icon("logout")} Quitter la table`, "leave", "line-btn wide small")}`
@@ -1625,7 +1821,6 @@ function lostFunds(stake, miss) {
   const w = state.player.wallet;
   const city = STAKE_LOOK[stake]?.[1];
   const free = [
-    w.loginBonus && (wheelReady() || w.loginBonus.next <= Date.now()) ? btn("🎡 Roue du jour : un tour vous attend", "wheel", "menu-item") : "",
     btn("🎯 Défis du jour", "challenges", "menu-item"),
   ].join("");
   return `<div class="lost-funds"><p class="missing">Plus que <b>${fmt(miss)} jetons</b> pour jouer à ${e(city ?? `la table à ${fmt(stake)}`)}.</p><div class="menu-list wide">${free}</div>${packSuggest(miss)}</div>`;
@@ -1644,15 +1839,74 @@ function piggyLine() {
   return `<div class="piggy-mini"><small>🐷 Tirelire : ${fmt(w.piggy)} / ${fmt(w.piggyCap)}</small><div class="bar"><i class="w${pct}"></i></div></div>`; // Bouton « Casser la tirelire » masqué tant que l’achat n’est pas disponible (règle App Store 2.1) : remettre `${w.piggy >= w.piggyCap ? btn("Casser la tirelire", "piggyBreak", "text-link") : ""}`
 }
 function moneyLines(r) {
-  if (!r || !r.stake) return "";
-  const kind = r.rubicon ? "Rubicon" : "Victoire simple";
-  if (r.delta > 0)
-    return `<div class="money win"><b>Bénéfice : <span data-countup="${r.delta}">${signed(r.delta)}</span> jetons</b><small>${fmt(r.stake + r.delta + (r.commission ?? 0))} récupérés, dont ${fmt(r.stake)} de mise — bénéfice ${signed(r.delta)} · ${kind}</small>${r.adjusted ? '<small class="adjusted">Gain ajusté aux jetons engagés par les adversaires.</small>' : ""}${feeLine(r)}${commissionLine(r)}<span>Nouveau solde ${coins(r.balance)}</span></div>${piggyLine()}`;
-  return `<div class="money lose"><b>Perte : ${signed(r.delta)} jetons</b><small>${kind} · ${fmt(r.engaged)} étaient engagés</small>${feeLine(r)}<span>Nouveau solde ${coins(r.balance)}</span></div>`;
+  if (r?.ranking) return `<div class="money ${r.ranking.delta >= 0 ? "win" : "lose"}"><b>Votre nouveau classement</b><span>${r.ranking.position ? `${fmt(r.ranking.position)}e au classement général` : "Classement actualisé"}</span></div>`;
+  return "";
 }
 // Maquette « Choisir votre contrat ».
 // Maquette « Votre annonce ».
 let bidOptions = [];
+let pendingBid = null;
+const bidTurnKey = (t, g) => `${t.gameId}:${g.deal}:${g.version}`;
+function prepareBid(t, g) {
+  const options = BIDS.filter(n => !g.contract || n > g.contract.amount);
+  const key = bidTurnKey(t, g);
+  if (bidKey !== key) {
+    clearPendingBid();
+    bidKey = key;
+    bidSuit = null;
+    bidAmount = options[0] ?? null;
+  } else if (!options.includes(bidAmount)) bidAmount = options[0] ?? null;
+  bidOptions = options;
+  return options;
+}
+function clearPendingBid(id) {
+  if (!pendingBid || (id && pendingBid.id !== id)) return false;
+  clearTimeout(pendingBid.timer);
+  pendingBid = null;
+  syncBidControls();
+  return true;
+}
+function syncBidControls(form = document.getElementById("bid-form")) {
+  if (!form) return;
+  const amount = form.querySelector('input[name="amount"]');
+  const suit = form.querySelector('input[name="suit"]');
+  if (amount) amount.value = bidAmount ?? "";
+  if (suit) suit.value = bidSuit ?? "";
+  form.querySelectorAll("[data-action=pickAmount]").forEach(b => {
+    const on = Number(b.dataset.amount) === bidAmount;
+    b.classList.toggle("on", on);
+    b.setAttribute("aria-pressed", String(on));
+  });
+  form.querySelectorAll("[data-action=pickSuit]").forEach(b => {
+    const on = b.dataset.suit === bidSuit;
+    b.classList.toggle("on", on);
+    b.setAttribute("aria-pressed", String(on));
+  });
+  const announce = form.querySelector("[data-action=announceBid]");
+  const sending = pendingBid?.key === bidKey;
+  if (announce) {
+    announce.disabled = sending || !bidOptions.includes(bidAmount) || !HAND_ORDER.includes(bidSuit);
+    announce.setAttribute("aria-busy", String(!!sending));
+    const label = announce.querySelector(".announce-caption");
+    if (label) label.textContent = sending ? "Envoi…" : "Annoncer";
+  }
+  announceLabel(form);
+}
+function sendBid() {
+  const t = state?.table, g = t?.game;
+  const me = t?.seats.findIndex(s => s?.id === state.player.id);
+  if (!g || g.phase !== "bidding" || g.turn !== me || bidTurnKey(t,g) !== bidKey) return toast("Le tour a changé. Attendez votre prochaine annonce.");
+  if (!HAND_ORDER.includes(bidSuit)) return toast("Choisissez d’abord une couleur d’atout");
+  if (!bidOptions.includes(bidAmount)) return toast("Choisissez un montant supérieur à la dernière annonce");
+  if (pendingBid?.key === bidKey) return;
+  clearPendingBid();
+  const id = cmd("action", { version: g.version, action: { type: "bid", amount: bidAmount, suit: bidSuit } });
+  if (!id) return;
+  pendingBid = { id, key: bidKey, timer: setTimeout(() => {
+    if (clearPendingBid(id)) toast("Pas de confirmation reçue. Vérifiez le tour et réessayez.");
+  }, 5000) };
+  syncBidControls();
+}
 function arcadeBid(g, me, t) {
   const last = (g.auction ?? []).filter((a) => a.type === "bid").at(-1);
   const lastTxt = last ? `${e(t.seats[last.seat]?.name ?? "")} : <b>${amountLabel(last.amount)} ${suitHtml(last.suit)}</b>` : "";
@@ -1670,20 +1924,13 @@ function arcadeBid(g, me, t) {
     <input type="hidden" name="amount" value="${bidAmount ?? ""}"><input type="hidden" name="suit" value="${bidSuit ?? ""}">
     <div class="a-stepper">${btn("−", "stepAmount", "teal-btn", 'data-dir="-1" aria-label="Moins"', !bidOptions.length || bidOptions.indexOf(bidAmount) <= 0)}<b class="a-amt">${bidAmount ? amountLabel(bidAmount) : "—"}</b>${btn("+", "stepAmount", "teal-btn", 'data-dir="1" aria-label="Plus"', bidOptions.indexOf(bidAmount) >= bidOptions.length - 1)}</div>
     <div class="bid-suits a-suits">${HAND_ORDER.map((s) => `<button type="button" class="suit-btn ${isRed(s) ? "red" : ""} ${s === bidSuit ? "on" : ""}" data-action="pickSuit" data-suit="${s}" aria-label="Atout ${SUIT_NAMES[s]}" aria-pressed="${s === bidSuit}">${SUITS[s]}</button>`).join("")}</div>
-    <button class="gold-btn announce a-announce" name="go" value="1" ${bidOptions.length && bidSuit ? "" : "disabled"}><span class="a-off">Choisissez un atout</span><span class="a-on">Annoncer</span><b>${bidAmount ? amountLabel(bidAmount) : ""} ${bidSuit ? suitHtml(bidSuit) : ""}</b></button>
+    <button type="button" class="gold-btn announce a-announce" data-action="announceBid" ${bidOptions.length && bidSuit ? "" : "disabled"}><span class="a-off">Choisissez un atout</span><span class="a-on announce-caption">Annoncer</span><b>${bidAmount ? amountLabel(bidAmount) : ""} ${bidSuit ? suitHtml(bidSuit) : ""}</b></button>
     <div class="a-row">${btn("Passer", "pass", "teal-btn")}${btn(g.rules.flyingCounter ? "Contrer" : "Contrer", "counter", "red-btn", "", !canCounter)}</div>
   </form></div>`;
 }
 function bidPanel(g, me, t) {
   if (arcade() && g.rules.variant !== "classique") {
-    // Même règle de montant par défaut que le panneau classique.
-    const options = BIDS.filter((n) => !g.contract || n > g.contract.amount);
-    const key = `${t.gameId}:${g.deal}:${(g.auction ?? []).length}`;
-    if (bidKey !== key || !options.includes(bidAmount)) {
-      bidKey = key;
-      bidAmount = options[0] ?? null;
-    }
-    bidOptions = options;
+    prepareBid(t,g);
     return arcadeBid(g, me, t);
   }
   if (arcade()) return arcadeBid(g, me, t);
@@ -1696,14 +1943,7 @@ function bidPanel(g, me, t) {
     return `<div class="bid-zone">${auctionStrip(g, t, me)}<div class="bid-panel classic-panel"><b class="bp-title"><i>⟡</i>${g.round === 1 ? "Prenez-vous ?" : "Une autre couleur ?"}<i>⟡</i></b><div class="cp-body">${g.turnUp ? `<div class="turnup in-panel"><img ${cardAttrs(g.turnUp)} alt="${cardName(g.turnUp)}"></div>` : ""}
       <div class="cp-side"><div class="cp-choices ${g.round === 1 ? "" : "suits"}">${choices}</div>${btn("Je passe", "pass", "teal-btn wide")}</div></div></div></div>`;
   }
-  const options = BIDS.filter((n) => !g.contract || n > g.contract.amount);
-  // À chaque nouveau tour d'enchère : montant par défaut = le plus bas permis (80, ou juste au-dessus
-  // de la dernière enchère d'un joueur).
-  const key = `${t.gameId}:${g.deal}:${(g.auction ?? []).length}`;
-  if (bidKey !== key || !options.includes(bidAmount)) {
-    bidKey = key;
-    bidAmount = options[0] ?? null;
-  }
+  const options = prepareBid(t,g);
   const canCounter = g.contract && g.contract.seat % 2 !== me % 2;
   return `<div class="bid-zone">${auctionStrip(g, t, me)}
   <form id="bid-form" class="bid-panel" aria-label="Votre annonce">
@@ -1712,7 +1952,7 @@ function bidPanel(g, me, t) {
     <div class="bid-amounts">${options.map((n) => `<button type="button" class="amount ${n === bidAmount ? "on" : ""}" data-action="pickAmount" data-amount="${n}">${amountLabel(n)}</button>`).join("")}</div>
     <div class="bid-suits">${HAND_ORDER.map((s) => `<button type="button" class="suit-btn ${isRed(s) ? "red" : ""} ${s === bidSuit ? "on" : ""}" data-action="pickSuit" data-suit="${s}" aria-label="Atout ${SUIT_NAMES[s]}" aria-pressed="${s === bidSuit}">${SUITS[s]}</button>`).join("")}</div>
     <span class="bp-sep" aria-hidden="true">◆</span>
-    <div class="bid-actions">${btn("Passer", "pass", "teal-btn")}<button class="gold-btn announce" name="go" value="1" ${options.length && bidSuit ? "" : "disabled"}><span>Annoncer</span><b>${bidAmount ? amountLabel(bidAmount) : ""} ${bidSuit ? suitHtml(bidSuit) : ""}</b></button>${btn(g.rules.flyingCounter ? "Contrer<br>à la volée" : "Contrer", "counter", "red-btn", "", !canCounter)}</div>
+    <div class="bid-actions">${btn("Passer", "pass", "teal-btn")}<button type="button" class="gold-btn announce" data-action="announceBid" ${options.length && bidSuit ? "" : "disabled"}><span class="announce-caption">Annoncer</span><b>${bidAmount ? amountLabel(bidAmount) : ""} ${bidSuit ? suitHtml(bidSuit) : ""}</b></button>${btn(g.rules.flyingCounter ? "Contrer<br>à la volée" : "Contrer", "counter", "red-btn", "", !canCounter)}</div>
   </form></div>`;
 }
 // Le bouton « Annoncer 90 ♠ » suit le choix sans redessiner toute la table.
@@ -1793,13 +2033,21 @@ let bannerKey = null,
   bannerUntil = 0;
 let pressing = false,
   pendingRender = false;
-document.addEventListener("pointerdown", () => (pressing = true), true);
+document.addEventListener("pointerdown", () => {
+  clearTimeout(releaseTimer);
+  pressing = true;
+}, true);
 // Jeu d'une carte dès l'appui du doigt (sans attendre le relâchement) : la carte part aussitôt
 // vers le centre, le serveur confirme ensuite et le pli s'affiche.
 let playedOnDown = null,
   lastDownPlay = 0,
   sentCard = null; // carte envoyée, masquée de la main jusqu'à la réponse du serveur (pas de retour visuel)
 const markSent = (card, version) => {
+  const el = document.querySelector(`.hand [data-card="${card}"]`);
+  if (el) {
+    const r = el.getBoundingClientRect();
+    lastPlayRect = { left:r.left, top:r.top, width:r.width, height:r.height, at:performance.now() };
+  }
   sentCard = { card, version, until: Date.now() + 2500 };
   setTimeout(() => sentCard?.card === card && Date.now() >= sentCard.until && (sentCard = null, render()), 2600);
 };
@@ -1813,24 +2061,26 @@ document.addEventListener("pointerdown", (ev) => {
   if (g.phase !== "playing" || g.turn !== me || collection || !g.legal.includes(c) || playedOnDown) return;
   playedOnDown = c;
   lastDownPlay = Date.now();
-  el.classList.add("flying");
-  const r = el.getBoundingClientRect();
-  lastPlayRect = { left: r.left, top: r.top, width: r.width, height: r.height, at: performance.now() };
   markSent(c, g.version);
+  el.classList.add("flying");
   cmd("action", { version: g.version, action: { type: "play", card: c } });
   // Affichage immédiat : la carte quitte la main (sans laisser de trou) et arrive au centre.
   pressing = false;
   render();
   setTimeout(() => playedOnDown === c && (playedOnDown = null), 1500);
 });
-const release = () =>
-  setTimeout(() => {
+let releaseTimer;
+const release = (ev) => {
+  clearTimeout(releaseTimer);
+  // Ne remplaçons pas le bouton entre le relâchement et le clic tactile.
+  releaseTimer = setTimeout(() => {
     pressing = false;
     if (pendingRender) {
       pendingRender = false;
       render();
     }
-  }, 0);
+  }, ev.type === "pointerup" && ev.target.closest?.("#bid-form") ? 150 : 0);
+};
 document.addEventListener("pointerup", release, true);
 document.addEventListener("pointercancel", release, true);
 // Photos des villes (fond des cartes de mise) : chargées seulement quand la carte approche de l'écran.
@@ -1846,7 +2096,8 @@ function lazyPhotos() {
   }
 }
 let lastShape = "",
-  lastShapeNode = null;
+  lastShapeNode = null,
+  dealAnimationUntil = 0;
 function render() {
   if (!state) return;
   if (renderRaf) (cancelAnimationFrame(renderRaf), (renderRaf = 0));
@@ -1861,7 +2112,9 @@ function render() {
   setSound(state.player.settings.sounds);
   const dealKey = g ? t.gameId + ":" + g.deal : null;
   const trickKey = dealKey + ":" + (g?.tricks.length ?? 0);
-  if (dealKey !== lastRenderedDeal) {
+  const newDeal = dealKey !== lastRenderedDeal;
+  const stableDesktop = !!g && desktopCards();
+  if (newDeal) {
     collection = null;
     collectedCards = new Set();
     clearTimeout(collectionTimer);
@@ -1884,8 +2137,12 @@ function render() {
     }, 1200);
   }
   lastTrickKey = trickKey;
-  dealing = !!g && dealKey !== lastRenderedDeal;
-  if (dealing) tone([392, 523, 659], 0.07, 0.035);
+  if (newDeal && g) {
+    dealAnimationUntil = performance.now() + 900;
+    tone([392, 523, 659], 0.07, 0.035);
+    if (stableDesktop) setTimeout(() => { if (lastRenderedDeal === dealKey) render(); }, 920);
+  }
+  dealing = !!g && (newDeal || (stableDesktop && performance.now() < dealAnimationUntil));
   lastRenderedDeal = dealKey;
   if (!g) sheet = null;
   const focus = document.activeElement,
@@ -1901,11 +2158,25 @@ function render() {
   const shape = html.replace(/(data-(?:deadline|countdown)="[^"]*">)[^<]*/g, "$1");
   const app = $("#app");
   if (shape !== lastShape || !app.firstElementChild || app.firstElementChild !== lastShapeNode) {
-    const keep = keepPile(app);
-    snapCards();
-    app.innerHTML = html;
-    playCards();
-    restorePile(app, keep);
+    snapCards(stableDesktop);
+    let patched = false;
+    if (stableDesktop && !newDeal && app.firstElementChild?.matches(".screen.game")) {
+      const template = document.createElement("template");
+      template.innerHTML = html;
+      patched = patchDesktopGame(app.firstElementChild, template.content.firstElementChild, setPileTargets);
+    }
+    if (!patched) {
+      const keep = keepPile(app);
+      app.innerHTML = html;
+      playCards();
+      restorePile(app, keep);
+    } else {
+      if (collection) {
+        const pile = app.querySelector(".trick");
+        if (pile) { pile.__col = collection; pile.__stage = collection.stage; }
+      }
+      playCards(true);
+    }
     lastShape = shape;
     lastShapeNode = app.firstElementChild;
   }
@@ -1931,6 +2202,7 @@ function render() {
     });
   }
   clock();
+  syncBidControls();
   fitBidZone();
 }
 // Ramassage : la pile en cours n'est jamais recréée par un render(). On la garde, on la remet à la place
@@ -1966,14 +2238,26 @@ function restorePile(app, keep) {
 // Sur les écrans bas (portable, petit téléphone), la zone d'annonce est réduite juste assez
 // pour ne jamais passer sous la main ni sous l'indication du tour : aucun défilement.
 function fitBidZone() {
-  const z = $(".bid-zone:not(.watching)"),
-    limit = $(".status-row");
-  if (!z || !limit) return;
-  z.style.removeProperty("scale");
-  const handTop = ($(".hand")?.getBoundingClientRect().top ?? Infinity) - 8;
-  const room = Math.min(limit.getBoundingClientRect().top, handTop) - 4 - z.getBoundingClientRect().top;
-  const need = z.scrollHeight;
-  if (need > room && room > 0) z.style.setProperty("scale", String(Math.max(0.6, room / need)));
+  const z = $(".bid-zone:not(.watching)"), arena = $(".arena"), dock = $(".dock");
+  if (!z || !arena || !dock) return;
+  z.style.removeProperty("top");
+  z.style.setProperty("scale", "1");
+  const area = arena.getBoundingClientRect();
+  const handTop = $(".hand")?.getBoundingClientRect().top ?? innerHeight;
+  const bottom = Math.min(innerHeight, dock.getBoundingClientRect().top, handTop) - 8;
+  const height = z.scrollHeight;
+  const ideal = innerWidth >= 900 && innerHeight >= 600 ? 1.2 : 1;
+  let top = z.getBoundingClientRect().top;
+  // Si l'espace sous le partenaire est trop court, remonter le panneau avant de le réduire.
+  if (bottom - top < height * 0.8) {
+    const shift = Math.min(Math.max(0, top - area.top - 8), Math.max(0, height * 0.8 - (bottom - top)));
+    if (shift > 0) {
+      z.style.setProperty("top", `${Math.max(8, top - area.top - shift)}px`);
+      top = z.getBoundingClientRect().top;
+    }
+  }
+  const room = Math.max(0, bottom - top);
+  if (height) z.style.setProperty("scale", String(Math.max(0.48, Math.min(ideal, room / height))));
 }
 addEventListener("resize", fitBidZone);
 // Retour dans l'application : le serveur revérifie l'éligibilité au bonus (au plus une fois par minute).
@@ -2050,10 +2334,10 @@ function referralModal(r) {
   const link = `${siteOrigin()}/?ref=${r.code}`;
   modal(
     `<div class="ref-box"><div class="cp-icon">🎁</div><h2>Parrainez vos amis</h2>
-    <p>Invitez un ami : dès qu’il a terminé ses 10 premières parties (adresse e-mail vérifiée), vous recevez <b>chacun ${fmt(r.credits)} jetons</b>.</p>
+    <p>Invitez vos amis à rejoindre Belote Prestige et à jouer gratuitement.</p>
     <div class="ref-link"><code>${e(link)}</code></div>
     <div class="row">${btn(`${icon("link")} Copier`, "refCopy", "line-btn", `data-link="${e(link)}" data-credits="${r.credits}"`)}${btn("📤 Partager", "refShare", "gold-btn", `data-link="${e(link)}" data-credits="${r.credits}"`)}</div>
-    <p class="muted small">${r.count ? `${r.count} ami${r.count > 1 ? "s" : ""} parrainé${r.count > 1 ? "s" : ""} · ${fmt(r.count * r.credits)} jetons gagnés` : "Aucun ami parrainé pour l’instant."}</p></div>`,
+    <p class="muted small">${r.count ? `${r.count} ami${r.count > 1 ? "s" : ""} parrainé${r.count > 1 ? "s" : ""}` : "Aucun ami parrainé pour l’instant."}</p></div>`,
     "sheet-modal ref-modal",
   );
 }
@@ -2143,7 +2427,7 @@ async function shareVictory() {
   c.font = "600 54px sans-serif";
   c.fillText(`${fmt(g.scores[me % 2])} à ${fmt(g.scores[1 - (me % 2)])}${t.city ? ` · ${STAKE_LOOK[t.stake]?.[1] ?? t.name}` : ""}`, W / 2, 800);
   const capot = g.history?.some((h) => h.capot && h.contract.seat % 2 === me % 2);
-  const gain = r?.delta > 0 ? `+${fmt(r.delta)} jetons gagnés` : capot ? "avec un capot !" : "";
+  const gain = capot ? "avec un capot !" : "";
   if (gain) {
     c.fillStyle = "#ffd36a";
     c.font = "bold 58px sans-serif";
@@ -2151,7 +2435,7 @@ async function shareVictory() {
   }
   c.fillStyle = "#f6e7b8";
   c.font = "38px sans-serif";
-  c.fillText(code ? "Rejoins-moi : 1 000 jetons offerts !" : "Viens jouer avec moi !", W / 2, 960);
+  c.fillText("Viens jouer avec moi !", W / 2, 960);
   c.font = "32px monospace";
   c.fillText(link.replace(/^https?:\/\//, ""), W / 2, 1010);
   const blob = await new Promise((ok) => cv.toBlob(ok, "image/png"));
@@ -2190,7 +2474,7 @@ function showCall(m) {
   openCall = m.tableId;
   const names = m.players.length > 1 ? `${m.players.slice(0, -1).map(e).join(", ")} et ${e(m.players.at(-1))}` : e(m.players[0] ?? "un joueur");
   modal(
-    `<div class="call-pop"><div class="cp-icon">🃏</div><h2>${m.variant === "classique" ? "Belote classique · " : ""}${m.stake ? `Partie à ${fmt(m.stake)} jetons` : "Partie gratuite"}${m.city ? ` · ${e(m.city)}` : ""}</h2>
+    `<div class="call-pop"><div class="cp-icon">🃏</div><h2>${m.variant === "classique" ? "Belote classique · " : ""}${"Partie gratuite"}${m.city ? ` · ${e(m.city)}` : ""}</h2>
     <p>Voulez-vous jouer avec <b>${names}</b> ?</p>
     <p class="muted small">Réponse attendue <b data-deadline="${m.until}"></b></p>
     <div class="row">${btn("Non merci", "callNo", "line-btn", `data-id="${m.tableId}"`)}${btn(`${icon("cards")} Jouer`, "callYes", "gold-btn", `data-id="${m.tableId}"`)}</div></div>`,
@@ -2441,48 +2725,14 @@ function walletModal() {
     "wallet-modal",
   );
 }
-async function shopModal() {
-  try {
-    setShopConfig(await (await fetch("/api/shop/config")).json());
-  } catch {}
-  await loadApplePrices();
-  const c = shopConfig ?? { packs: [], purchases: false };
-  const open = c.purchases || c.test;
-  const noBuy = iosShopClosed();
-  const acc = state.player.account;
-  const w = state.player.wallet;
-  const founder = c.packs.find((x) => x.founder);
-  const packs = c.packs.filter((x) => !x.founder && !x.item);
-  const villePacks = c.packs.filter((x) => x.item && !(x.once && (state.player.purchases ?? []).some((b) => b.pack === x.id && b.status === "paid"))).sort((a, b) => a.priceCents - b.priceCents);
-  // Après l'offre de lancement : premier achat doublé, une seule fois par compte.
-  const firstDouble = c.firstPurchaseDoubleAfter && Date.now() >= c.firstPurchaseDoubleAfter && !(state.player.purchases ?? []).length;
-  // Écran « Plus de jetons » : le gratuit d'abord, puis l'offre Fondateur, puis les packs.
-  const free = [
-    acc && w.loginBonus ? (wheelReady() || w.loginBonus.next <= Date.now() ? btn("🎡 Roue du jour : un tour vous attend", "wheel", "menu-item") : `<p class="free-line">🎡 Prochain tour de roue dans <b data-countdown="${w.loginBonus.next}"></b></p>`) : "",
-    acc ? btn("🎯 Défis du jour", "challenges", "menu-item") : "",
-  ].join("");
-  modal(
-    `<div class="modal-head"><span class="modal-icon">🪙</span><h2>Plus de jetons</h2></div>
-    <p class="muted">Solde : ${coins(state.player.wallet.balance / 2)}</p>
-    <h3 class="wallet-sub">Gratuit</h3><div class="menu-list wide">${free}</div>
-    ${noBuy ? '<p class="muted small">Les jetons se gagnent en jouant : roue du jour, défis et parties gratuites.</p>' : `${founder && state.player.founderOffer ? `<article class="founder-card"><span class="pack-tag">Lancement · jusqu’au ${new Date(c.founderUntil).toLocaleDateString("fr-FR")}</span><b>Pack Fondateur</b><p>${fmt(founder.credits)} jetons + cadre « Fondateur », qui ne sera plus jamais vendu. Une seule fois par compte.</p>${founder.note ? `<small class="pack-note">${e(founder.note)}</small>` : ""}${btn(open ? (c.test && !c.purchases ? "Acheter (test)" : e(packPrice(founder))) : e(packPrice(founder)), "buy", "gold-btn small", `data-pack="${founder.id}"`, !open)}</article>` : ""}
-    ${firstDouble ? `<p class="free-line">🎉 Premier achat doublé : deux fois plus de jetons sur votre tout premier pack.</p>` : ""}
-    <h3 class="wallet-sub">Packs de jetons</h3>
-    <div class="packs">${packs.map((pk) => `<article class="pack ${/royal/i.test(pk.name) ? "royal" : ""}">${pk.bonus ? `<span class="pack-tag">${e(pk.bonus)}</span>` : ""}${pk.name ? `<small class="pack-name">${e(pk.name)}</small>` : ""}<span class="pack-coins">${"<i class=\"coin\"></i>".repeat(Math.min(4, 1 + Math.round(Math.log10(pk.credits / 500))))}</span><b>${fmt(firstDouble ? pk.credits * 2 : pk.credits)}</b><small>jetons</small>${firstDouble ? `<small class="pack-note">au lieu de ${fmt(pk.credits)}</small>` : pk.note ? `<small class="pack-note">${e(pk.note)}</small>` : ""}
-      ${btn(open ? (c.test && !c.purchases ? "Acheter (test)" : e(packPrice(pk))) : e(packPrice(pk)), "buy", "gold-btn small", `data-pack="${pk.id}"`, !open || !state.player.account)}</article>`).join("")}</div>
-    ${
-      villePacks.length
-        ? `<h3 class="wallet-sub">Packs ville</h3><p class="muted small">Jetons + tapis de la ville offert.</p>
-    <div class="packs">${villePacks.map((pk) => `<article class="pack">${pk.name ? `<small class="pack-name">${e(pk.name)}</small>` : ""}<span class="pack-coins">${"<i class=\"coin\"></i>".repeat(Math.min(4, 1 + Math.round(Math.log10(pk.credits / 500))))}</span><b>${fmt(pk.credits)}</b><small>jetons</small>${pk.note ? `<small class="pack-note">${e(pk.note)}</small>` : ""}
-      ${btn(open ? (c.test && !c.purchases ? "Acheter (test)" : e(packPrice(pk))) : e(packPrice(pk)), "buy", "gold-btn small", `data-pack="${pk.id}"`, !open || !state.player.account)}</article>`).join("")}</div>`
-        : ""
-    }
-    ${!state.player.account ? '<p class="warn">Créez un compte pour acheter des jetons.</p>' : open ? "" : '<p class="warn">Les achats ne sont pas encore ouverts. En attendant : bonus du jour, défis et entraînement gratuit.</p>'}
-    ${c.test && !c.purchases ? '<p class="warn">Mode développement : paiement fictif, jamais disponible en production.</p>' : ""}
-    ${prestigeCard()}
-    <p class="muted small">Achats vérifiés par le serveur (${isIosApp() ? "App Store" : "App Store sur iPhone, Google Play sur Android, paiement sécurisé sur le site"}). Jetons virtuels sans valeur réelle : non échangeables contre de l’argent ou des lots, non transférables entre joueurs, utilisables uniquement dans le jeu. Rétractation de 14 jours sur les jetons non utilisés (conditions de vente). Réservé aux joueurs majeurs.</p>`}`,
-    "sheet-modal",
-  );
+function shopModal(id = "") {
+  const focused = MEMBERSHIP_PLANS.find(p => p.id === id);
+  modal(`<div class="membership-modal-content">
+    <div class="modal-head"><h2>${focused ? "Abonnement " + focused.name : "Choisissez votre formule"}</h2></div>
+    <div class="membership-detail-grid ${focused ? "single" : ""}">${(focused ? [focused] : MEMBERSHIP_PLANS).map(membershipDetail).join("")}</div>
+    ${focused ? btn("Comparer les offres", "shop", "line-btn wide") : ""}
+    <p class="membership-disclaimer">Tarifs prévus. Aucun paiement disponible sur TEST. Les abonnements ne modifient jamais le classement.</p>
+    </div>`, "sheet-modal membership-modal");
 }
 async function historyModal() {
   const id = crypto.randomUUID();
@@ -2496,13 +2746,6 @@ async function historyModal() {
     modal(`<div class="modal-head"><span class="modal-icon">📜</span><h2>Historique des jetons</h2></div><ul class="ledger">${rows || '<li class="empty">Aucun mouvement pour l’instant.</li>'}</ul><p class="muted small">Journal en lecture seule : chaque règlement et chaque récompense ont un identifiant unique.</p>`, "sheet-modal");
   };
   ws.send(JSON.stringify({ id, type: "wallet", data: {} }));
-}
-// Abonnement Membre Prestige : avantages et état (paiement pas encore ouvert).
-function prestigeCard() {
-  const m = state.player.prestige;
-  return `<article class="prestige-card"><b>⭐ Membre Prestige</b>${
-    m ? `<p class="ok">Vous êtes membre jusqu’au ${new Date(m.until).toLocaleDateString("fr-FR")}.</p>` : (isIosApp() ? "<p>Bientôt disponible</p>" : "<p><b>4,99 € / mois</b>, sans engagement · bientôt disponible</p>")
-  }<ul><li>${fmt(m?.daily ?? 500)} jetons offerts chaque jour (avec la roue)</li><li>Cadre et étoile Prestige visibles à la table</li><li>Voix d’annonce : commentateur sportif, voix du Sud</li></ul></article>`;
 }
 // Le plus petit pack qui couvre un manque donné, en bouton direct avec le solde après achat.
 function packSuggest(miss) {
@@ -2524,7 +2767,6 @@ function fundsModal(stake) {
   const w = state.player.wallet;
   const cheaper = state.tables.filter((t) => t.stake < stake && t.available && t.status !== "Partie en cours");
   const free = [
-    w.loginBonus && (wheelReady() || w.loginBonus.next <= Date.now()) ? btn("🎡 Roue du jour : un tour vous attend", "wheel", "menu-item") : "",
     btn("🎯 Défis du jour", "challenges", "menu-item"),
     ...cheaper.slice(0, 2).map((t) => btn(t.stake ? `🏆 Gagner à ${e(t.name)} +${fmt(t.gain ?? t.stake)}` : `⚡ ${e(t.name)}`, "join", "menu-item", `data-table="${t.id}"`)),
   ].join("");
@@ -2697,7 +2939,7 @@ document.addEventListener("click", async (ev) => {
     case "refShare":
     case "refCopy": {
       const link = el.dataset.link;
-      const text = `Viens jouer à la belote avec moi sur Belote Prestige ! On reçoit chacun ${fmt(Number(el.dataset.credits))} jetons après tes 10 premières parties :`;
+      const text = `Viens jouer à la belote avec moi sur Belote Prestige ! Les parties sont gratuites :`;
       // Le lien est passé une seule fois (url) : le partage du téléphone l'ajoute lui-même au texte.
       if (a === "refShare" && navigator.share) navigator.share({ title: "Belote Prestige", text, url: link }).catch(() => {});
       else navigator.clipboard?.writeText(link).then(() => toast("Lien copié"), () => toast(link));
@@ -2719,10 +2961,7 @@ document.addEventListener("click", async (ev) => {
       cmd("fillNow");
       break;
     case "spin":
-      spinWheel();
-      break;
     case "wheel":
-      wheelModal();
       break;
     case "vibra":
       setVibra(!vibra);
@@ -2741,6 +2980,11 @@ document.addEventListener("click", async (ev) => {
       break;
     case "auth":
       go(el.dataset.mode === "register" ? "register" : "login");
+      break;
+    case "retryRanking":
+      rankingAt = 0;
+      rankingError = false;
+      render();
       break;
     case "go":
       if (["home", "tables", "profile", "boutique", "settings"].includes(el.dataset.page) && !el.dataset.f) pageStack = [];
@@ -2907,11 +3151,12 @@ document.addEventListener("click", async (ev) => {
       modal(`<h2>Modifier mon mot de passe</h2><form id="password-form" class="stack">${field("lock", "current", "password", "Mot de passe actuel", 'autocomplete="current-password" required')}${field("lock", "password", "password", "Nouveau mot de passe", 'minlength="8" autocomplete="new-password" required')}<button class="gold-btn wide">Enregistrer</button></form>`, "sheet-modal");
       break;
     case "pickSuit":
+      if (!HAND_ORDER.includes(el.dataset.suit) || pendingBid?.key === bidKey) break;
       bidSuit = el.dataset.suit;
-      el.form.suit.value = bidSuit;
-      el.form.querySelectorAll(".suit-btn").forEach((b) => b.classList.toggle("on", b === el));
-      el.form.querySelector('button[name="go"]').disabled = false;
-      announceLabel(el.form);
+      syncBidControls(el.closest("form"));
+      break;
+    case "announceBid":
+      sendBid();
       break;
     case "oidc":
       oidc(el.dataset.provider);
@@ -2975,26 +3220,41 @@ document.addEventListener("click", async (ev) => {
         go("register");
         break;
       }
-      if (needFunds(stake)) break;
-      ask("playLobby", { stake }, () => toast(`Table à ${fmt(stake)} : en attente de joueurs…`));
+      const d = state.player.ranking?.divisions?.find(x => x.id === STAKE_LOOK[stake]?.[0]);
+      if (!d || (state.player.ranking?.points ?? 200) < d.min) { toast("Classement insuffisant"); break; }
+      ask("playLobby", { stake }, () => toast(`${d.name} : en attente de joueurs…`));
       break;
     }
     case "wallet":
       walletModal();
       break;
+    case "openSeason":
+      closeModal();go("season");break;
+    case "seasonClaim":
+      ask("seasonClaim",{},()=>toast("Récompenses récupérées"));
+      break;
+    case "seasonChoose":
+      ask("seasonChoose",{id:el.dataset.id},()=>toast("Cadeau Royal ajouté à votre collection"));
+      break;
     case "shop":
-      shopModal();
+      shopModal(el.dataset.plan);
       break;
     case "piggyBreak":
-      piggyModal();
       break;
     case "shopFilter":
-      setPage({ ...page, params: { f: el.dataset.f } });
+      setPage({ ...page, params: { ...page.params, f: el.dataset.f } });
       render();
       break;
     case "shopCat":
-      setPage({ ...page, params: { f: "all", cat: el.dataset.cat } });
+      setPage({ ...page, params: { ...page.params, cat: el.dataset.cat === "all" ? undefined : el.dataset.cat } });
       render();
+      scrollTo(0, 0);
+      break;
+    case "shopDetail":
+      boutiqueDetail(el.dataset.id, el.dataset.source);
+      break;
+    case "boutiqueApply":
+      boutiqueApply(el.dataset.id, el.dataset.source);
       break;
     case "shopItem":
       shopItemModal(el.dataset.id);
@@ -3191,19 +3451,17 @@ document.addEventListener("click", async (ev) => {
       const i = bidOptions.indexOf(bidAmount) + Number(el.dataset.dir);
       if (i < 0 || i >= bidOptions.length) break;
       bidAmount = bidOptions[i];
-      el.form.amount.value = bidAmount;
       el.form.querySelector(".a-amt").textContent = amountLabel(bidAmount);
       const [minus, plus] = el.form.querySelectorAll(".a-stepper button");
       minus.disabled = i <= 0;
       plus.disabled = i >= bidOptions.length - 1;
-      announceLabel(el.form);
+      syncBidControls(el.form);
       break;
     }
     case "pickAmount":
+      if (!bidOptions.includes(Number(el.dataset.amount)) || pendingBid?.key === bidKey) break;
       bidAmount = Number(el.dataset.amount);
-      el.form.amount.value = bidAmount;
-      el.form.querySelectorAll(".amount").forEach((b) => b.classList.toggle("on", b === el));
-      announceLabel(el.form);
+      syncBidControls(el.closest("form"));
       break;
     case "take":
       cmd("action", { version: g.version, action: { type: "take", suit: el.dataset.suit } });
@@ -3302,15 +3560,11 @@ let loginDraft = null; // identifiants saisis à la connexion, réutilisés pour
 document.addEventListener("submit", async (ev) => {
   const f = ev.target;
   ev.preventDefault();
+  if (f.id === "bid-form") return sendBid();
   const d = Object.fromEntries(new FormData(f, ev.submitter));
   if (f.classList.contains("shop-item-form") || ADMIN_FORMS.has(f.id)) return (await import("./admin.js")).adminSubmit(f, d);
   try {
     switch (f.id) {
-      case "bid-form":
-        if (!d.suit) return toast("Choisissez d’abord une couleur d’atout");
-        cmd("action", { version: state.table.game.version, action: { type: "bid", amount: Number(d.amount), suit: d.suit } });
-        bidSuit = null;
-        return;
       case "chat-form":
         cmd("chat", { text: d.text });
         f.reset();
@@ -3525,6 +3779,7 @@ async function connect() {
         tone([660, 880], 0.08, 0.05);
         render();
       }
+      const wasBidReply = (msg.type === "ack" || msg.type === "error") && clearPendingBid(msg.id);
       if (msg.type === "ack" && pendingAcks[msg.id]) {
         pendingAcks[msg.id](msg);
         delete pendingAcks[msg.id];
@@ -3548,12 +3803,9 @@ async function connect() {
           try {
             localStorage.removeItem("beloteRef");
           } catch {}
-          ask("referral", { code: refPending }, (r) => toast(`🎁 Parrainé par ${r.referrer} : 1 000 jetons chacun après vos 10 premières parties !`));
+          ask("referral", { code: refPending }, (r) => toast(`Invité par ${r.referrer} !`));
         }
-        if (!wheelShown && wheelReady() && !state.table && !$("#modal").open) {
-          wheelShown = true;
-          setTimeout(() => !$("#modal").open && !state.table && wheelModal(), 800);
-        }
+
         const r = state.table?.reactions?.at(-1);
         if (r && r.id !== lastReactionSeen) {
           lastReactionSeen = r.id;
@@ -3583,7 +3835,7 @@ async function connect() {
         delete pendingAcks[msg.id];
         if (/Solde insuffisant/.test(msg.message)) fundsModal(state.table?.stake ?? 100);
         // Coup envoyé sur un état déjà dépassé : la table vient d'être actualisée, rien à signaler.
-        if (!/Action périmée/.test(msg.message)) toast(msg.message);
+        if (wasBidReply || !/Action périmée/.test(msg.message)) toast(msg.message);
       }
     };
     ws.onmessage = perf
@@ -3639,3 +3891,4 @@ if (location.pathname.replace(/\/$/, "") === "/admin") {
   handleDeepLink();
   connect();
 }
+

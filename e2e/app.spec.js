@@ -68,7 +68,7 @@ async function startPractice(page) {
 async function bid(page, suit, amount) {
   if (amount) await page.locator(`.amount[data-amount="${amount}"]`).click({ timeout: 4000 });
   await page.locator(`.suit-btn[data-suit="${suit}"]`).click({ timeout: 4000 });
-  await page.locator('#bid-form button[name="go"]').click({ timeout: 4000 });
+  await page.locator('#bid-form [data-action="announceBid"]').click({ timeout: 4000 });
 }
 // Plus de partie en invité anonyme : un compte est requis dès l'arrivée.
 async function quickAccount(page) {
