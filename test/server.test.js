@@ -763,6 +763,7 @@ test("revanche : chaque joueur confirme, nouvelles réservations, refus = retour
         await ps[g.turn].command("action", { version: g.version, action });
       }
     }
+    await delay(1100); // limite de 25 commandes par seconde épuisée par la partie jouée à toute vitesse
     for (let i = 0; i < 3; i++) await ps[i].command("rematchVote", { accept: true });
     assert.equal(t.game.phase, "finished", "pas de lancement sans les quatre accords");
     assert.equal(Object.keys(t.rematch.votes).length, 3);
@@ -1110,6 +1111,8 @@ test("Jouer maintenant : revanche relancée, robots de la Maison et absents remp
     const pa = f.app.db.players[a.state.player.id];
     assert.equal(pa.wallet.reserved, 0);
     // A accepte ; B ne répond pas : après le délai, un robot prend sa place et la revanche démarre.
+    // Pause > 1 s : la partie jouée à toute vitesse a épuisé la limite de 25 commandes par seconde.
+    await delay(1100);
     await a.command("rematchVote", { accept: true });
     await a.wait(() => t.game.phase !== "finished");
     assert.equal(t.seats.filter((s) => s.bot).length, 3);
