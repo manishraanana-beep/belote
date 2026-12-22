@@ -36,7 +36,7 @@ Capture pour la vérification : dossier docs/captures-achats/ (1170 × 2532, for
 | offer_frame_couronne_shop | Cadre couronne | 1,99 € | Cadre décoratif autour de votre avatar. | offer_frame_couronne_shop.jpg |
 | offer_frame_etoile | Cadre étoilé | 2,99 € | Cadre décoratif autour de votre avatar. | offer_frame_etoile.jpg |
 | offer_effect_confettis | Confettis tricolores | 0,99 € | Animation décorative affichée quand vous gagnez. | offer_effect_confettis.jpg |
-| offer_effect_or | Pluie d’or | 1,99 € | Animation décorative affichée quand vous gagnez. | offer_effect_or.jpg |
+| offer_effect_jetons | Pluie d’or | 1,99 € | Animation décorative affichée quand vous gagnez. | offer_effect_jetons.jpg |
 | offer_effect_feu | Feu d’artifice doré | 2,99 € | Animation décorative affichée quand vous gagnez. | offer_effect_feu.jpg |
 | offer_emo_02 | Clin d’œil | 0,99 € | Réaction à envoyer pendant les parties. | offer_emo_02.jpg |
 | offer_pack_bistrot | Pack Bistrot | 0,99 € | Pack de réactions à envoyer pendant les parties. | offer_pack_bistrot.jpg |
