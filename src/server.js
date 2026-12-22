@@ -2462,6 +2462,17 @@ export function createApp({
             check(units > 0 || economy.available(p) + units >= 0, "Solde disponible insuffisant");
             economy.post(p, `admin:${randomBytes(9).toString("base64url")}`, "admin", units, { label: clean(d.reason || (units > 0 ? "Crédit manuel" : "Débit manuel"), 120) });
             deliver(p.id, { title: units > 0 ? "Jetons ajoutés" : "Jetons retirés", body: `${Math.abs(amount)} jetons ${units > 0 ? "ajoutés à" : "retirés de"} votre compte par l’administration.`, kind: "admin" });
+          } else if (d.type === "playerPoints") {
+            // Points de classement ajoutés ou retirés à la main, avec un motif, gardés dans le journal du joueur.
+            const p = db.players[d.id];
+            check(p?.accountId, "Joueur introuvable");
+            const amount = Number(d.amount);
+            check(Number.isInteger(amount) && amount !== 0 && Math.abs(amount) <= 100_000, "Nombre de points invalide");
+            const before = p.rating ?? INITIAL_RATING;
+            p.rating = Math.max(0, before + amount);
+            (p.pointsLog ??= []).push({ at: Date.now(), amount: p.rating - before, points: p.rating, reason: clean(d.reason || (amount > 0 ? "Ajout manuel" : "Retrait manuel"), 120) });
+            p.pointsLog = p.pointsLog.slice(-50);
+            deliver(p.id, { title: amount > 0 ? "Points ajoutés" : "Points retirés", body: `${Math.abs(p.rating - before)} points de classement ${amount > 0 ? "ajoutés à" : "retirés de"} votre compte par l’administration.`, kind: "admin" });
           } else if (d.type === "prestige") {
             // Attribuer (ou retirer avec 0 jour) l'abonnement Membre Prestige.
             const p = db.players[d.id];
@@ -2554,6 +2565,8 @@ export function createApp({
             tableId: p.tableId ?? null,
             createdAt: p.createdAt ?? null,
             online: connections.has(p.id),
+            points: p.rating ?? INITIAL_RATING,
+            pointsLog: (p.pointsLog ?? []).slice().reverse(),
             ledger: economy.history(p, 200).map((e) => ({ ...e, amount: toCredits(e.amount), balance: toCredits(e.balance) })),
           }),
         );

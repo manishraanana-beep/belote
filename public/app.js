@@ -2908,7 +2908,7 @@ function joinModal(prefill = {}) {
 }
 // ———————————————————————————————————————————————————————————— interactions
 const ADMIN_ACTIONS = new Set(["tourNew", "tourEdit", "tourAdminBack", "tourPublish", "purchasesResync", "tourDelete", "tourDuplicate", "tourPostpone", "tourCancel", "tourDetails", "adminPrestige", "admin", "adminTab", "adminLogout", "clientOpen", "clientBack", "clientSuspend", "clientDelete", "suspendPlayer", "deleteTable", "backupDownload", "backupNow", "reviewAlert", "cancelGame", "resolveReport", "maintenance"]);
-const ADMIN_FORMS = new Set(["tour-form", "tour-postpone-form", "tour-cancel-form", "client-credit-form", "client-edit-form", "bonus-form", "admin-form"]);
+const ADMIN_FORMS = new Set(["tour-form", "tour-postpone-form", "tour-cancel-form", "client-credit-form", "client-points-form", "client-edit-form", "bonus-form", "admin-form"]);
 document.addEventListener("click", async (ev) => {
   const el = ev.target.closest("[data-action]");
   if (!el || el.disabled) return;
