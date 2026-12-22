@@ -1803,3 +1803,24 @@ test("classement général : points, records de séries, rang personnel et exclu
     assert.ok(d.players.every(x=>!Object.hasOwn(x,"email")&&!Object.hasOwn(x,"accountId")));
   } finally { await f.close(); }
 });
+
+test("diamants : objet débloqué une fois, avatar équipé, solde insuffisant refusé", async () => {
+  const f = await fixture({ env: { BELOTE_LOGIN_BONUS: "0" } });
+  try {
+    const a = await member(f, "diamants@exemple.fr");
+    const p = f.app.db.players[a.state.player.id];
+    await a.command("shopBuy", { id: "avatar-lili" }, "error");
+    p.diamonds = 3;
+    await a.command("shopBuy", { id: "avatar-lili" });
+    assert.equal(p.diamonds, 1);
+    assert.equal(p.avatar, "lili");
+    await a.command("shopBuy", { id: "avatar-lili" }, "error");
+    await a.command("profile", { avatar: "marc" });
+    await a.command("profile", { avatar: "lili" });
+    await a.command("profile", { avatar: "hercule" }, "error");
+    await a.command("shopBuy", { id: "felt-vegas" }, "error");
+    assert.equal(p.diamonds, 1);
+  } finally {
+    await f.close();
+  }
+});

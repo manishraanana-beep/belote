@@ -22,7 +22,7 @@ import { createEconomy, economyConfig, packBonuses, STAKES, toCredits, toUnits }
 import { createProgression, TOURNAMENT_REWARDS } from "./progression.js";
 import { createTournaments, validTimeZone } from "./tournaments.js";
 import { generateVapidKeys, pushConfig, sendFcm, sendWebPush } from "./push.js";
-import { createShop } from "./shop.js";
+import { createShop, PREMIUM_AVATARS } from "./shop.js";
 import { createIntegrity, integrityConfig } from "./integrity.js";
 import { stripeCheckout, stripeEvent, stripePaidSessions, verifyAppleTransaction, verifyGooglePurchase } from "./purchases.js";
 import { createRegistry } from "./registry.js";
@@ -122,7 +122,7 @@ export const REPORT_REASONS = {
 // Les dix avatars classiques (av-01..av-10) sont gratuits (plan jetons/boutique, 30/10) : on vend
 // désormais les cadres, pas les visages.
 const validAvatar = (v, p) =>
-  AVATARS.includes(v) || (typeof v === "string" && v.startsWith("u:") && v === p?.photo);
+  AVATARS.includes(v) || (PREMIUM_AVATARS.some(([a]) => a === v) && !!p?.progress?.owned?.[`avatar-${v}`]) || (typeof v === "string" && v.startsWith("u:") && v === p?.photo);
 const hashPassword = (password, salt) =>
   scryptSync(password, salt, 32).toString("hex");
 export function createApp({
@@ -833,6 +833,11 @@ export function createApp({
       }
       p.stats.games++;
       if (won) p.stats.wins++;
+      // Un diamant toutes les 10 victoires (comptes seulement), à dépenser dans la boutique.
+      if (won && p.accountId && p.stats.wins % 10 === 0) {
+        p.diamonds = (p.diamonds ?? 0) + 1;
+        deliver(p.id, { title: "💎 Nouveau diamant !", body: `${p.stats.wins} victoires : un diamant de plus pour la boutique.`, kind: "admin" });
+      }
       const row = settlement?.rows.find((r) => r.pid === p.id);
       const team = seat % 2;
       const capot = g.history.some((h) => h.contract.amount === 250 && h.made && h.contract.seat % 2 === team);
@@ -1731,8 +1736,13 @@ export function createApp({
       case "seasonChoose":
         chooseSeason(p, String(d.id), shop);
         break;
-      case "shopBuy":
-        throw Error("Fonction désactivée dans la version classée");
+      case "shopBuy": {
+        const it = shop.buyDiamonds(p, String(d.id ?? ""));
+        // Objet acheté = équipé aussitôt.
+        if (it.kind === "avatar") p.avatar = it.id.slice(7);
+        else if (["back", "felt", "frame", "effect"].includes(it.kind)) progression.prog(p).equipped[it.kind] = it.id;
+        break;
+      }
       case "shopGift":
         throw Error("Fonction désactivée dans la version classée");
       case "shopFavorites":
@@ -2628,7 +2638,7 @@ export function createApp({
     ];
     const cardFile =
       /^cards\/(?:[789]|10|[JQKA])[SHCD](?:-200)?\.(?:svg|webp)$/.test(rel) ||
-      (/^avatars\/[a-z-]+\.webp$/.test(rel) && [...AVATARS, ...BOT_AVATARS].includes(rel.slice(8, -5))) ||
+      (/^avatars\/[a-z-]+\.webp$/.test(rel) && ([...AVATARS, ...BOT_AVATARS].includes(rel.slice(8, -5)) || PREMIUM_AVATARS.some(([a]) => a === rel.slice(8, -5)))) ||
       /^fonts\/[a-z0-9-]+\.woff2$/.test(rel) && existsSync(path.join(root, "public", rel)) ||
       /^decor\/[a-z0-9-]+\.(?:svg|webp)$/.test(rel) || rel === "decor/logo-mail.png" ||
       /^shop\/(?:avatars|emoji|backs|felts|frames)\/[a-z0-9-]+\.webp$/.test(rel) ||
