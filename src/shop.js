@@ -35,10 +35,10 @@ export const SHOP_ITEMS = [
   // Dos de cartes par ville.
   ...CITIES.map((v) => ({ id: `back-${v}`, cat: "back", ville: v, gamme: GAMME[v], name: `Dos ${CITY_NAME[v]}`, price: { paris: 2000, cannes: 4000, monaco: 10000, dubai: 20000, vegas: 75000 }[v], img: `/shop/backs/back-${CITY_COLOR[v]}.webp` })),
   // Cadres par ville (le dernier, animé, pour Las Vegas) + 3 cadres génériques.
-  ...CITIES.map((v) => ({ id: `frame-v-${v}`, cat: "frame", ville: v, gamme: GAMME[v], name: v === "vegas" ? "Cadre animé Las Vegas" : `Cadre ${CITY_NAME[v]}`, price: { paris: 3000, cannes: 5000, monaco: 15000, dubai: 25000, vegas: 150000 }[v], img: CITY_FRAME_IMG[v] })),
+  ...CITIES.map((v) => ({ id: `frame-v-${v}`, cat: "frame", ville: v, gamme: GAMME[v], name: `Cadre ${CITY_NAME[v]}`, price: { paris: 3000, cannes: 5000, monaco: 15000, dubai: 25000, vegas: 150000 }[v], img: CITY_FRAME_IMG[v] })),
   { id: "frame-dore", cat: "frame", ville: null, gamme: "Classique", name: "Cadre doré", price: 5000, img: "/shop/frames/cadre-or-1.webp" },
   { id: "frame-couronne-shop", cat: "frame", ville: null, gamme: "Rare", name: "Cadre couronne", price: 10000, img: "/shop/frames/cadre-roi-1.webp" },
-  { id: "frame-etoile", cat: "frame", ville: null, gamme: "Prestige", name: "Cadre étoilé animé", price: 50000, img: "/shop/frames/cadre-or-2.webp" },
+  { id: "frame-etoile", cat: "frame", ville: null, gamme: "Prestige", name: "Cadre étoilé", price: 50000, img: "/shop/frames/cadre-or-2.webp" },
   // Effets de victoire.
   { id: "effect-confettis", cat: "effect", ville: null, gamme: "Classique", name: "Confettis tricolores", price: 3000 },
   { id: "effect-jetons", cat: "effect", ville: null, gamme: "Rare", name: "Pluie de jetons", price: 15000 },

@@ -2913,3 +2913,14 @@ button.prestige-challenge:active { transform: translateY(1px); }
   .boutique-detail .catalog-detail-art.kind-felt {height:180px;}
 }
 @media (prefers-reduced-motion:reduce) {.shop-redesign .boutique-category {transition:none;}}
+
+/* Cadres de la boutique (images de Jacques, 22/12) : ouvertures calées sur l'avatar. */
+.frame-dore { --frame-img: url(/shop/frames/cadre-or-1.webp); --fw: 129.99%; --fh: 128.66%; --fl: -14.23%; --ft: -14.33%; }
+.frame-couronne-shop { --frame-img: url(/shop/frames/cadre-roi-1.webp); --fw: 132.04%; --fh: 134.52%; --fl: -15.25%; --ft: -22.65%; }
+.frame-etoile { --frame-img: url(/shop/frames/cadre-or-2.webp); --fw: 128.00%; --fh: 130.67%; --fl: -13.50%; --ft: -15.33%; }
+.frame-v-paris { --frame-img: url(/shop/frames/cadre-or-3.webp); --fw: 132.39%; --fh: 135.98%; --fl: -15.55%; --ft: -17.33%; }
+.frame-v-cannes { --frame-img: url(/shop/frames/cadre-roi-2.webp); --fw: 121.20%; --fh: 122.38%; --fl: -9.89%; --ft: -10.71%; }
+.frame-v-monaco { --frame-img: url(/shop/frames/cadre-roi-3.webp); --fw: 125.75%; --fh: 130.67%; --fl: -12.02%; --ft: -13.55%; }
+.frame-v-dubai { --frame-img: url(/shop/frames/cadre-or-4.webp); --fw: 123.59%; --fh: 128.66%; --fl: -10.83%; --ft: -13.57%; }
+.frame-v-vegas { --frame-img: url(/shop/frames/cadre-or-5.webp); --fw: 129.99%; --fh: 131.70%; --fl: -13.98%; --ft: -15.20%; }
+.catalog-art > img.catalog-frame-only { width: 96px; height: 96px; max-width: 100%; }

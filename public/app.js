@@ -393,10 +393,10 @@ function boutiqueItems() {
   const portraits = AVATARS.map(id => ({id, name:AVATAR_LABELS[id], kind:"avatar", source:"avatar", owned:true, img:avatarUrl(id)}));
   const reactions = REACTIONS.map(x => ({...x, name:REACTION_NAMES[x.id] ?? x.text, kind:"emoji", source:"reaction", owned:true}));
   // Catalogue épuré : les récompenses de progression n'apparaissent que gagnées ; un objet de la boutique
-  // n'apparaît que possédé ou à gagner dans la saison (plus de doublons, de cases vides ni d'objets « À venir »).
+  // apparaissent tous (chacun a désormais sa propre image) ; doublons de nom retirés.
   const reward = id => state.player.season?.rewards?.some(r => r.id === id);
   const seen = new Set();
-  const shown = [...fromProgress.filter(x => x.owned), ...fromShop.filter(x => x.owned || reward(x.id))]
+  const shown = [...fromProgress.filter(x => x.owned), ...fromShop]
     .filter(x => { const k = x.kind + ":" + x.name; if (seen.has(k)) return false; seen.add(k); return true; });
   return [...portraits, ...reactions, ...shown];
 }
@@ -430,6 +430,7 @@ function shopCategoryArt(cat) {
 function shopVisual(it) {
   if (it.source === "reaction") return `<span class="catalog-big-emoji" aria-hidden="true">${it.emoji}</span>`;
   if (it.source === "progress" && it.kind === "back" && !it.img) return `<span class="catalog-pattern ${it.id}"><i class="swatch ${it.id}"></i><i class="swatch ${it.id}"></i><i class="swatch ${it.id}"></i></span>`;
+  if (it.kind === "frame" && it.img) return shopImg(it.img, "catalog-frame-only"); // cadre seul, sans visage
   if (it.kind === "frame") return `<span class="pv-avatar ${it.id}"><span class="seat-avatar">${avatar(state.player.avatar)}</span></span>`;
   if (it.kind === "reaction") return `<span class="catalog-pack">${(it.includes ?? []).slice(0,4).map(id => shopImg("/shop/emoji/"+id+".webp")).join("")}</span>`;
   if (it.kind === "effect") return `<span class="catalog-big-emoji" aria-hidden="true">${EFFECT_ICON[it.id] ?? "✨"}</span>`;
