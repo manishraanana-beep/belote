@@ -392,7 +392,13 @@ function boutiqueItems() {
   const fromShop = catalog.map(x => ({...x, source:"shop"}));
   const portraits = AVATARS.map(id => ({id, name:AVATAR_LABELS[id], kind:"avatar", source:"avatar", owned:true, img:avatarUrl(id)}));
   const reactions = REACTIONS.map(x => ({...x, name:REACTION_NAMES[x.id] ?? x.text, kind:"emoji", source:"reaction", owned:true}));
-  return [...portraits, ...reactions, ...fromProgress, ...fromShop];
+  // Catalogue épuré : les récompenses de progression n'apparaissent que gagnées ; un objet de la boutique
+  // n'apparaît que possédé ou à gagner dans la saison (plus de doublons, de cases vides ni d'objets « À venir »).
+  const reward = id => state.player.season?.rewards?.some(r => r.id === id);
+  const seen = new Set();
+  const shown = [...fromProgress.filter(x => x.owned), ...fromShop.filter(x => x.owned || reward(x.id))]
+    .filter(x => { const k = x.kind + ":" + x.name; if (seen.has(k)) return false; seen.add(k); return true; });
+  return [...portraits, ...reactions, ...shown];
 }
 function shopGroup(it) {
   return ["frame","avatar"].includes(it.kind) ? "avatar" : ["emoji","reaction","effect"].includes(it.kind) ? "emoji" : it.kind;
@@ -411,7 +417,7 @@ function shopStateLabel(it) {
   if (it.owned) return "Disponible";
   if (it.source === "progress") return it.unlock?.type === "challenge" ? "À venir" : (it.unlock?.label || "À débloquer");
   const reward = state.player.season?.rewards.find(r => r.id === it.id);
-  return reward ? `Saison · palier ${reward.at}` : "À venir";
+  return reward ? `À gagner au niveau ${reward.at}` : "À débloquer";
 }
 const shopImg = (src, cls = "") => `<img class="${cls}" src="${e(src)}" alt="" loading="lazy" decoding="async" draggable="false">`;
 function shopCategoryArt(cat) {
@@ -483,11 +489,10 @@ function boutiquePage() {
   const content = root ? `<div class="boutique-categories">${BOUTIQUE_CATS.map(c=>`<button type="button" data-action="shopCat" data-cat="${c.id}" class="boutique-category category-${c.id}"><span class="category-art">${shopCategoryArt(c.id)}</span><span class="category-copy"><span><b>${c.name}</b><small>${c.subtitle}</small></span><span class="category-link" aria-hidden="true">${icon("chevron")}</span></span></button>`).join("")}</div>` : cat ? groups.map(([kind,title]) => section(filtered.filter(x => !kind || x.kind === kind),groups.length>1?title:"")).join("") : BOUTIQUE_CATS.map(c=>section(filtered.filter(x=>shopGroup(x)===c.id),c.name)).join("");
   const header = root
     ? `<div class="shop-toolbar shop-root-toolbar"><h2>Votre style de jeu</h2><button type="button" class="shop-collection-btn" data-action="shopFilter" data-f="owned">${icon("cards")}<span>Ma collection</span><small>${count}</small>${icon("chevron","tiny")}</button></div>`
-    : `<div class="shop-toolbar shop-back-toolbar"><button type="button" class="shop-back-link" data-action="go" data-page="boutique">${icon("back","tiny")} Boutique</button><button class="shop-compare" type="button" data-action="shop">Abonnements ${icon("chevron","tiny")}</button></div>${catTabs}${collection}`;
+    : `<div class="shop-toolbar shop-back-toolbar"><button type="button" class="shop-back-link" data-action="go" data-page="boutique">${icon("back","tiny")} Boutique</button></div>${catTabs}${collection}`;
   return shell(`<div class="shop-head boutique-head">${coinHead()}<header class="boutique-intro"><h1>${root?"Boutique Prestige":cat?.name??"Ma collection"}</h1></header></div>
     ${header}
     ${content || '<div class="boutique-empty">Aucun objet dans ce rayon de votre collection.<br>Découvrez les autres objets en sélectionnant « Tous les objets ».</div>'}
-    ${root ? membershipSection() : ""}
   `, {backBtn:false,tabs:true,cls:"page-boutique page-coinhead shop-redesign"});
 }
 function boutiqueFind(id,source) { return boutiqueItems().find(x => x.id === id && x.source === source); }
