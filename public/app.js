@@ -3472,6 +3472,11 @@ document.addEventListener("click", async (ev) => {
       cmd("action", { version: g.version, action: { type: "take", suit: el.dataset.suit } });
       break;
     case "pass":
+      // Un double clic ne doit pas envoyer deux « Passe » (le second arrivait hors tour).
+      if (el.disabled) break;
+      el.disabled = true;
+      cmd("action", { version: g.version, action: { type: a } });
+      break;
     case "counter":
     case "surcounter":
       cmd("action", { version: g.version, action: { type: a } });
