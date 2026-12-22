@@ -222,8 +222,7 @@ function countUp() {
 // Arrivée d'une carte au centre : elle part de la main (ou de l'avatar du joueur) et se pose en glissant.
 let lastPlayRect = null;
 function animateTrick() {
-  if (!state.player.settings.animations || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-  const stable = desktopCards();
+  if (!state.player.settings.animations) return;
   for (const el of document.querySelectorAll(".trick:not(.collecting) .tcard:not(.seen):not(.flying)")) {
     const rel = Number(/p(\d)/.exec(el.className)?.[1] ?? 0);
     let from = null;
@@ -237,13 +236,15 @@ function animateTrick() {
       dy = from.top + from.height / 2 - (to.top + to.height / 2);
     const start = rel === 0 ? Math.min(1.25, (from.width || to.width) / to.width) : 0.45;
     el.classList.add("flying");
-    const anim = el.animate(stable ? [
-        { translate: `${dx}px ${dy}px`, scale: String(start), opacity: rel === 0 ? 1 : 0.4 },
-        { translate: "0px 0px", scale: "1", opacity: 1 }
-      ] : [
+    el.style.animation = "none";
+    const anim = el.animate(
+      [
         { transform: `translate(${dx}px, ${dy}px) rotate(${rel === 0 ? -8 : rel === 1 ? -25 : 25}deg) scale(${start})`, opacity: rel === 0 ? 1 : 0.4 },
-        { transform: "none", opacity: 1 }
-      ], { duration: rel === 0 ? 440 : 500, easing: "cubic-bezier(.22,.61,.36,1)" });
+        { transform: "none", opacity: 1 },
+      ],
+      { duration: rel === 0 ? 440 : 500, easing: "cubic-bezier(.22,.61,.36,1)" },
+    );
+    // Carte posée : marquée « seen » avant de retirer le blocage, sinon l'animation CSS playIn se rejoue (saut).
     anim.onfinish = anim.oncancel = () => {
       el.classList.remove("flying");
       el.classList.add("seen");

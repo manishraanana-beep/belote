@@ -52,14 +52,8 @@ const slide = (el, from, ms, stable = false) => {
     dy = from.y - to.y;
   if (Math.abs(dx) < 1 && Math.abs(dy) < 1) return;
   const anim = el.animate([{ translate: `${dx}px ${dy}px` }, { translate: "0px 0px" }], { duration: ms, easing: EASE });
-  handSlides.set(el, anim);
   el.style.willChange = "translate";
-  anim.onfinish = anim.oncancel = () => {
-    if (handSlides.get(el) === anim) {
-      handSlides.delete(el);
-      el.style.removeProperty("will-change");
-    }
-  };
+  anim.onfinish = anim.oncancel = () => el.style.removeProperty("will-change");
 };
 
 // À appeler juste après app.innerHTML = html.
