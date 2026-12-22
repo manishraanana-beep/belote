@@ -896,13 +896,6 @@ function playHero() {
 function challengeArt() {
   return '<img class="prestige-challenge-art" src="/decor/prestige-series.webp" alt="" draggable="false">';
 }
-function seasonMonth(s) {return new Date(s.start).toLocaleDateString("fr-FR",{month:"long",year:"numeric",timeZone:"UTC"});}
-function seasonTeaser(shop = false) {
-  const s = state.player.season;
-  if (!s) return "";
-  return `<button class="prestige-challenge season-banner" data-action="go" data-page="season" type="button">
-    <img class="prestige-challenge-art" src="${e(s.art)}" alt="" draggable="false"><span class="prestige-challenge-copy"><b>${e(s.name)}</b><span class="prestige-challenge-desc">${s.level} / 10 paliers · ${s.xp} XP</span><progress max="3000" value="${s.xp}" aria-label="Progression de saison"></progress><span class="prestige-challenge-cta">Collection de saison ${icon("chevron","tiny")}</span></span></button>`;
-}
 function challengeBanners() {
   const progress = state.player.winSeries ?? { current: 0, best: 0 };
   const status = progress.current > 0 ? `${fmt(progress.current)} victoire${progress.current === 1 ? "" : "s"} de suite` : "Enchaînez les victoires";
@@ -915,22 +908,6 @@ function challengeBanners() {
       </button>
     </div>
   </section>`;
-}
-function seasonReward(r) {
-  const label=r.owned?"Acquis":!r.unlocked?`Palier ${r.at}`:!r.eligible?"Pass requis":"À récupérer";
-  return `<div class="season-reward tier-${r.tier} ${r.owned?"reward-owned":""}"><span class="reward-art">${shopVisual({...r, source:"shop"})}</span><div><small>${r.tier==="free"?"Gratuit":r.tier==="prestige"?"Prestige":"Royal"}</small><b>${e(r.name)}</b><span>${r.owned?"✓ ":""}${label}</span></div></div>`;
-}
-function seasonPage() {
-  const s=state.player.season;
-  if(!s) return shell('<p>La saison est en cours de chargement.</p>',{tabs:true,cls:"page-season"});
-  const claim=s.rewards.some(r=>r.unlocked&&r.eligible&&!r.claimed&&!r.owned);
-  return shell(`<section class="season-hero luxe-panel"><div class="season-hero-art"><img src="${e(s.art)}" alt=""></div><div class="season-hero-copy"><small>PASS DE SAISON · ${e(seasonMonth(s))}</small><h1>${e(s.name)}</h1><p>Chaque partie terminée compte, même en cas de défaite : +100 XP.</p><div class="season-progress"><b>${s.xp} / 3 000 XP</b><span>Palier ${s.level} / 10</span><progress max="3000" value="${s.xp}"></progress></div><div class="season-actions">${btn("▶ Jouer","quick","gold-btn")}${btn("Comparer les pass","shop","line-btn")}</div></div></section>
-    <header class="season-section-head"><h2>Vos récompenses</h2><span>Fin le ${new Date(s.end-1).toLocaleDateString("fr-FR",{day:"numeric",month:"long",timeZone:"UTC"})} · Pass ${s.tier==="free"?"Gratuit":s.tier==="prestige"?"Prestige":"Royal"}</span></header>
-    ${claim?btn("Récupérer mes récompenses","seasonClaim","gold-btn wide"):""}
-    <div class="season-levels">${Array.from({length:10},(_,i)=>i+1).map(n=>`<article class="season-level ${s.level>=n?"level-complete":""}"><header><b>Palier ${n}</b><small>${n*300} XP ${s.level>=n?"✓":""}</small></header>${s.rewards.filter(r=>r.at===n).map(seasonReward).join("")}</article>`).join("")}</div>
-    <section class="royal-gift luxe-panel"><div><h2>♛ Le cadeau Royal</h2><p>${s.choice?"Votre cadeau du mois a été choisi.":"Un objet premium au choix chaque mois, parmi les collections passées."}</p></div><div class="gift-grid">${s.choices.map(r=>`<article>${shopVisual({...r,source:"shop"})}<b>${e(r.name)}</b>${r.owned?'<small>Acquis</small>':s.tier==="royal"&&!s.choice?btn("Choisir","seasonChoose","gold-btn small",`data-id="${e(r.id)}"`):'<small>Royal</small>'}</article>`).join("")}</div>${s.tier!=="royal"?btn("Découvrir Royal","shop","line-btn",'data-plan="royal"'):""}</section>
-    <section><h2 class="section">Collections du club</h2><div class="season-archives">${s.archive.map(x=>`<article><img src="${e(x.art)}" alt=""><b>${e(x.name)}</b><small>${x.level?x.level+"/10 paliers": "Collection à découvrir"}</small></article>`).join("")}</div></section>
-    <p class="prestige-note">Vos XP de saison sont indépendants du classement. Les objets acquis restent dans votre boutique. L’entraînement ne compte pas.</p>`,{tabs:true,cls:"page-season"});
 }
 function challengePage() {return shell(seriesCard(),{tabs:true,cls:"page-prestige-challenge"});}
 function seriesCard() {
