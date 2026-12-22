@@ -88,6 +88,9 @@ async function openClient(id) {
       <div class="client-head">${avatar(c.avatar)}<div><b>${e(c.name)}</b><small>${e(c.tag ?? "")} · ${c.online ? "en ligne" : "hors ligne"}${c.banned ? " · <b>suspendu</b>" : ""}</small><small>${c.account ? `${e(c.account.email)} · ${c.account.verified ? "e-mail vérifié" : "e-mail non vérifié"}${c.account.providers.length ? " · " + c.account.providers.map(e).join(", ") : ""}` : "Invité sans compte"}</small></div></div>
       <div class="admin-stats"><div><b>${c.stats.games}</b><small>parties</small></div><div><b>${c.stats.wins ?? 0}</b><small>victoires</small></div></div>
       <div class="row">${c.account ? `${c.prestige ? `<small>⭐ Prestige jusqu’au ${new Date(c.prestige.until).toLocaleDateString("fr-FR")}</small>` : ""}${btn("⭐ Prestige +30 j", "adminPrestige", "chip-btn", `data-id="${c.id}" data-days="30"`)}${c.prestige ? btn("Retirer Prestige", "adminPrestige", "chip-btn", `data-id="${c.id}" data-days="0"`) : ""}` : ""}</div>
+      <h4>Points de classement : ${fmt(c.points ?? 0)}</h4>
+      ${c.account ? `<form id="client-points-form" class="form inline"><input type="hidden" name="cid" value="${c.id}"><label>Points (négatif pour retirer)<input name="amount" type="number" step="1" min="-100000" max="100000" required></label><label>Motif<input name="reason" maxlength="120" placeholder="Geste commercial"></label><button class="pill small">Valider</button></form>
+      <div class="client-points">${(c.pointsLog ?? []).map((x) => `<div class="admin-row"><span>${when(x.at)} · ${e(x.reason)}</span><span class="${x.amount < 0 ? "neg" : "pos"}">${x.amount > 0 ? "+" : ""}${fmt(x.amount)} → ${fmt(x.points)}</span></div>`).join("")}</div>` : "<p class=\"muted small\">Invité sans compte : pas de classement.</p>"}
       <h4>Fiche</h4>
       <form id="client-edit-form" class="form"><input type="hidden" name="cid" value="${c.id}">
         <div class="form-grid"><label>Pseudo<input name="name" value="${e(c.name)}" minlength="2" maxlength="24" required></label><label>Avatar<input name="avatar" value="${e(c.avatar)}" maxlength="8"></label>
@@ -344,6 +347,10 @@ export async function adminSubmit(f, d) {
       case "client-credit-form":
         if (await adminRequest({ type: "playerCredit", id: d.cid, amount: Number(d.amount), reason: d.reason }))
           toast("Solde mis à jour");
+        return;
+      case "client-points-form":
+        if (await adminRequest({ type: "playerPoints", id: d.cid, amount: Number(d.amount), reason: d.reason }))
+          toast("Points mis à jour");
         return;
       case "client-edit-form":
         if (await adminRequest({ type: "playerUpdate", id: d.cid, name: d.name, avatar: d.avatar, ...(d.email !== undefined ? { email: d.email, verified: d.verified === "on" } : {}), ...(d.password ? { password: d.password } : {}) }))

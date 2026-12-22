@@ -2366,6 +2366,8 @@ button.prestige-challenge:active { transform: translateY(1px); }
 /* Le panneau est cliquable même sur un écran bas : pas d'animation du formulaire sous le doigt.
    Le tapis et la main gardent leur ordre de superposition pendant le jeu des cartes. */
 .screen.game.bidding-me > .arena { z-index: 11; }
+/* La barre du haut (logo, points, menu) reste visible et cliquable pendant sa propre annonce. */
+.screen.game.bidding-me > .game-top { z-index: 13; }
 /* Pendant son annonce, le joueur voit toujours sa main (au-dessus du tapis, sans capter les touches). */
 .screen.game.bidding-me > .dock { z-index: 12; pointer-events: none; }
 .screen.game.bidding-me > .dock button { pointer-events: auto; }
@@ -2925,3 +2927,5 @@ button.prestige-challenge:active { transform: translateY(1px); }
 .frame-v-vegas { --frame-img: url(/shop/frames/cadre-or-5.webp); --fw: 129.99%; --fh: 131.70%; --fl: -13.98%; --ft: -15.20%; }
 .catalog-art > img.catalog-frame-only { width: 96px; height: 96px; max-width: 100%; }
 .diamond-balance { margin: 4px 0 0; text-align: center; color: #ffe1a1; font-weight: 700; }
+/* Écran bas : la bulle « À vous d'annoncer » cachait les couleurs d'atout ; l'anneau de l'avatar garde le temps. */
+@media (max-height: 560px) { .screen.game.bidding-me .turn-pill { display: none; } }
