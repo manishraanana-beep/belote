@@ -66,7 +66,7 @@ const EURO = { 1: [99, "0,99 €"], 2: [99, "0,99 €"], 3: [199, "1,99 €"], 4
 export const EURO_OFFERS = [
   ...SHOP_ITEMS.filter((it) => it.price || it.diamonds).map((it) => {
     const [priceCents, price] = EURO[diamondsOf(it)];
-    return { id: `offer-${it.id}`, name: it.name, credits: 0, price, priceCents, items: [it.id], once: true };
+    return { id: `offer-${it.id === "effect-jetons" ? "effect-or" : it.id}`, name: it.name, credits: 0, price, priceCents, items: [it.id], once: true };
   }),
   { id: "offer-avatars-12", name: "Pack 12 avatars", credits: 0, price: "2,99 €", priceCents: 299, items: PREMIUM_AVATARS.map(([v]) => `avatar-${v}`), once: true },
 ];
