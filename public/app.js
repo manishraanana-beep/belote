@@ -1087,7 +1087,7 @@ function profilePage() {
     <div class="list">${p.history.slice(0, 3).map(gameRow).join("") || '<p class="empty">Votre première partie vous attend.</p>'}</div>
     ${p.history.length > 3 ? btn("Voir tout l’historique", "go", "text-link", 'data-page="history"') : ""}
     <div class="menu-card">
-      ${menuLink("coin", "Portefeuille", "wallet")}${menuLink("users", "Amis", "friends")}${menuLink("target", "Défis du jour", "challenges")}${menuLink("trophy", "Niveau et badges", "progress")}${menuLink("star", "Personnalisation", "go", 'data-page="boutique" data-f="owned"')}${menuLink("chart", "Mes parties", "go", 'data-page="history"')}
+      ${menuLink("users", "Amis", "friends")}${menuLink("target", "Défis du jour", "challenges")}${menuLink("trophy", "Niveau et badges", "progress")}${menuLink("star", "Personnalisation", "go", 'data-page="boutique" data-f="owned"')}${menuLink("chart", "Mes parties", "go", 'data-page="history"')}
     </div>`,
     { tabs: true, backBtn: false, right: btn(icon("menu"), "go", "round-btn", 'data-page="settings" aria-label="Réglages"') },
   );
@@ -1179,7 +1179,7 @@ function fairPage() {
   return shell(
     `<h1 class="page-title">Jeu équitable</h1>
     <div class="text-card"><h3>Le hasard n’est jamais réglé</h3><p>Chaque donne est mélangée par le serveur avec un générateur de hasard cryptographique (<code>crypto.randomInt</code>), le même type de hasard que celui utilisé en sécurité informatique. Personne ne peut le prévoir ni l’influencer.</p>
-    <p>Les donnes, les robots et les offres ne dépendent <b>jamais</b> de votre solde, de vos pertes ou de vos achats.</p>
+    <p>Les donnes, les robots et les offres ne dépendent <b>jamais</b> de votre classement, de vos défaites ou de vos achats.</p>
     <h3>Les robots</h3><p>Les robots sont toujours signalés par le badge <b>ROBOT</b>. Ils ne voient que ce qu’un joueur humain voit à leur place : leur main et les cartes jouées, jamais les cartes cachées.</p>
     <p>Tous les robots, partenaires comme adversaires, suivent le même système d’annonces (100 : maître à l’atout ; 90 : je cherche le Valet ou le 9 ; 80 : deux As), expliqué dans les règles.</p>
     <h3>Compétition</h3><p>Les parties sont gratuites, sans mise. Le classement reflète les résultats des joueurs.</p></div>
@@ -1397,7 +1397,7 @@ function tournamentPage() {
       <li>Coupure de connexion : reprise possible pendant ${Math.round(t.rules.reconnectSeconds / 60) || 1} min ; au-delà de ${Math.round(t.rules.forfeitSeconds / 60)} min d’absence ou en cas d’abandon, l’équipe perd par forfait.</li>
       <li>Temps de jeu dépassé : passe aux enchères, carte autorisée la plus forte au jeu. Aucun robot ne participe.</li>
       <li>Équipes insuffisantes (moins de ${t.minTeams}) : ${t.insufficient === "cancel" ? "tournoi annulé" : t.insufficient === "bots" ? "tableau complété avec des robots" : `report de ${t.postponeMinutes} min`}, inscrits prévenus.</li>
-      <li>Aucune mise : les rencontres ne débitent aucun jeton.</li>
+      <li>Aucune mise : les rencontres sont gratuites.</li>
     </ul>
     <p class="hint mid">Heure de référence : ${new Date(t.start).toLocaleString("fr-FR", { timeZone: t.timeZone, hour: "2-digit", minute: "2-digit", timeZoneName: "short" })} (${e(t.timeZone)})</p>`,
     { vip: true, sub: "Tournoi", cls: "page-tour" },
@@ -2833,7 +2833,7 @@ function progressModal() {
   modal(
     `<div class="modal-head"><span class="modal-icon">🏅</span><h2>Niveau d’activité</h2></div>
     ${levelBar(pr.level)}
-    <p class="muted small">Le niveau récompense la participation : il ne mesure pas la force de jeu et ne se perd jamais, même si vous perdez des jetons.</p>
+    <p class="muted small">Le niveau récompense la participation : il ne mesure pas la force de jeu et ne se perd jamais, même si vous perdez des parties.</p>
     <div class="stat-row light"><div><b>${pr.finished}</b><small>parties terminées</small></div><div><b>${pr.wins}</b><small>victoires</small></div><div><b>${pr.badges.filter((b) => b.at).length}</b><small>badges</small></div></div>
     <h3>Badges</h3><div class="badges">${pr.badges.map((b) => `<div class="badge ${b.at ? "on" : ""}"><span>${b.icon}</span><b>${e(b.name)}</b><small>${b.at ? new Date(b.at).toLocaleDateString("fr-FR") : e(b.hint)}</small></div>`).join("")}</div>`,
     "sheet-modal",
