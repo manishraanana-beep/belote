@@ -325,7 +325,7 @@ const isIosApp = () => !!(window.Capacitor?.isNativePlatform?.() && window.Capac
 let applePrices = {}; // id du pack (« pack-10000 ») → prix localisé fourni par l'App Store
 async function loadApplePrices() {
   const plugin = isIosApp() ? window.Capacitor.Plugins?.NativePurchases : null;
-  const ids = (shopConfig?.packs ?? []).map((x) => x.id.replace(/-/g, "_"));
+  const ids = [...(shopConfig?.packs ?? []), ...(shopConfig?.euroOffers ?? [])].map((x) => x.id.replace(/-/g, "_"));
   if (!plugin?.getProducts || !ids.length) return;
   try {
     const r = await plugin.getProducts({ productIdentifiers: ids, productType: "inapp" });
@@ -513,10 +513,18 @@ function boutiqueDetail(id, source) {
     action = have >= it.diamonds
       ? btn(`Débloquer pour 💎 ${it.diamonds}`, "diamondBuy", "gold-btn wide", `data-id="${e(id)}"`)
       : `<p class="catalog-detail-note">${icon("lock")} Il vous manque ${it.diamonds - have} 💎. Un diamant toutes les 10 victoires.</p>`;
+    action += euroOffers(it);
   }
   else action = `<p class="catalog-detail-note">${icon("lock")} ${e(shopStateLabel(it))}</p>`;
   const preview = (it.source === "shop" && ["felt","back","emoji","frame","reaction","effect","avatar"].includes(it.kind)) || it.source === "avatar" || it.source === "progress" && it.kind === "frame" ? shopPreview(it) : `<div class="catalog-detail-art kind-${it.kind}">${shopVisual(it)}</div>`;
   modal(`<div class="shop-modal boutique-detail"><header class="catalog-detail-head"><h2>${e(it.name)}</h2><span class="catalog-status status-${active?"equipped":it.owned?"owned":"locked"}">${e(shopStateLabel(it))}</span></header>${preview}<div class="catalog-detail-actions">${action}</div></div>`,"sheet-modal shop-item-modal");
+}
+// Avatars aussi vendus en euros (Apple / Google, ou carte sur le site), seulement quand les achats sont ouverts.
+function euroOffers(it) {
+  const c = shopConfig ?? {};
+  if (!(c.purchases && (c.apple || c.google || c.stripe)) && !c.test) return "";
+  const offers = (c.euroOffers ?? []).filter((o) => o.items.includes(it.id));
+  return `<div class="euro-offers">${offers.map((o) => btn(`${o.items.length > 1 ? o.name + " · " : "Acheter · "}${packPrice(o)}`, "buy", "line-btn wide", `data-pack="${o.id}"`)).join("")}</div>`;
 }
 function boutiqueApply(id, source) {
   const it = boutiqueFind(id,source);
@@ -742,7 +750,9 @@ const QICONS = {
   rank: '<path d="M14 8h20v9a10 10 0 0 1-20 0z" fill="#ffd36a"/><path d="M14 11H8c0 6 3 9 7 9M34 11h6c0 6-3 9-7 9" fill="none" stroke="#ffd36a" stroke-width="3"/><rect x="21" y="26" width="6" height="7" fill="#e0a92e"/><rect x="15" y="33" width="18" height="6" rx="2" fill="#ffd36a"/><path d="M24 11l1.6 3.3 3.6.5-2.6 2.5.6 3.6-3.2-1.7-3.2 1.7.6-3.6-2.6-2.5 3.6-.5z" fill="#fff3c0"/>',
 };
 const qtile = (name, label, action, attrs = "", extra = "") =>
-  `<button type="button" class="qtile" data-action="${action}" ${attrs}><span class="qmed"><svg viewBox="0 0 48 48" aria-hidden="true">${QICONS[name]}</svg>${extra}</span><b>${label}</b></button>`;
+  `<button type="button" class="qtile" data-action="${action}" ${attrs}><span class="qmed ${QIMG[name] ? "qmed-img" : ""}">${QIMG[name] ? `<img src="${QIMG[name]}" alt="" draggable="false">` : `<svg viewBox="0 0 48 48" aria-hidden="true">${QICONS[name]}</svg>`}${extra}</span><b>${label}</b></button>`;
+// Icônes illustrées de Jacques (22/12) pour les raccourcis de l'accueil.
+const QIMG = { gift: "/decor/icon-parrainer.webp", friends: "/decor/icon-amis.webp", rank: "/decor/icon-classement.webp" };
 const logo = (sub = "") => `<div class="logo"><img class="logo-img" src="/decor/logo.webp" alt="Belote Prestige" draggable="false">${sub ? `<em>${sub}</em>` : ""}</div>`;
 // Thème d'affichage (habillage seulement) : « classique » par défaut, « arcade » en option.
 // Mémorisé sur l'appareil ; retour arrière = décocher le réglage.
@@ -3282,14 +3292,22 @@ document.addEventListener("click", async (ev) => {
           const signedTransaction = tx?.jwsRepresentation ?? tx?.signedTransaction;
           if (!signedTransaction) throw Error("Achat non confirmé par l’App Store");
           await api("/api/shop/apple", { signedTransaction });
-          toast("Jetons ajoutés");
+          toast("Achat confirmé");
+          closeModal();
+        } else if (cap?.isNativePlatform?.() && cap.getPlatform?.() === "android") {
+          // Android : achat intégré Google Play obligatoire.
+          const plugin = cap.Plugins?.NativePurchases;
+          if (!plugin || !c.google) throw Error("Achat indisponible pour le moment");
+          const tx = await plugin.purchaseProduct({ productIdentifier: el.dataset.pack.replace(/-/g, "_"), productType: "inapp", quantity: 1 });
+          await api("/api/shop/google", { productId: tx?.productIdentifier ?? el.dataset.pack.replace(/-/g, "_"), purchaseToken: tx?.purchaseToken, orderId: tx?.orderId ?? tx?.transactionId });
+          toast("Achat confirmé");
           closeModal();
         } else if (c.stripe && c.purchases) {
           const r = await api("/api/shop/checkout", { pack: el.dataset.pack });
           location.href = r.url;
         } else if (c.test) {
           await api("/api/shop/test", { pack: el.dataset.pack });
-          toast("Jetons ajoutés (paiement de test)");
+          toast("Achat confirmé (paiement de test)");
           closeModal();
         }
       } catch (err) {
