@@ -25,7 +25,7 @@ test("pli complet visible avant ramassage", async ({ browser }) => {
 });
 
 test("dernier pli : les 4 cartes restent visibles avant le résultat de la donne", async ({ browser }) => {
-  test.setTimeout(170000);
+  test.setTimeout(300000); // une donne entière : ~2,7 min en local, plus lent sur GitHub
   const page = await (await browser.newContext({ viewport: { width: 414, height: 800 }, isMobile: true, hasTouch: true })).newPage();
   await page.addInitScript(() => sessionStorage.setItem("discover", "1"));
   await page.goto("/");
