@@ -167,6 +167,13 @@ export function createApp({
   const registry = createRegistry({ db, economy, toUnits, packs: () => economy.config.packs });
   const progression = createProgression({ db, economy, env });
   const shop = createShop({ db, economy });
+  // Fin des jetons (déc. 2026) : chaque compte qui avait des jetons reçoit une fois le cadre Fondateur.
+  // Les soldes restent enregistrés (rien n'est effacé), ils ne servent simplement plus en jeu.
+  for (const p of Object.values(db.players))
+    if (p.accountId && !p.jetonsMerci && (p.wallet?.balance ?? 0) > 0) {
+      progression.grant(p, "frame-fondateur");
+      p.jetonsMerci = Date.now();
+    }
   // Mise de « Jouer maintenant » (robots compris) ; 0 pour la désactiver.
   const QUICK_STAKE = Number(env.BELOTE_QUICK_STAKE ?? 200);
   const avatarOk = (v, p) => validAvatar(v, p);

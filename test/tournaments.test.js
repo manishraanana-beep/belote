@@ -100,25 +100,16 @@ test("ouverture et fermeture programmées, inscriptions simultanées et limite d
   assert.match(ny.body, /13:00/);
 });
 
-test("solde minimum : seuil d’accès vérifié, aucun jeton prélevé", () => {
+test("tournois gratuits : aucun seuil de jetons, inscription libre", () => {
   const s = setup();
-  s.db.players.p3.balance = 42000;
-  const tour = s.tours.create(s.base());
+  s.db.players.p3.balance = 0;
+  const tour = s.tours.create(s.base({ minBalance: 50000 }));
+  assert.equal(tour.minBalance, 0);
   s.advance(HOUR);
-  assert.throws(
-    () => s.tours.register(tour.id, "p3"),
-    (e) => e.code === "funds" && e.balance === 42000 && e.missing === 8000 && e.required === 50000,
-  );
-  s.tours.register(tour.id, "p4");
-  assert.equal(s.db.players.p4.balance, 60000, "inscription gratuite");
+  s.tours.register(tour.id, "p3");
   s.db.players.guest = { id: "guest", name: "Invité" };
   assert.throws(() => s.tours.register(tour.id, "guest"), /compte/);
-  // Le solde est revérifié à la confirmation de présence.
-  s.db.players.p4.balance = 1000;
-  s.at(tour.start - 10 * MIN);
-  assert.throws(() => s.tours.confirm(tour.id, "p4"), (e) => e.code === "funds");
 });
-
 test("désinscriptions, partenaire, liste d’attente et remplacement des absents", () => {
   const s = setup();
   const tour = s.tours.create(s.base());
@@ -212,29 +203,22 @@ test("équipes insuffisantes : report puis annulation selon la règle choisie", 
   assert.equal(t2.status, "cancelled");
 });
 
-test("tournoi payant : droit d'entrée prélevé au départ sur les seuls joueurs, cagnotte 70 / 30 moins la part de la Maison", () => {
+test("tournois sans droit d'entrée ni cagnotte en jetons", () => {
   const s = setup();
-  assert.throws(() => s.tours.create(s.base({ entryFee: 100, houseCut: 30 })), /Part de la Maison/);
   const tour = s.tours.create(s.base({ minTeams: 4, teams: 8, entryFee: 1000, houseCut: 15 }));
+  assert.equal(tour.entryFee, 0);
   s.advance(HOUR);
-  for (let i = 0; i < 9; i++) s.tours.register(tour.id, "p" + i); // p8 : inscrit mais absent
+  for (let i = 0; i < 8; i++) s.tours.register(tour.id, "p" + i);
   s.at(tour.start - 10 * MIN);
   for (let i = 0; i < 8; i++) s.tours.confirm(tour.id, "p" + i);
   s.at(tour.confirmBy);
   s.tours.tick();
   s.at(tour.start);
   s.tours.tick();
-  const entries = s.awards.filter(([, r]) => r === "entry");
-  assert.equal(entries.length, 8, "seuls les 8 joueurs présents paient, une fois");
-  assert.ok(!entries.some(([p]) => p === "p8"));
-  assert.equal(tour.pot, 6800); // 8 000 − 15 %
+  assert.equal(s.awards.filter(([, r]) => r === "entry").length, 0);
   playOut(s, tour);
-  const champ = tour.teamsList.find((t) => t.id === tour.champion);
-  const pot = s.awards.filter(([, r, , k]) => r === "prize" && k.includes(":cagnotte:"));
-  assert.deepEqual(pot.filter((x) => x[2] === 2380).map(([p]) => p).sort(), [...champ.pids].sort()); // 70 % / 2
-  assert.equal(pot.filter((x) => x[2] === 1020).length, 2); // 30 % / 2
+  assert.equal(s.awards.filter(([, r]) => r === "prize").length, 0, "aucun jeton gagné");
 });
-
 test("départ automatique sans administrateur, exemptions, progression jusqu’à la finale et récompenses uniques", () => {
   const s = setup();
   const tour = s.tours.create(s.base({ minTeams: 4, prizes: { winner: 1000, finalist: 300 } }));
@@ -269,10 +253,7 @@ test("départ automatique sans administrateur, exemptions, progression jusqu’�
   );
   assert.equal(s.awards.filter(([, r]) => r === "tournoi-participant").length, 12);
   assert.equal(s.awards.filter(([, r]) => r === "tournoi-finaliste").length, 4);
-  const prizes = s.awards.filter(([, r]) => r === "prize");
-  assert.deepEqual(prizes.filter((x) => x[2] === 1000).map(([p]) => p).sort(), [...champ.pids].sort());
-  assert.equal(prizes.filter((x) => x[2] === 300).length, 2);
-  assert.throws(() => s.tours.create(s.base({ prizes: { winner: -5 } })), /Enjeu invalide/);
+  assert.equal(s.awards.filter(([, r]) => r === "prize").length, 0, "plus de jetons à gagner");
   // Un second « fin » éventuel n'attribue rien de plus.
   const before = s.awards.length;
   s.tours.matchFinished("table-inconnue", 0, [0, 0]);

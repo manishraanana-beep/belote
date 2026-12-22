@@ -652,64 +652,29 @@ async function member(f, email) {
   const r = await api(f, cookie, "/api/auth/register", { email, password: "motdepasse" });
   return f.client(r.cookie);
 }
-test("crédits : table à 200, réservations, achat en cours, départ, règlement unique et équilibré", async () => {
-  const { createHmac } = await import("node:crypto");
-  const env = { BELOTE_TEST_SHOP: "on", BELOTE_PURCHASES: "on", STRIPE_SECRET_KEY: "sk", STRIPE_WEBHOOK_SECRET: "whsec", BELOTE_LOGIN_BONUS: "0", BELOTE_PACKS: "[{\"id\":\"pack-1000\",\"credits\":1000,\"price\":\"0,99 \u20ac\",\"priceCents\":99},{\"id\":\"pack-3000\",\"credits\":3000,\"price\":\"2,49 \u20ac\",\"priceCents\":249}]" };
-  const f = await fixture({ env, botDelay: 1 });
+test("jetons désactivés : aucune table avec mise, aucun jeton engagé, achats fermés", async () => {
+  const f = await fixture({ env: { BELOTE_LOGIN_BONUS: "0" } });
   try {
     const ps = [];
     for (let i = 0; i < 4; i++) ps.push(await member(f, `j${i}@exemple.fr`));
-    assert.equal(ps[0].state.player.wallet.balance, 4000, "2000 crédits offerts (en demi-crédits)");
-    // Un invité ne peut pas miser.
-    const guest = await f.client();
-    await ps[0].command("create", { name: "Table 200", vip: false, stake: 200, rules: { target: 100 } });
-    const table = ps[0].state.table.id;
-    await guest.command("join", { tableId: table }, "error");
-    await ps[0].command("bot", { seat: 1 }, "error");
-    for (const p of ps.slice(1)) await p.command("join", { tableId: table });
-    await ps[0].wait((c) => c.state.table.engagedPreview?.every((x) => x?.engaged === 200));
+    await ps[0].command("create", { name: "Table 200", vip: false, stake: 200, rules: { target: 100 } }, "error");
+    await ps[0].command("create", { name: "Table", vip: false, stake: 0, rules: { target: 100 } });
+    for (const p of ps.slice(1)) await p.command("join", { tableId: ps[0].state.table.id });
     await ps[0].command("start");
     await ps[3].wait((c) => c.state.table?.game);
-    const db = f.app.db;
-    for (const p of ps) assert.equal(db.players[p.state.player.id].wallet.reserved, 400);
-    assert.deepEqual(ps[0].state.table.money.seats.map((x) => x.engaged), [200, 200, 200, 200]);
-    // Le joueur 1 achète des crédits pendant la partie : sa mise engagée ne change pas.
-    const buy = await api(f, ps[1].cookie, "/api/shop/test", { pack: "pack-1000", transactionId: "tx-1" });
-    assert.equal(buy.body.credited, true);
-    assert.equal((await api(f, ps[1].cookie, "/api/shop/test", { pack: "pack-1000", transactionId: "tx-1" })).body.credited, false, "transaction rejouée ignorée");
-    // Notification Stripe reçue deux fois : créditée une seule fois.
-    const pid2 = ps[2].state.player.id;
-    const raw = JSON.stringify({ type: "checkout.session.completed", data: { object: { id: "cs_1", payment_status: "paid", client_reference_id: pid2, metadata: { pack: "pack-3000" } } } });
-    const t = Math.floor(Date.now() / 1000);
-    const sig = `t=${t},v1=${createHmac("sha256", "whsec").update(`${t}.${raw}`).digest("hex")}`;
-    for (let i = 0; i < 2; i++)
-      assert.equal((await fetch(f.base + "/api/shop/stripe-webhook", { method: "POST", headers: { "Stripe-Signature": sig }, body: raw })).status, 200);
-    assert.equal(db.ledger.filter((x) => x.key === "purchase:stripe:cs_1").length, 1);
-    assert.equal((await fetch(f.base + "/api/shop/stripe-webhook", { method: "POST", headers: { "Stripe-Signature": "t=1,v1=00" }, body: raw })).status, 401);
-    // Tout le monde quitte : chacun perd sa mise tout de suite, les robots de la Maison finissent la partie.
-    for (const p of ps) await p.command("leave");
-    const tb = db.tables[table];
-    await ps[0].wait(() => tb.game?.phase === "finished");
-    assert.equal(tb.money.settled, true);
-    const deltas = db.ledger.filter((x) => x.gameId === tb.gameId).map((x) => x.amount);
-    assert.deepEqual(deltas, [-400, -400, -400, -400]);
-    for (const p of ps) {
-      const w = db.players[p.state.player.id].wallet;
-      assert.equal(w.reserved, 0);
-      assert.ok(w.balance >= 0);
-    }
-    const hist = await ps[0].command("wallet");
-    assert.ok(hist.wallet.some((x) => x.gameId === tb.gameId && x.stake === 200 && x.label === "Abandon de la partie"));
+    for (const p of ps) assert.equal(f.app.db.players[p.state.player.id].wallet?.reserved ?? 0, 0);
+    assert.equal((await fetch(f.base + "/api/shop/checkout", { method: "POST" })).status, 403);
   } finally {
     await f.close();
   }
 });
+
 test("crédits : annulation technique par l'administration, sans gain ni perte", async () => {
   const f = await fixture({ adminKey: "k", botDelay: 100000, env: { BELOTE_LOGIN_BONUS: "0" } });
   try {
     const ps = [];
     for (let i = 0; i < 4; i++) ps.push(await member(f, `a${i}@exemple.fr`));
-    await ps[0].command("create", { name: "T", vip: false, stake: 1000 });
+    await ps[0].command("create", { name: "T", vip: false, stake: 0 });
     for (const p of ps.slice(1)) await p.command("join", { tableId: ps[0].state.table.id });
     await ps[0].command("start");
     const id = ps[0].state.table.id;
@@ -739,11 +704,11 @@ test("social : amis, invitation sans engagement, blocage, réactions limitées, 
     await b.wait((x) => x.state.player.friends[0]?.status === "available");
     await b.command("favorite", { id: alice.id, on: true });
     // Invitation : précise table, mise, règles ; aucun crédit réservé.
-    await a.command("create", { name: "Salon VIP", vip: true, stake: 100 });
+    await a.command("create", { name: "Salon VIP", vip: true, stake: 0 });
     await a.command("invite", { id: b.state.player.id });
     await b.wait((x) => x.state.player.invites.length === 1);
     const inv = b.state.player.invites[0];
-    assert.deepEqual([inv.table, inv.stake, inv.free], ["Salon VIP", 100, 3]);
+    assert.deepEqual([inv.table, inv.stake, inv.free], ["Salon VIP", 0, 3]);
     assert.equal(f.app.db.players[b.state.player.id].wallet.reserved, 0);
     await c.command("invite", { id: a.state.player.id }, "error"); // c n'est à aucune table
     await b.command("inviteAccept", { id: inv.id });
@@ -783,7 +748,7 @@ test("revanche : chaque joueur confirme, nouvelles réservations, refus = retour
   try {
     const ps = [];
     for (let i = 0; i < 4; i++) ps.push(await member(f, `r${i}@x.fr`));
-    await ps[0].command("create", { name: "R", vip: false, stake: 100, rules: { target: 100 } });
+    await ps[0].command("create", { name: "R", vip: false, stake: 0, rules: { target: 100 } });
     for (const p of ps.slice(1)) await p.command("join", { tableId: ps[0].state.table.id });
     await ps[0].command("start");
     const t = f.app.db.tables[ps[0].state.table.id];
@@ -804,8 +769,7 @@ test("revanche : chaque joueur confirme, nouvelles réservations, refus = retour
     assert.equal(f.app.db.players[ps[3].state.player.id].wallet.reserved, 0);
     await ps[3].command("rematchVote", { accept: true });
     assert.equal(t.game.phase, "bidding");
-    assert.ok(t.money && !t.money.settled);
-    for (const p of ps) assert.equal(f.app.db.players[p.state.player.id].wallet.reserved, 200);
+    for (const p of ps) assert.equal(f.app.db.players[p.state.player.id].wallet.reserved, 0, "aucun jeton engagé");
     // Fin de la revanche puis refus : retour au salon.
     f.app.db.tables[t.id].game.phase = "finished";
     await ps[1].command("rematchVote", { accept: false });
@@ -814,36 +778,19 @@ test("revanche : chaque joueur confirme, nouvelles réservations, refus = retour
     await f.close();
   }
 });
-test("roue du jour : rien d'automatique, un seul tour par 24 h sur tous les appareils, série", async () => {
-  const f = await fixture({ adminKey: "k", env: { BELOTE_SIGNUP_BONUS: "1000" } });
+test("roue du jour : désactivée dans la version classée", async () => {
+  const f = await fixture({ env: { BELOTE_SIGNUP_BONUS: "1000" } });
   try {
     const phone = await member(f, "bonus@exemple.fr");
-    const id = phone.state.player.id;
-    // Pas de roue le jour de l'inscription : premier tour 24 h plus tard.
-    assert.equal(phone.state.player.wallet.balance, 2000);
-    assert.ok(phone.state.player.wallet.loginBonus.next > Date.now() + 23 * 3600_000);
+    f.app.db.players[phone.state.player.id].loginBonusAt -= 24 * 3600_000;
+    const before = f.app.db.players[phone.state.player.id].wallet.balance;
     await phone.command("spin", {}, "error");
-    f.app.db.players[id].loginBonusAt -= 24 * 3600_000;
-    const s = await fetch(f.base + "/api/session", { method: "POST" });
-    const login = await api(f, s.headers.get("set-cookie").split(";")[0], "/api/auth/login", { email: "bonus@exemple.fr", password: "motdepasse" });
-    const desk = await f.client(login.cookie);
-    const r1 = await phone.command("spin");
-    assert.ok(r1.segment >= 0 && r1.segment < 8 && r1.amount > 0 && r1.streak === 1);
-    await desk.command("spin", {}, "error"); // autre appareil : déjà tournée
-    assert.equal(f.app.db.ledger.filter((x) => x.pid === id && x.type === "login").length, 1);
-    // Le lendemain : deuxième jour de série.
-    f.app.db.players[id].loginBonusAt -= 24 * 3600_000;
-    const r2 = await desk.command("spin");
-    assert.equal(r2.streak, 2);
-    assert.equal(f.app.db.ledger.filter((x) => x.pid === id && x.type === "login").length, 2);
-    // Base réglée dans l'administration.
-    const r = await fetch(f.base + "/api/admin", { method: "POST", headers: { Authorization: "Bearer k", "Content-Type": "application/json" }, body: JSON.stringify({ type: "loginBonus", amount: 350 }) });
-    assert.equal(r.status, 200);
-    assert.equal(f.app.db.settings.loginBonus, 350);
+    assert.equal(f.app.db.players[phone.state.player.id].wallet.balance, before);
   } finally {
     await f.close();
   }
 });
+
 test("tournoi programmé : départ automatique, vraies tables sans robots, forfait sur absence prolongée", async () => {
   let offset = 0;
   const f = await fixture({ adminKey: "k", clock: () => Date.now() + offset, env: { BELOTE_SIGNUP_BONUS: "60000", BELOTE_LOGIN_BONUS: "0" } });
@@ -1035,7 +982,7 @@ test("mise choisie : joueurs regroupés sans invitation, départ automatique à 
     assert.equal(ps[0].state.table.game, null);
     await ps[3].command("playLobby", { stake: 500 });
     for (const p of ps) await p.wait((c) => c.state.table?.game && c.state.table.id === id);
-    assert.equal(f.app.db.tables[id].money.stake, 1000); // 500 jetons en demi-unités
+    assert.ok(!f.app.db.tables[id].money, "aucun jeton engagé");
     // Une nouvelle table à 500 est aussitôt proposée aux suivants.
     await ps[0].wait((c) => c.state.tables.some((t) => t.lobby && t.stake === 500 && t.id !== id && t.available === 4));
     await ps[0].command("playLobby", { stake: 333 }, "error");
@@ -1081,90 +1028,36 @@ test("back office : fiche client, crédits manuels, modification et suppression"
   }
 });
 
-test("boutique : achat unique, solde insuffisant, jetons engagés, équipement, avatars gratuits et emojis", async () => {
-  const f = await fixture({ adminKey: "test-admin", env: { BELOTE_LOGIN_BONUS: "0", BELOTE_SIGNUP_BONUS: "8000" } });
+test("boutique : achats en jetons désactivés, avatars gratuits", async () => {
+  const f = await fixture({ env: { BELOTE_LOGIN_BONUS: "0", BELOTE_SIGNUP_BONUS: "8000" } });
   try {
     const a = await member(f, "boutique@exemple.fr");
     const p = f.app.db.players[a.state.player.id];
-    assert.equal(p.wallet.balance, 16000);
-    // Avatars : les 8 portraits seulement (les anciens av-NN ne sont plus acceptés).
     await a.command("profile", { avatar: "claire" });
     assert.equal(p.avatar, "claire");
     await a.command("profile", { avatar: "av-04" }, "error");
-    assert.equal(p.avatar, "claire");
-    // Deux requêtes identiques : un seul débit (tapis Paris, 2 000 jetons).
-    await a.command("shopBuy", { id: "felt-paris" });
+    const before = p.wallet.balance;
     await a.command("shopBuy", { id: "felt-paris" }, "error");
-    assert.equal(p.wallet.balance, 16000 - 4000);
-    assert.equal(f.app.db.ledger.filter((x) => x.pid === p.id && x.type === "achat").length, 1);
-    // Solde insuffisant : rien n'est débité (dos Las Vegas, 75 000 jetons).
-    const err = await a.command("shopBuy", { id: "back-vegas" }, "error");
-    assert.equal(err.code, "shopFunds");
-    assert.equal(err.missing, 69000); // 75 000 − 6 000 disponibles
-    // Jetons engagés en partie : non dépensables, même si le solde total suffirait.
-    p.wallet.reserved = p.wallet.balance;
-    await a.command("shopBuy", { id: "emo-02" }, "error");
-    p.wallet.reserved = 0;
-    await a.command("shopBuy", { id: "emo-02" });
-    assert.ok(f.app.db.players[p.id].progress.favorites.includes("emo-02"));
-    await a.command("equip", { id: "felt-monaco" }, "error"); // pas encore acheté
-    // Collection Paris : il manque encore le dos et le cadre.
-    await a.command("shopBuy", { id: "back-paris" });
-    await a.command("shopBuy", { id: "frame-v-paris" });
-    assert.ok(a.state.player.progress.cosmetics.find((c) => c.id === "titre-paris")?.owned, "collection Paris complète : titre débloqué");
-    // Article masqué par l'administration : invisible pour les autres, conservé par son possesseur.
-    const r = await fetch(f.base + "/api/admin", { method: "POST", headers: { Authorization: "Bearer test-admin", "Content-Type": "application/json" }, body: JSON.stringify({ type: "shopItem", id: "emo-02", hidden: true, price: 350 }) });
-    assert.equal(r.status, 200);
-    await a.wait((c) => c.state.player.shop.items.some((x) => x.id === "emo-02" && x.owned));
-    assert.equal((await fetch(f.base + "/shop/avatars/av-03.webp")).status, 200);
-    assert.equal((await fetch(f.base + "/shop/felts/felt-vert.webp")).status, 200);
+    assert.equal(p.wallet.balance, before, "rien n'est débité");
   } finally {
     await f.close();
   }
 });
 
-test("pack ville : jetons + tapis offert ; offrir un objet à un ami ; premier achat doublé après le lancement", async () => {
-  const f = await fixture({
-    env: {
-      BELOTE_TEST_SHOP: "on",
-      BELOTE_LOGIN_BONUS: "0",
-      BELOTE_SIGNUP_BONUS: "100000",
-      BELOTE_FOUNDER_UNTIL: "2020-01-01T00:00:00Z", // lancement terminé
-      BELOTE_FIRST_PURCHASE_DOUBLE_AFTER: "2020-01-01T00:00:00Z",
-    },
-  });
+test("packs de jetons et cadeaux payés en jetons : désactivés", async () => {
+  const f = await fixture({ env: { BELOTE_TEST_SHOP: "on", BELOTE_LOGIN_BONUS: "0", BELOTE_SIGNUP_BONUS: "100000" } });
   try {
     const a = await member(f, "ville-a@exemple.fr");
     const b = await member(f, "ville-b@exemple.fr");
     const pa = f.app.db.players[a.state.player.id];
     const pb = f.app.db.players[b.state.player.id];
-    // Premier achat (après la date de lancement) : doublé automatiquement, une seule fois par compte.
     const before = pa.wallet.balance;
-    const r1 = await api(f, a.cookie, "/api/shop/test", { pack: "pack-ville-monaco", transactionId: "v1" });
-    assert.equal(r1.status, 200);
-    assert.equal(pa.wallet.balance - before, 120000); // 30 000 jetons doublés = 60 000, en demi-crédits
-    assert.ok(pa.progress.owned["felt-monaco"], "tapis Monaco offert avec le pack");
-    assert.equal(f.app.db.purchases["test:v1"].doubled, true);
-    assert.equal((await api(f, a.cookie, "/api/shop/test", { pack: "pack-ville-monaco", transactionId: "v1b" })).status, 400, "pack ville : une seule fois par compte");
-    // Deuxième achat : plus de doublement.
-    const before2 = pa.wallet.balance;
-    const r2 = await api(f, a.cookie, "/api/shop/test", { pack: "pack-10000", transactionId: "v2" });
-    assert.equal(r2.status, 200);
-    assert.equal(pa.wallet.balance - before2, 20000); // 10 000 jetons, non doublés
-    // Offrir un objet à un ami : débite l'offreur, l'ami reçoit l'objet, jamais de jetons transférés.
+    assert.equal((await api(f, a.cookie, "/api/shop/test", { pack: "pack-ville-monaco", transactionId: "v1" })).status, 403);
+    assert.equal(pa.wallet.balance, before);
     pa.friends[pb.id] = { since: Date.now() };
     pb.friends[pa.id] = { since: Date.now() };
-    const beforeGift = pa.wallet.balance;
-    await a.command("shopGift", { id: "felt-cannes", to: pb.id, note: "Pour toi !" });
-    assert.equal(pa.wallet.balance, beforeGift - 4000 * 2); // felt-cannes = 4000 jetons (demi-crédits)
-    assert.ok(pb.progress.owned["felt-cannes"], "objet reçu par l'ami");
-    assert.equal(pb.wallet.balance, 100000 * 2, "aucun jeton transféré à l'ami");
-    assert.ok(pb.inbox.some((n) => n.kind === "cadeau" && /Pour toi/.test(n.body)), "notification reçue avec le mot");
-    // Déjà possédé par l'ami : refusé.
-    await a.command("shopGift", { id: "felt-cannes", to: pb.id, note: "" }, "error");
-    // Pas ami : refusé.
-    const c = await member(f, "ville-c@exemple.fr");
-    await a.command("shopGift", { id: "felt-dubai", to: f.app.db.players[c.state.player.id].id }, "error");
+    await a.command("shopGift", { id: "felt-cannes", to: pb.id, note: "Pour toi !" }, "error");
+    assert.equal(pa.wallet.balance, before);
   } finally {
     await f.close();
   }
@@ -1177,10 +1070,9 @@ test("Jouer maintenant : partie à 200 avec les robots de la Maison, gratuite sa
     await a.command("quick");
     await a.wait((c) => c.state.table?.game);
     const t = f.app.db.tables[a.state.table.id];
-    assert.equal(t.stake, 200);
-    assert.equal(t.money.seats.filter((x) => x.house).length, 3);
-    const p = f.app.db.players[a.state.player.id];
-    assert.equal(p.wallet.reserved, Math.min(p.wallet.balance, 400));
+    assert.equal(t.stake, 0, "partie rapide gratuite");
+    assert.equal(t.seats.filter((x) => x?.bot).length, 3);
+    assert.equal(f.app.db.players[a.state.player.id].wallet.reserved, 0);
     // Un invité sans compte joue la partie rapide gratuitement.
     const g = await f.client();
     await g.command("quick");
@@ -1201,7 +1093,7 @@ test("Jouer maintenant : revanche relancée, robots de la Maison et absents remp
     await b.command("quick");
     await a.wait((c) => c.state.table?.game);
     const t = f.app.db.tables[a.state.table.id];
-    assert.equal(t.stake, 200);
+    assert.equal(t.stake, 0);
     const human = { [a.state.player.id]: a, [b.state.player.id]: b };
     for (let guard = 0; t.game.phase !== "finished" && guard < 20000; guard++) {
       const g = t.game;
@@ -1216,20 +1108,14 @@ test("Jouer maintenant : revanche relancée, robots de la Maison et absents remp
     }
     assert.equal(t.game.phase, "finished");
     const pa = f.app.db.players[a.state.player.id];
-    // Partie 1 réglée : gain ou perte appliqué, plus rien de réservé.
-    assert.equal(t.money.settled, true);
-    assert.notEqual(pa.wallet.balance, 10000);
     assert.equal(pa.wallet.reserved, 0);
-    // Même si la mise avait été suspendue, la revanche repart avec la mise d'origine.
-    t.stake = 0;
     // A accepte ; B ne répond pas : après le délai, un robot prend sa place et la revanche démarre.
     await a.command("rematchVote", { accept: true });
     await a.wait(() => t.game.phase !== "finished");
     assert.equal(t.seats.filter((s) => s.bot).length, 3);
     assert.equal(f.app.db.players[b.state.player.id].tableId, null);
-    assert.equal(t.stake, 200);
-    assert.ok(t.money && !t.money.settled, "mise de la revanche engagée");
-    assert.ok(pa.wallet.reserved > 0);
+    assert.equal(t.stake, 0);
+    assert.equal(pa.wallet.reserved, 0, "revanche sans jetons");
   } finally {
     await f.close();
   }
@@ -1264,10 +1150,10 @@ test("tables publiques : places libres complétées par des robots variés, mise
 test("joueurs réels d'abord : regroupés entre tables rapides et publiques avant les robots", async () => {
   const f = await fixture({ fillSeconds: 0.4, env: { BELOTE_LOGIN_BONUS: "0", BELOTE_SIGNUP_BONUS: "5000" } });
   try {
-    // A attend à la table à 200 ; B touche « Jouer maintenant » (200 jetons) : il rejoint A.
+    // A attend en partie rapide ; B touche « Jouer maintenant » : il rejoint A.
     const a = await member(f, "attente-a@exemple.fr"),
       b = await member(f, "attente-b@exemple.fr");
-    await a.command("playLobby", { stake: 200 });
+    await a.command("quick");
     await b.command("quick");
     assert.equal(b.state.table.id, a.state.table.id);
     await a.wait((c) => c.state.table?.game);
@@ -1483,45 +1369,33 @@ test("conformité : chat filtré, plafond de dépenses, historique des achats", 
   }
 });
 
-test("pack Fondateur : après 3 parties, une seule fois, cadre offert, plus rien après la date de fin", async () => {
-  const f = await fixture({ env: { BELOTE_TEST_SHOP: "on", BELOTE_LOGIN_BONUS: "0", BELOTE_FOUNDER_UNTIL: new Date(Date.now() + 86400_000).toISOString() } });
+test("fin des jetons : cadre Fondateur offert une fois aux comptes qui avaient des jetons", async () => {
+  const f = await fixture({ env: { BELOTE_TEST_SHOP: "on", BELOTE_LOGIN_BONUS: "0" } });
+  const m = await member(f, "fondateur@exemple.fr");
+  const id = m.state.player.id;
+  assert.ok(f.app.db.players[id].wallet.balance > 0);
+  assert.equal((await api(f, m.cookie, "/api/shop/test", { pack: "pack-founder", transactionId: "t1" })).status, 403);
+  await f.app.close();
+  const g = await fixture({ dataDir: f.dir, env: { BELOTE_LOGIN_BONUS: "0" } });
   try {
-    const m = await member(f, "fondateur@exemple.fr");
-    const P = f.app.db.players[m.state.player.id];
-    const buy = (tx) => api(f, m.cookie, "/api/shop/test", { pack: "pack-founder", transactionId: tx });
-    assert.equal((await buy("t0")).status, 400, "pas avant 3 parties");
-    P.stats.games = 3;
-    const before = P.wallet.balance;
-    const r = await buy("t1");
-    assert.equal(r.status, 200);
-    assert.equal(P.wallet.balance - before, 60000); // 30 000 jetons (demi-crédits)
-    assert.ok(P.progress.owned["frame-fondateur"], "cadre Fondateur offert");
-    assert.equal((await buy("t2")).status, 400, "une seule fois par compte");
-  } finally {
-    await f.close();
-  }
-  const g = await fixture({ env: { BELOTE_TEST_SHOP: "on", BELOTE_FOUNDER_UNTIL: "2020-01-01" } });
-  try {
-    const m = await member(g, "tard@exemple.fr");
-    g.app.db.players[m.state.player.id].stats.games = 5;
-    assert.equal((await api(g, m.cookie, "/api/shop/test", { pack: "pack-founder", transactionId: "x" })).status, 400, "période de lancement terminée");
+    const Q = g.app.db.players[id];
+    assert.ok(Q.progress.owned["frame-fondateur"], "cadre offert");
+    assert.ok(Q.jetonsMerci);
+    assert.ok(Q.wallet.balance > 0, "solde conservé");
   } finally {
     await g.close();
+    rmSync(f.dir, { recursive: true, force: true });
   }
 });
-
-test("Membre Prestige : attribué par le back-office, jetons du jour avec la roue, étoile visible", async () => {
-  const f = await fixture({ adminKey: "k", env: { BELOTE_LOGIN_BONUS: "100", BELOTE_PRESTIGE_DAILY: "500" } });
+test("Membre Prestige : attribué par le back-office, sans jetons du jour", async () => {
+  const f = await fixture({ adminKey: "k" });
   try {
     const m = await member(f, "prestige@exemple.fr");
     const P = f.app.db.players[m.state.player.id];
     const admin = (body) => fetch(f.base + "/api/admin", { method: "POST", headers: { Authorization: "Bearer k", "Content-Type": "application/json" }, body: JSON.stringify(body) });
     assert.equal((await admin({ type: "prestige", id: P.id, days: 30 })).status, 200);
     assert.ok(P.prestige.until > Date.now() + 29 * 86400_000);
-    P.loginBonusAt -= 24 * 3600_000; // pas de roue le jour de l'inscription
-    const before = P.wallet.balance;
-    const spin = await m.command("spin");
-    assert.equal(P.wallet.balance - before, (spin.amount + 500) * 2, "roue + 500 jetons Prestige");
+    await m.command("spin", {}, "error");
     await admin({ type: "prestige", id: P.id, days: 0 });
     assert.equal(P.prestige, null, "retiré");
   } finally {

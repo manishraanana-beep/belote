@@ -44,30 +44,21 @@ test("tournoi : liste, fiche, solde insuffisant, inscription, présence, départ
   const others = [await mk({ width: 1280, height: 800 }), await mk({ width: 1280, height: 800 }), await mk({ width: 1280, height: 800 })];
   const now = Date.now();
   const minute = Math.ceil(now / 60000) * 60000;
-  // Tournoi à 50 000 jetons (solde insuffisant) et tournoi d'essai sans seuil, départ dans ~2 minutes.
+  // Tournoi gratuit, départ dans ~2 minutes.
   const base = { timeZone: "UTC", teams: 8, minTeams: 2, rules: { target: 500, turnSeconds: 20, flyingCounter: true }, rewards: { winner: ["tournoi-vainqueur", "frame-champion"], finalist: ["tournoi-finaliste"], participant: ["tournoi-participant"] }, publish: true };
-  expect((await admin(phone, { type: "tourCreate", data: { ...base, name: "Grand Prix du Club", minBalance: 50000, regOpen: local(now - 3600_000), regClose: local(now + 86400_000), confirmBy: local(now + 86400_000 + 3000_000), start: local(now + 86400_000 + 3600_000) } }))[0]).toBe(200);
   expect((await admin(phone, { type: "tourCreate", data: { ...base, name: "Coupe éclair", minBalance: 0, regOpen: local(now - 3600_000), regClose: local(minute + 60_000), confirmBy: local(minute + 60_000), start: local(minute + 120_000) } }))[0]).toBe(200);
 
   // Accueil → Tournois (style VIP), liste avec places et état.
   await phone.reload();
   await phone.locator(".feature.f-tour").click();
   await expect(phone.locator('.tour-card:has-text("Coupe éclair")')).toBeVisible();
-  await expect(phone.locator('.tour-card:has-text("Grand Prix du Club")')).toBeVisible();
   await phone.screenshot({ path: `${shots}tournois-liste.png` });
-  // Fiche : solde minimum affiché, inscription refusée avec solde et manque.
-  await phone.locator('.tour-card:has-text("Grand Prix du Club")').click();
-  await expect(phone.locator(".access-box")).toContainText("Solde minimum requis : 50 000 jetons. Inscription gratuite, aucun jeton prélevé.");
+  // Fiche : inscription gratuite ; invitation WhatsApp avec le lien direct vers le tournoi.
+  await phone.locator('.tour-card:has-text("Coupe éclair")').click();
   await phone.screenshot({ path: `${shots}tournoi-fiche.png`, fullPage: true });
-  // Invitation WhatsApp : lien wa.me avec le message et le lien direct vers le tournoi.
   const wa = await phone.locator(".wa-btn").getAttribute("href");
   expect(wa).toMatch(/^https:\/\/wa\.me\/\?text=/);
   expect(decodeURIComponent(wa)).toContain("/?tournoi=");
-  await phone.locator('[data-action="tourRegister"]').click();
-  await expect(phone.locator("#modal")).toContainText("Il manque");
-  await expect(phone.locator("#modal [data-action='shop']")).toBeVisible();
-  await phone.screenshot({ path: `${shots}tournoi-solde-insuffisant.png` });
-  await phone.keyboard.press("Escape");
 
   // Coupe éclair : quatre inscriptions seules, confirmation de présence.
   for (const p of [phone, ...others]) {
