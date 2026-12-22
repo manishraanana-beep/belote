@@ -47,7 +47,7 @@ export const SHOP_ITEMS = [
   { id: "frame-etoile", cat: "frame", ville: null, gamme: "Prestige", name: "Cadre étoilé", price: 50000, img: "/shop/frames/cadre-or-2.webp" },
   // Effets de victoire.
   { id: "effect-confettis", cat: "effect", ville: null, gamme: "Classique", name: "Confettis tricolores", price: 3000 },
-  { id: "effect-jetons", cat: "effect", ville: null, gamme: "Rare", name: "Pluie de jetons", price: 15000 },
+  { id: "effect-jetons", cat: "effect", ville: null, gamme: "Rare", name: "Pluie d’or", price: 15000 },
   { id: "effect-feu", cat: "effect", ville: null, gamme: "Prestige", name: "Feu d’artifice doré", price: 60000 },
   // Réactions : un emoji à l'unité, puis deux packs groupés (le reste de la collection).
   { id: "emo-02", cat: "emoji", ville: null, gamme: "Classique", name: "Clin d’œil", price: 500, img: "/shop/emoji/emo-02.webp" },
