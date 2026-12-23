@@ -124,7 +124,10 @@ export async function verifyGooglePurchase({ productId, purchaseToken }, env, fe
   if (!r.ok) fail("Achat introuvable chez Google Play", 402);
   const d = await r.json();
   if (d.purchaseState !== 0) fail("Paiement non finalisé", 402);
-  // Consommation : le même jeton ne peut plus être racheté.
-  if (d.consumptionState === 0) await fetchImpl(`${base}:consume`, { method: "POST", headers: { Authorization: `Bearer ${token}` } });
+  // Objets non consommables : on « reconnaît » l'achat (obligatoire sous 3 jours, sinon Google rembourse) ; jamais de « consume », qui le rendrait rachetable.
+  if (d.acknowledgementState === 0) {
+    const ack = await fetchImpl(`${base}:acknowledge`, { method: "POST", headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" }, body: "{}" });
+    if (!ack.ok) fail("Google Play indisponible", 502);
+  }
   return { provider: "google", transactionId: d.orderId || purchaseToken, packId: String(productId).replace(/_/g, "-") };
 }

@@ -60,6 +60,7 @@ Documentation détaillée (à lire seulement si besoin) : `docs/DOCUMENTATION-CO
 - **Sans jetons partout (22/12, décision de Jacques)** : mises, roue, achats et tournois payants désactivés ; classement/divisions à la place ; soldes conservés mais inutilisés ; cadre Fondateur offert une fois aux comptes qui avaient des jetons (`p.jetonsMerci`).
 - **Diamants (22/12)** : 1 diamant toutes les 10 victoires (`p.diamonds`), séparé du classement ; boutique payée en diamants (`shop.buyDiamonds`, prix `diamondsOf`) ; 12 avatars de Jacques à 2 diamants ; page saison « Soirées parisiennes » retirée. Euros seulement avec accord explicite.
 - **Objets en euros (22/12, « ouvre les achats »)** : chaque objet à diamants aussi vendu 0,99–3,99 € (`EURO_OFFERS`, pack 12 avatars 2,99 €), sans jetons, une fois par compte ; bouton seulement là où le paiement marche (Apple sur iPhone, Google sur Android, Stripe sur le site) ; packs de jetons toujours refusés (403). Produits : `docs/PRODUITS-STORES.md`.
+- **Android (23/12)** : objets non consommables → le serveur *reconnaît* l'achat Google (`:acknowledge`, jamais `:consume`, qui le rendrait rachetable) ; pas de boutons Apple/Google à la connexion dans l'appli Android (e-mail seulement).
 - Écartés par Jacques (ne pas refaire) : explication des annonces des robots, Classique sur les villes, accessibilité (taille du texte, 4 couleurs), tournoi quotidien, ligues, classement par équipe.
 
 ## Règles de développement
