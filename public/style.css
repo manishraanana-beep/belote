@@ -2368,6 +2368,8 @@ button.prestige-challenge:active { transform: translateY(1px); }
 .screen.game.bidding-me > .arena { z-index: 11; }
 /* La barre du haut (logo, points, menu) reste visible et cliquable pendant sa propre annonce. */
 .screen.game.bidding-me > .game-top { z-index: 13; }
+/* Le pavé des scores reste visible pendant sa propre annonce, sans intercepter les clics. */
+.screen.game.bidding-me > .scoreboard.split { z-index: 12; pointer-events: none; }
 /* Pendant son annonce, le joueur voit toujours sa main (au-dessus du tapis, sans capter les touches). */
 .screen.game.bidding-me > .dock { z-index: 12; pointer-events: none; }
 .screen.game.bidding-me > .dock button { pointer-events: auto; }
