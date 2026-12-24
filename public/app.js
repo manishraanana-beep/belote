@@ -825,6 +825,7 @@ function welcomePage() {
       <h1 class="script">À vous de jouer !</h1><div class="orn-line">✦</div>
       <div class="mini-fan">${["7S", "8H", "9D", "JC", "QS", "10H", "AC", "KD"].map((c, i) => `<img class="mf${i}" ${cardAttrs(c)} alt="">`).join("")}</div>
       <div class="stack">${btn("Créer un compte", "go", "gold-btn wide", 'data-page="register"')}${btn("Se connecter", "go", "line-btn wide", 'data-page="login"')}</div>
+      <div class="legal-links"><a href="/confidentialite">Confidentialité</a> · <a href="/assistance">Assistance</a> · <a href="/suppression-compte">Supprimer mon compte</a></div>
     </div>`,
     { backBtn: false, cls: "page-welcome" },
   );
