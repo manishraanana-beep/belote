@@ -1797,6 +1797,40 @@ function finalResult(g, t, me) {
   // Solde inférieur à la mise : « Rejouer » verrouillé, le gratuit d'abord, puis le plus petit pack qui suffit.
   const division = state.player.ranking?.divisions?.find(d => d.id === STAKE_LOOK[t.stake]?.[0]);
   const short = division ? Math.max(0, division.min - (r?.ranking?.points ?? state.player.ranking?.points ?? 200)) : 0;
+  // Présentation de la victoire uniquement : les données et les actions restent celles de la partie.
+  if (won) {
+    const share = btn("Partager ma victoire", "shareWin", "line-btn wide small victory-share");
+    const controls = r?.daily
+      ? `<p class="op-note">Partie terminée.</p>${btn("Retour à l’accueil", "leave", "gold-btn wide")}${share}`
+      : t.tournament
+        ? `<p class="op-note">${t.tournament.roundName === "Finale" ? "🏆 Vous remportez le tournoi !" : `${e(t.tournament.roundName ?? "Tour")} gagné ! Le tour suivant commence 1 minute après la fin des autres tables : restez connectés.`}</p>
+          ${btn(`${icon("trophy")} Voir le tableau du tournoi`, "backToTour", "gold-btn wide")}${share}`
+        : `<div class="votes">${t.seats.map((s) => `<span class="vote ${s && votes[s.id] ? "ok" : ""}" title="${e(s?.name ?? "")}">${avatar(s?.avatar)}<i>${s && votes[s.id] ? "✓" : "…"}</i></span>`).join("")}</div>
+          ${blocked.length ? `<p class="warn">Classement insuffisant pour ${blocked.map(e).join(", ")}.</p>` : ""}
+          ${short ? `<p class="warn">Encore ${fmt(short)} points pour retrouver cette division.</p>` : ""}
+          ${mine ? '<p class="waiting-vote">En attente des autres joueurs…</p>' : btn(`${short ? icon("lock") : icon("refresh")} Rejouer avec cette table`, "rematchYes", "gold-btn wide", "", !!short)}
+          ${share}
+          ${btn(`${icon("home")} Retour au salon`, "rematchNo", "line-btn wide")}
+          ${btn(`${icon("logout")} Quitter la table`, "leave", "line-btn wide small")}`;
+    const progress = r ? moneyLines(r) + `${r.seasonXp ? `<div class="xp-line">♛ +${r.seasonXp} XP de saison</div>` : ""}<div class="xp-line">✨ +${r.xp} XP${r.badges?.length ? ` · ${r.badges.map((b) => `${b.icon} ${e(b.name)}`).join(", ")}` : ""}${r.challenges?.length ? ` · 🎯 ${r.challenges.map(e).join(", ")}` : ""}</div>` : "";
+    return `<div class="overlay-page final win prestige-victory"><div class="op-inner victory-layout">
+      ${state.player.settings.animations ? '<div class="confetti" aria-hidden="true">' + "<i></i>".repeat(14) + "</div>" : ""}
+      ${state.player.settings.animations && ["effect-confettis","effect-feu"].includes(state.player.progress.equipped?.effect) ? `<div class="season-victory-effect ${e(state.player.progress.equipped.effect)}" aria-hidden="true"><span>${EFFECT_ICON[state.player.progress.equipped.effect]}</span><span>${EFFECT_ICON[state.player.progress.equipped.effect]}</span><span>${EFFECT_ICON[state.player.progress.equipped.effect]}</span></div>` : ""}
+      <section class="victory-hero" aria-label="Victoire">
+        <img class="victory-brand" src="/decor/logo.webp" alt="Belote Prestige" draggable="false">
+        <h2 class="victory-title">Victoire !</h2>
+        <img class="victory-art" src="/decor/victoire-prestige.webp" alt="" draggable="false">
+        <p class="victory-message">Bravo, votre équipe a gagné !</p>
+      </section>
+      <section class="victory-details" aria-label="Résultat et actions">
+        <div class="final-scores"><div><small>Votre équipe</small><b>${fmt(g.scores[me % 2])}</b></div><i></i><div class="them"><small>Équipe adverse</small><b>${fmt(g.scores[1 - (me % 2)])}</b></div></div>
+        ${progress ? `<div class="victory-progress">${progress}</div>` : ""}
+        ${state.player.account && !t.tournament ? nextGoal() : ""}
+        ${state.player.account || t.tournament ? "" : `<div class="guest-keep"><b>Garde ta victoire !</b><small>Crée ton compte pour conserver ton niveau et tes parties.</small>${btn("Créer mon compte", "go", "gold-btn small", 'data-page="register"')}</div>`}
+        ${controls}
+      </section>
+    </div></div>`;
+  }
   return `<div class="overlay-page final ${won ? "win" : "lose"}"><div class="op-inner">
     ${won ? '<div class="confetti" aria-hidden="true">' + "<i></i>".repeat(14) + "</div>" : ""}
     ${won && state.player.settings.animations && ["effect-confettis","effect-feu"].includes(state.player.progress.equipped?.effect) ? `<div class="season-victory-effect ${e(state.player.progress.equipped.effect)}" aria-hidden="true"><span>${EFFECT_ICON[state.player.progress.equipped.effect]}</span><span>${EFFECT_ICON[state.player.progress.equipped.effect]}</span><span>${EFFECT_ICON[state.player.progress.equipped.effect]}</span></div>` : ""}
