@@ -1295,9 +1295,20 @@ function classementPage() {
     const [value,label,secondary,secondaryLabel] = metric(x);
     return `<li class="rk-row ${x.me ? "me" : ""}">${medal(i)}${avatar(x.avatar)}<span class="rk-player"><b>${e(x.name)}${x.me ? ' <small>(Vous)</small>' : ""}</b>${x.cups ? `<small>🏆 ${fmt(x.cups)} tournoi${x.cups>1?"s":""}</small>` : ""}</span><span class="rk-val on"><b>${value}</b><small>${label}</small></span><span class="rk-val"><b>${secondary}</b><small>${secondaryLabel}</small></span></li>`;
   };
+  const podium = list.length >= 3 ? `<ol class="rank-podium" aria-label="Podium du classement">${list.slice(0, 3).map((x,i) => {
+    const [value,label,secondary,secondaryLabel] = metric(x);
+    return `<li class="rank-podium-card place-${i+1}${x.me ? " me" : ""}" aria-label="${i+1}${i===0?"er":"e"} : ${e(x.name)}">
+      <div class="rank-podium-avatar">${avatar(x.avatar)}<span class="rank-podium-medal">${i+1}</span></div>
+      <div class="rank-podium-name"><b title="${e(x.name)}">${e(x.name)}</b>${x.me ? "<small>Vous</small>" : ""}${x.cups ? `<small>🏆 ${fmt(x.cups)} tournoi${x.cups>1?"s":""}</small>` : ""}</div>
+      <div class="rank-podium-stat"><strong>${value}</strong><small>${label}</small></div>
+      <div class="rank-podium-extra">${secondary} ${secondaryLabel}</div>
+    </li>`;
+  }).join("")}</ol>` : "";
+  const firstRow = podium ? 3 : 0;
+  const visibleRows = list.slice(firstRow,50);
   const count = ranking ? fmt(list.length) : "—";
   return shell(
-    `<h1 class="page-title">Classement général</h1>
+    `<header class="rank-hero"><h1>Classement<br>général</h1></header>
     <section class="rank-summary" aria-label="Votre position">
       <div class="rank-personal"><small>${tab==="series"?"Votre rang dans la série":"Votre rang"}</small><b>${rankingLoading&&!ranking?"…":mine>=0?`#${fmt(mine+1)}`:"—"}</b><span>${count} joueur${list.length===1?"":"s"}</span></div>
       <div class="rank-personal"><small>${tab==="series"?"Votre record":"Vos points"}</small><b>${fmt(tab==="series"?(p.winSeries?.best??0):(p.ranking?.points??200))}</b><span>${tab==="series"?"victoires de suite":"points de classement"}</span></div>
@@ -1305,7 +1316,7 @@ function classementPage() {
     <div class="seg tabs rk-tabs" aria-label="Trier le classement">${tabs.map(([k,l])=>btn(l,"go",k===tab?"on":"",`data-page="classement" data-tab="${k}" aria-pressed="${k===tab}"`)).join("")}</div>
     ${tab==="series"?'<p class="rank-caption">Le record de victoires consécutives en parties classées, tous joueurs confondus.</p>':tab==="ratio"?`<p class="rank-caption">Pourcentage de victoires, à partir de ${min} parties.</p>`:""}
     ${rankingError?`<div class="rank-error"><p>Classement momentanément indisponible.</p>${btn("Réessayer","retryRanking","line-btn wide")}</div>`:""}
-    ${!ranking&&!rankingError?'<p class="hint mid" role="status">Chargement du classement…</p>':list.length?`<ol class="rk-list">${list.slice(0,50).map(row).join("")}</ol>${mine>=50?`<h2 class="section">Votre position</h2><ol class="rk-list mine" start="${mine+1}">${row(list[mine],mine)}</ol>`:""}`:ranking?'<p class="empty">Aucun joueur classé pour le moment. Jouez pour entrer dans le classement.</p>':""}
+    ${!ranking&&!rankingError?'<p class="hint mid" role="status">Chargement du classement…</p>':list.length?`${podium}${visibleRows.length?`<ol class="rk-list" start="${firstRow+1}">${visibleRows.map((x,i)=>row(x,i+firstRow)).join("")}</ol>`:""}${mine>=50?`<h2 class="section">Votre position</h2><ol class="rk-list mine" start="${mine+1}">${row(list[mine],mine)}</ol>`:""}`:ranking?'<p class="empty">Aucun joueur classé pour le moment. Jouez pour entrer dans le classement.</p>':""}
     ${tab==="series"?btn("Jouer","quick","gold-btn wide"):btn("Retour au jeu","go","line-btn wide",'data-page="home"')}`,
     { tabs: true, cls: "rank-page" }
   );
