@@ -3469,3 +3469,161 @@ button.prestige-challenge:active { transform: translateY(1px); }
   .prestige-profile-page .prestige-profile-link img { width: 30px; height: 30px; }
   .prestige-profile-page .prestige-profile-link { gap: 4px; padding-inline: 4px; }
 }
+
+/* Réglages et Tournois Prestige — présentation commune, actions et données inchangées. */
+:is(.prestige-settings-page,.prestige-tournaments-page) .page-top {
+  width: min(740px,100%); padding-block: calc(8px + var(--safe-t)) 4px;
+}
+:is(.prestige-settings-page,.prestige-tournaments-page) .page-top .logo-img { width: clamp(140px,37vw,184px); }
+:is(.prestige-settings-page,.prestige-tournaments-page) .page-body {
+  width: min(740px,100%); padding-top: 4px; padding-inline: 13px; gap: 10px;
+}
+:is(.prestige-settings-page,.prestige-tournaments-page) .page-top .round-btn {
+  color: #f3cf80; border-color: #caa75e; background: #092b2d;
+}
+:is(.prestige-settings-page,.prestige-tournaments-page) .prestige-section-title {
+  color: #ffe8b5; margin: 4px 0 0; display: flex; align-items: center; gap: 9px;
+  font: 750 clamp(19px,4.8vw,25px)/1.2 var(--title);
+}
+:is(.prestige-settings-page,.prestige-tournaments-page) .prestige-section-title::after {
+  content: ""; height: 1px; flex: 1; min-width: 12px;
+  background: linear-gradient(90deg,#d7b669c9,#d7b66912);
+}
+.prestige-settings-page .prestige-settings-title {
+  color: #ffe8b5; text-align: center; margin: 0; font: 800 clamp(23px,6vw,33px)/1.12 var(--title);
+}
+.prestige-settings-page .prestige-settings-profile {
+  border: 1.5px solid #d3b268; border-radius: 15px; padding: 10px 13px;
+  background: linear-gradient(145deg,#17483c,#0b2d2b 75%);
+  color: #ffe9b9; box-shadow: inset 0 0 0 1px #f9db8f1c,0 4px 10px #0003;
+}
+.prestige-settings-page .prestige-settings-profile span { min-width: 0; }
+.prestige-settings-page .prestige-settings-profile b {
+  font-size: clamp(21px,5vw,28px); overflow-wrap: anywhere;
+}
+.prestige-settings-page .prestige-settings-profile > .ico { color: #dfbd77; }
+.prestige-settings-page .prestige-settings-group { display: grid; gap: 4px; }
+.prestige-settings-page .menu-card {
+  padding: 2px 0; border: 0; border-radius: 0; overflow: visible;
+  background: transparent;
+}
+.prestige-settings-page :is(.menu-link,.toggle-row) {
+  min-height: 46px; gap: 11px; padding: 6px 9px; font-size: clamp(14px,3.8vw,17px);
+  color: #f1e5c8; border-bottom: 1px solid #d0b77328; width: 100%;
+}
+.prestige-settings-page :is(.menu-link,.toggle-row) + :is(.menu-link,.toggle-row) { border-top: 0; }
+.prestige-settings-page :is(.menu-link,.toggle-row) .ico:first-child {
+  color: #f0ce7e; width: 23px; height: 23px; filter: drop-shadow(0 1px 1px #0004);
+}
+.prestige-settings-page .menu-link .ico.tiny { color: #dcbc77; }
+.prestige-settings-page .menu-link.static em { color: #e0d1b2; }
+.prestige-settings-page .toggle-row .sw {
+  width: 44px; height: 26px; background: #0b2628; border: 1px solid #789691;
+  box-shadow: inset 0 1px 3px #0005;
+}
+.prestige-settings-page .toggle-row .sw::after {
+  width: 20px; height: 20px; top: 2px; left: 2px; background: #fff3d6;
+}
+.prestige-settings-page .toggle-row input:checked + .sw {
+  background: linear-gradient(180deg,#ffde8c,#bd882d); border-color: #e9c877;
+}
+.prestige-settings-page .toggle-row input:checked + .sw::after { transform: translateX(18px); }
+.prestige-settings-page .prestige-settings-account-actions {
+  padding-top: 8px; display: grid; justify-items: center; gap: 8px;
+}
+.prestige-settings-page .prestige-settings-logout {
+  width: min(100%,350px); color: #ffe7b2; border: 1.5px solid #c9a65f; background: transparent;
+}
+.prestige-settings-page .prestige-settings-delete {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  min-height: 40px; color: #ffad91; text-decoration: underline; text-underline-offset: 3px; font-size: 14px;
+}
+.prestige-settings-page .foot-link { margin: 0; font-size: 12px; }
+/* Page liste des tournois : le détail, le salon d’attente et le jeu restent inchangés. */
+.prestige-tournaments-page .prestige-tour-hero {
+  display: flex; align-items: center; padding: 12px 17px; height: clamp(98px,25vw,142px);
+  border: 1.5px solid #dfbb6b; border-radius: 16px; overflow: hidden;
+  background-color: #061e20;
+  background-image: linear-gradient(90deg,#061e20e6 0%,#061e2000 67%),url("/decor/tournois-prestige.webp");
+  background-position: center,right center; background-size: 100% 100%,auto 100%;
+  background-repeat: no-repeat;
+  box-shadow: 0 5px 14px #0004,inset 0 0 0 1px #f8d17f29;
+}
+.prestige-tournaments-page .prestige-tour-hero h1 {
+  color: #ffe7a8; font: 800 clamp(28px,7.3vw,46px)/1.04 var(--title); margin: 0;
+  text-shadow: 0 2px 1px #573a10,0 3px 9px #0008;
+}
+.prestige-tournaments-page .prestige-tour-feature {
+  display: grid; gap: 8px; justify-items: center; text-align: center;
+  padding: clamp(12px,3vw,20px);
+  border: 1.5px solid #e1c06b; border-radius: 16px;
+  background: radial-gradient(ellipse at 50% 0%,#194c3c,#0b322f 58%,#08272b);
+  box-shadow: inset 0 0 0 1px #e9c67933,0 5px 15px #0004;
+}
+.prestige-tournaments-page .prestige-tour-feature h2 {
+  margin: 0; font: 800 clamp(22px,5.8vw,34px)/1.12 var(--title); color: #ffe9ba; overflow-wrap: anywhere;
+}
+.prestige-tournaments-page .prestige-tour-date {
+  margin: 0; font-size: clamp(13px,3.8vw,17px); color: #e9ddbf; text-transform: capitalize;
+}
+.prestige-tournaments-page .prestige-tour-status { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
+.prestige-tournaments-page .tour-chip {
+  background: #133c34; color: #e9d9ad; border: 1px solid #c5aa69; font-size: 12px;
+}
+.prestige-tournaments-page .tour-chip.open,.prestige-tournaments-page .tour-chip.mine {
+  color: #dbf9d1; background: #215d42; border-color: #6ebd89;
+}
+.prestige-tournaments-page .tour-chip.running { color: #2e260d; background: linear-gradient(#ffeaa9,#e4b649); }
+.prestige-tournaments-page .tour-chip.closed,.prestige-tournaments-page .tour-chip.ready { background: #3b3a27; color: #ffe6aa; }
+.prestige-tournaments-page .tour-chip.cancelled { background: #5c3434; border-color: #a66f63; color: #ffd6ca; }
+.prestige-tournaments-page .prestige-tour-timer {
+  display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 7px; width: min(100%,415px);
+  margin-top: 3px; 
+}
+.prestige-tournaments-page .prestige-tour-timer > div {
+  min-width: 0; display: flex; align-items: baseline; justify-content: center; gap: 4px; padding: 7px 4px;
+  border: 1.5px solid #d9b566; border-radius: 9px; background: #082b28; color: #ffe9ba;
+}
+.prestige-tournaments-page .prestige-tour-timer b {
+  font: 800 clamp(23px,6.4vw,33px)/1 var(--title); font-variant-numeric: tabular-nums;
+}
+.prestige-tournaments-page .prestige-tour-timer small { font-size: clamp(11px,3vw,14px); }
+.prestige-tournaments-page .prestige-tour-timer-caption { margin: 0; color: #d9ccae; font-size: 13px; }
+.prestige-tournaments-page .prestige-tour-places {
+  display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 6px 12px;
+  color: #f2e5c5; font-size: clamp(12px,3.5vw,15px); padding-block: 3px;
+}
+.prestige-tournaments-page .prestige-tour-places span + span { border-left: 1px solid #c5a45b77; padding-left: 12px; }
+.prestige-tournaments-page .prestige-tour-places .ico { color: #dfba66; }
+.prestige-tournaments-page .prestige-tour-open {
+  width: min(100%,460px); min-height: 48px; border-radius: 12px;
+  box-shadow: inset 0 1px 0 #fff9,0 3px 0 #9d6d26,0 5px 10px #0005;
+  font: 800 clamp(18px,5vw,23px)/1.1 var(--title);
+}
+.prestige-tournaments-page .prestige-tour-note { margin: 2px 0 0; color: #e0cfaa; font-size: 12px; }
+.prestige-tournaments-page .prestige-tour-list { gap: 7px; }
+.prestige-tournaments-page .prestige-tour-card {
+  border: 1.5px solid #bea25f; padding: 9px 10px; border-radius: 12px; gap: 8px;
+  background: linear-gradient(130deg,#17443a,#0a2e2d 75%);
+  color: #ffe6b2; box-shadow: inset 0 0 0 1px #f9dc8c18,0 3px 8px #0003;
+}
+.prestige-tournaments-page .tc-trophy {
+  width: clamp(42px,12vw,58px); height: clamp(48px,13vw,58px);
+  background: transparent; box-shadow: none; border-radius: 0;
+  border-right: 1px solid #cfad6666; padding-right: 7px;
+}
+.prestige-tournaments-page .tc-trophy img { display: block; width: 100%; height: 100%; object-fit: contain; }
+.prestige-tournaments-page .tc-main b { color: #ffebc2; font-size: clamp(16px,4.3vw,21px); overflow-wrap: anywhere; }
+.prestige-tournaments-page .tc-main small { font-size: 12px; color: #dbd3bc; }
+.prestige-tournaments-page .tc-meta { color: #dcd7bd; font-size: 12px; gap: 4px 7px; }
+.prestige-tournaments-page .tc-meta .ico { color: #d9bb75; }
+.prestige-tournaments-page .prestige-tour-card > .ico { color: #e3c783; }
+.prestige-tournaments-page .prestige-tour-zone { font-size: 11px; margin: 0; color: #b3c8be; text-align: center; overflow-wrap: anywhere; }
+:is(.prestige-settings-page,.prestige-tournaments-page) :is(button,a):focus-visible { outline: 2px solid #ffdf88; outline-offset: 2px; }
+@media(max-width:360px) {
+  :is(.prestige-settings-page,.prestige-tournaments-page) .page-body { padding-inline: 9px; gap: 8px; }
+  .prestige-settings-page :is(.menu-link,.toggle-row) { gap: 8px; padding-inline: 5px; }
+  .prestige-tournaments-page .prestige-tour-feature { padding-inline: 9px; }
+  .prestige-tournaments-page .prestige-tour-places { gap: 6px; }
+  .prestige-tournaments-page .prestige-tour-places span + span { padding-left: 6px; }
+}

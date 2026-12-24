@@ -1160,29 +1160,35 @@ function rulesPage(r = state.table?.rules ?? DEFAULT_RULES) {
   );
 }
 function settingsPage() {
-  const p = state.player,
-    s = p.settings;
+  const p = state.player, s = p.settings;
   const toggle = (k, ic, label, on) => `<label class="toggle-row">${icon(ic)}<span>${label}</span><input type="checkbox" data-setting="${k}" ${on ? "checked" : ""}><i class="sw"></i></label>`;
   return shell(
-    `<h1 class="page-title">Réglages du compte</h1>
-    <button type="button" class="profile-row" data-action="go" data-page="profile">${avatar(p.avatar, "lg ring")}<span><b>${e(p.name)}</b><small>${levelTitle()}</small></span>${icon("chevron", "tiny")}</button>
-    <div class="menu-card">
-      ${toggle("sounds", "sound", "Sons", s.sounds)}
-      ${toggle("animations", "star", "Animations", s.animations)}
-      ${toggle("emojis", "smile", "Emojis des joueurs pendant les parties", s.emojis !== false)}
-      <label class="toggle-row">${icon("bell")}<span>Notifications</span><input type="checkbox" data-local="notifications" ${localStorage.getItem("notifications") !== "off" ? "checked" : ""}><i class="sw"></i></label>
-      <div class="menu-link static">${icon("globe")}<span>Langue</span><em>Français</em></div>
-    </div>
-    <div class="menu-card">
-      ${p.account?.hasPassword ? menuLink("lock", "Modifier mon mot de passe", "changePassword") : ""}
-      ${menuLink("users", "Amis et confidentialité", "friends", 'data-tab="settings"')}
-      ${menuLink("help", "Aide & contact", "help")}
-      ${menuLink("doc", "Conditions et confidentialité", "go", 'data-page="legal"')}
-      ${menuLink("shield", "Jeu équitable", "go", 'data-page="fair"')}
-    </div>
-    ${p.account ? `${btn(`${icon("logout")} Se déconnecter`, "logout", "line-btn wide")}${btn(`${icon("trash")} Supprimer mon compte`, "deleteAccount", "danger-line wide")}` : btn("Créer un compte", "go", "gold-btn wide", 'data-page="register"')}
-    <p class="foot-link"><a class="inline-link" href="/cards-LICENSE.txt">Crédits des cartes</a></p>`,
-    { backBtn: false, tabs: true },
+    `<h1 class="prestige-settings-title">Réglages du compte</h1>
+    <button type="button" class="profile-row prestige-settings-profile" data-action="go" data-page="profile">${avatar(p.avatar, "lg ring")}<span><b>${e(p.name)}</b><small>${levelTitle()}</small></span>${icon("chevron", "tiny")}</button>
+    <section class="prestige-settings-group" aria-labelledby="settings-game"><h2 class="prestige-section-title" id="settings-game">Préférences de jeu</h2>
+      <div class="menu-card">
+        ${toggle("sounds", "sound", "Sons", s.sounds)}
+        ${toggle("animations", "star", "Animations", s.animations)}
+        ${toggle("emojis", "smile", "Emojis en partie", s.emojis !== false)}
+        <label class="toggle-row">${icon("bell")}<span>Notifications</span><input type="checkbox" data-local="notifications" ${localStorage.getItem("notifications") !== "off" ? "checked" : ""}><i class="sw"></i></label>
+        <div class="menu-link static">${icon("globe")}<span>Langue</span><em>Français</em></div>
+      </div>
+    </section>
+    <section class="prestige-settings-group" aria-labelledby="settings-account"><h2 class="prestige-section-title" id="settings-account">Compte et confidentialité</h2>
+      <div class="menu-card">
+        ${p.account?.hasPassword ? menuLink("lock", "Modifier mon mot de passe", "changePassword") : ""}
+        ${menuLink("users", "Amis et confidentialité", "friends", 'data-tab="settings"')}
+        ${menuLink("doc", "Conditions et confidentialité", "go", 'data-page="legal"')}
+      </div>
+    </section>
+    <section class="prestige-settings-group" aria-labelledby="settings-help"><h2 class="prestige-section-title" id="settings-help">Assistance</h2>
+      <div class="menu-card">${menuLink("help", "Aide & contact", "help")}${menuLink("shield", "Jeu équitable", "go", 'data-page="fair"')}</div>
+    </section>
+    <div class="prestige-settings-account-actions">
+      ${p.account ? `${btn(`${icon("logout")} Se déconnecter`, "logout", "line-btn wide prestige-settings-logout")}${btn(`${icon("trash")} Supprimer mon compte`, "deleteAccount", "prestige-settings-delete")}` : btn("Créer un compte", "go", "gold-btn wide", 'data-page="register"')}
+      <p class="foot-link"><a class="inline-link" href="/cards-LICENSE.txt">Crédits des cartes</a></p>
+    </div>`,
+    { tabs: true, cls: "prestige-settings-page" },
   );
 }
 function legalPage() {
@@ -1340,23 +1346,48 @@ function classementPage() {
 }
 // Tant que le classement est ouvert, actualiser aussi les résultats des autres joueurs.
 setInterval(() => { if (state && page.name === "classement" && !state.table && document.visibilityState === "visible") scheduleRender(); }, 15000);
+function tournamentCountdownParts(ts, now = Date.now()) {
+  const minutes = Math.max(0, Math.ceil((Number(ts) - now) / 60000)) || 0;
+  return [Math.floor(minutes / 1440), Math.floor((minutes % 1440) / 60), minutes % 60].map(n => String(n).padStart(2, "0"));
+}
 function tournamentsPage() {
   const list = state.tournaments ?? [];
-  const unread = (state.player.inbox ?? []).filter((n) => !n.read).length;
-  const card = (t) => `<button type="button" class="tour-card" data-action="go" data-page="tournament" data-id="${t.id}">
-      <span class="tc-trophy">🏆</span>
-      <span class="tc-main"><b>${e(t.name)}</b><small>${dt(t.start)} · ${t.teams} équipes</small>
-      <span class="tc-meta">${tourChip(t)}${t.me ? `<span class="tour-chip mine">${t.me.waitlist ? "Liste d’attente" : "Inscrit"}</span>` : ""}<span>${icon("users")} ${Math.max(0, t.places.capacity - t.places.used)} place${t.places.capacity - t.places.used > 1 ? "s" : ""}</span></span></span>
+  const unread = (state.player.inbox ?? []).filter(n => !n.read).length;
+  const free = t => Math.max(0, t.places.capacity - t.places.used);
+  const places = t => `${fmt(free(t))} place${free(t) === 1 ? "" : "s"} disponible${free(t) === 1 ? "" : "s"}`;
+  const teamCount = t => `${fmt(t.teams)} équipe${t.teams === 1 ? "" : "s"}`;
+  const status = t => `${tourChip(t)}${t.me ? `<span class="tour-chip mine">${t.me.waitlist ? "Liste d’attente" : "Inscrit"}</span>` : ""}`;
+  const card = t => `<button type="button" class="tour-card prestige-tour-card" data-action="go" data-page="tournament" data-id="${e(t.id)}">
+      <span class="tc-trophy"><img src="/decor/navigation/nav-tournois.webp" alt="" draggable="false"></span>
+      <span class="tc-main"><b>${e(t.name)}</b><small>${e(dt(t.start))} · ${teamCount(t)}</small>
+      <span class="tc-meta">${status(t)}${["finished", "cancelled"].includes(t.stage) ? "" : `<span>${icon("users")} ${places(t)}</span>`}</span></span>
       ${icon("chevron", "tiny")}</button>`;
-  const live = list.filter((t) => ["running"].includes(t.stage));
-  const next = list.filter((t) => ["soon", "open", "closed", "ready"].includes(t.stage));
-  const past = list.filter((t) => ["finished", "cancelled"].includes(t.stage));
+  const live = list.filter(t => t.stage === "running");
+  const next = list.filter(t => ["soon", "open", "closed", "ready"].includes(t.stage)).sort((a,b) => new Date(a.start) - new Date(b.start));
+  const past = list.filter(t => ["finished", "cancelled"].includes(t.stage));
+  const featured = next.find(t => new Date(t.start).getTime() > Date.now()) ?? next[0];
+  const upcoming = next.filter(t => t !== featured);
+  const spotlight = t => {
+    const deadline = new Date(t.start).getTime();
+    const parts = tournamentCountdownParts(deadline);
+    return `<section class="prestige-tour-feature" aria-label="Prochain tournoi">
+      <h2>${e(t.name)}</h2>
+      <p class="prestige-tour-date">${e(dt(t.start, {weekday: "long", month: "long"}))}</p>
+      <div class="prestige-tour-status">${status(t)}</div>
+      ${Number.isFinite(deadline) && deadline > Date.now() ? `<div class="prestige-tour-timer" data-tournament-countdown="${deadline}"><div><b data-tour-unit="0">${parts[0]}</b><small>j</small></div><div><b data-tour-unit="1">${parts[1]}</b><small>h</small></div><div><b data-tour-unit="2">${parts[2]}</b><small>min</small></div></div><p class="prestige-tour-timer-caption">Avant le départ</p>` : `<p class="prestige-tour-timer-caption">Départ imminent</p>`}
+      <div class="prestige-tour-places"><span>${icon("users")} ${teamCount(t)}</span><span>${places(t)}</span></div>
+      ${btn("Voir le tournoi", "go", "gold-btn wide prestige-tour-open", `data-page="tournament" data-id="${e(t.id)}"`) }
+      <p class="prestige-tour-note">Inscription gratuite · Élimination directe</p>
+    </section>`;
+  };
   return shell(
-    `<h1 class="page-title">Tournois</h1><p class="lead">Élimination directe, sur inscription. Horaires affichés dans votre fuseau (${e(myTz())}).</p>
-    ${live.length ? `<h2 class="section orn-title">En cours</h2><div class="list">${live.map(card).join("")}</div>` : ""}
-    <h2 class="section orn-title">À venir</h2><div class="list">${next.map(card).join("") || '<p class="empty">Aucun tournoi programmé pour le moment.</p>'}</div>
-    ${past.length ? `<h2 class="section orn-title">Récents</h2><div class="list">${past.map(card).join("")}</div>` : ""}`,
-    { vip: true, tabs: true, sub: "Tournois", right: btn(`${icon("bell")}${unread ? `<i class="badge-n">${unread}</i>` : ""}`, "inbox", "round-btn", 'aria-label="Notifications"') },
+    `<header class="prestige-tour-hero"><h1>Tournois</h1></header>
+    ${live.length ? `<h2 class="prestige-section-title">En cours</h2><div class="list prestige-tour-list">${live.map(card).join("")}</div>` : ""}
+    ${featured ? spotlight(featured) : ""}
+    ${upcoming.length || !featured ? `<h2 class="prestige-section-title">À venir</h2><div class="list prestige-tour-list">${upcoming.map(card).join("") || '<p class="empty">Aucun tournoi programmé pour le moment.</p>'}</div>` : ""}
+    ${past.length ? `<h2 class="prestige-section-title">Tournois récents</h2><div class="list prestige-tour-list">${past.map(card).join("")}</div>` : ""}
+    <p class="prestige-tour-zone">Horaires dans votre fuseau (${e(myTz())}).</p>`,
+    { tabs: true, cls: "prestige-tournaments-page", right: btn(`${icon("bell")}${unread ? `<i class="badge-n">${unread}</i>` : ""}`, "inbox", "round-btn", 'aria-label="Notifications"') },
   );
 }
 // Invitation par WhatsApp : message prêt à envoyer, avec le lien direct vers le tournoi.
@@ -2178,7 +2209,7 @@ function render() {
   }
   const t = state.table,
     g = t?.game;
-  const vipTheme = (t?.vip && !t.practice) || (!t && ["vip", "vipCreate", "tournaments", "tournament"].includes(page.name));
+  const vipTheme = (t?.vip && !t.practice) || (!t && ["vip", "vipCreate", "tournament"].includes(page.name));
   document.body.className = `${g ? "in-game" : t ? "in-room" : "in-lobby"} ${vipTheme ? "night-vip" : "club-pop"} ${state.player.settings.animations ? "" : "calm"}`;
   setSound(state.player.settings.sounds);
   const dealKey = g ? t.gameId + ":" + g.deal : null;
@@ -2352,6 +2383,15 @@ function clock() {
     // Échéance atteinte en restant connecté : on redemande le bonus, une seule fois.
     if (left <= 0) checkin();
   });
+  if (page.name === "tournaments" && !state?.table) {
+    document.querySelectorAll("[data-tournament-countdown]").forEach(el => {
+      const values = tournamentCountdownParts(Number(el.dataset.tournamentCountdown));
+      el.querySelectorAll("[data-tour-unit]").forEach(unit => {
+        const value = values[Number(unit.dataset.tourUnit)];
+        if (value !== undefined && unit.textContent !== value) unit.textContent = value;
+      });
+    });
+  }
   document.querySelectorAll("[data-deadline]").forEach((el) => {
     const d = Number(el.dataset.deadline);
     const n = Math.max(0, Math.ceil((d - Date.now()) / 1000));
