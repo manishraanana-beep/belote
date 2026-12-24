@@ -2663,6 +2663,7 @@ export function createApp({
       "confidentialite.html",
       "assistance.html",
       "suppression-compte.html",
+      "pages.css",
     ];
     const cardFile =
       /^cards\/(?:[789]|10|[JQKA])[SHCD](?:-200)?\.(?:svg|webp)$/.test(rel) ||

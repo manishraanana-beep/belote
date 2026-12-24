@@ -1,0 +1,18 @@
+@font-face { font-family: "Alegreya"; src: url("/fonts/alegreya.woff2") format("woff2"); font-weight: 400 900; font-display: swap; }
+@font-face { font-family: "Fira Sans Condensed"; src: url("/fonts/fira-400.woff2") format("woff2"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Fira Sans Condensed"; src: url("/fonts/fira-600.woff2") format("woff2"); font-weight: 600; font-display: swap; }
+html { background: #08262a; }
+body { margin: 0; min-height: 100vh; color: #eef3ee; font: 17px/1.6 "Fira Sans Condensed", -apple-system, sans-serif;
+  background: radial-gradient(ellipse at top, #1a4f4c 0%, #0f3a3b 40%, #08262a 100%) fixed; }
+.page { max-width: 720px; margin: 0 auto; padding: 18px 16px 40px; }
+.page-logo { display: block; width: 190px; margin: 4px auto 10px; }
+h1 { font-family: "Alegreya", serif; font-size: 1.7rem; text-align: center; color: #fff; margin: 0 0 18px; line-height: 1.2; }
+.card { background: rgba(6, 30, 32, .72); border: 1px solid rgba(116, 196, 180, .28); border-radius: 18px; padding: 6px 20px 18px; box-shadow: 0 10px 30px rgba(0,0,0,.35); }
+h2 { font-family: "Alegreya", serif; color: #f6c85f; font-size: 1.25rem; margin: 18px 0 4px; }
+p, li { color: #e4ece7; }
+ul { padding-left: 20px; }
+strong { color: #fff; }
+a { color: #f6c85f; }
+.muted { color: #a9bdb6; font-size: .92em; }
+.back { display: block; width: max-content; margin: 22px auto 0; padding: 11px 28px; border-radius: 999px; font-weight: 600; text-decoration: none;
+  color: #2a1a00; background: linear-gradient(#ffe08a, #f6c85f 55%, #d9a43a); }
