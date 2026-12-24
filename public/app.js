@@ -1831,19 +1831,24 @@ function dealResult(g, t, me) {
   if (!h) return "";
   if (arcade()) return arcadeDeal(g, t, me, h);
   const ours = h.contract.seat % 2 === me % 2;
+  const favorable = ours === h.made;
   const taker = t.seats[h.contract.seat];
   const belote = h.belote[me % 2] ? `<div class="res-line">${icon("cards", "big")}<div><b>Belote : +${h.belote[me % 2]} points</b><small>Pour votre équipe</small></div></div>` : h.belote[1 - (me % 2)] ? `<div class="res-line">${icon("cards", "big")}<div><b>Belote : +${h.belote[1 - (me % 2)]} points</b><small>Pour l’équipe adverse</small></div></div>` : "";
-  return `<div class="overlay-page"><div class="op-inner">
-    <h2 class="op-title">Résultat de la donne</h2>
-    <div class="taker-pill">${avatar(taker?.avatar, "lg")}<span>${e(taker?.name)} • ${ours ? "Nous" : "Eux"} • ${amountLabel(h.contract.amount)} ${suitHtml(h.contract.suit)}${h.multiplier > 1 ? ` • ${multLabel(h.multiplier)}` : ""}</span></div>
-    <div class="res-box ${h.made ? "ok" : "ko"}">${h.made ? icon("check", "res-ico") : '<span class="res-ico x">✕</span>'}<div><b>${h.contract.amount === 0 ? (h.made ? "Fait !" : "Dedans !") : h.made ? "Contrat réussi" : "Contrat chuté"}</b><small>${h.contract.amount === 0 ? (h.made ? `${ours ? "Bravo" : "Ils ont"} fait plus de points que la défense.` : `${ours ? "Dommage" : "Bien défendu"} : la défense marque 162.`) : h.made ? `${ours ? "Bravo" : "Ils ont"} atteint ${amountLabel(h.contract.amount)} !` : `${ours ? "Dommage" : "Bien défendu"} : ${amountLabel(h.contract.amount)} non atteint.`}</small></div></div>
-    <div class="duo"><div class="${h.score[me % 2] >= h.score[1 - (me % 2)] ? "lead" : ""}">${h.score[me % 2] >= h.score[1 - (me % 2)] ? icon("crown") : ""}<small>Nous</small><b>${h.score[me % 2]}</b></div><div class="${h.score[1 - (me % 2)] > h.score[me % 2] ? "lead" : ""}"><small>Eux</small><b>${h.score[1 - (me % 2)]}</b></div></div>
+  return `<div class="overlay-page prestige-deal ${favorable ? "is-favorable" : "is-unfavorable"}"><div class="op-inner">
+    <header class="deal-head">
+      <img class="deal-brand" src="/decor/logo.webp" alt="Belote Prestige" draggable="false">
+      <div class="deal-head-copy"><h2 class="op-title">Résultat de la donne</h2><span class="deal-ornament" aria-hidden="true">♦</span></div>
+      <span class="deal-fan" aria-hidden="true">${["QH", "AS", "JC"].map(c => `<img ${cardAttrs(c)} alt="" draggable="false">`).join("")}</span>
+    </header>
+    <div class="taker-pill">${avatar(taker?.avatar, "lg")}<div class="deal-taker"><small>Preneur · ${ours ? "Nous" : "Eux"}</small><b>${e(taker?.name)}</b></div><div class="deal-contract">${amountLabel(h.contract.amount)} ${suitHtml(h.contract.suit)}${h.multiplier > 1 ? `<small>${multLabel(h.multiplier)}</small>` : ""}</div></div>
+    <div class="res-box ${h.made ? "ok" : "ko"}"><span class="deal-medal">${h.made ? icon("check", "res-ico") : '<span class="res-ico x">✕</span>'}</span><div class="deal-status-copy"><b>${h.contract.amount === 0 ? (h.made ? "Fait !" : "Dedans !") : h.made ? "Contrat réussi" : "Contrat chuté"}</b><small>${h.contract.amount === 0 ? (h.made ? `${ours ? "Bravo" : "Ils ont"} fait plus de points que la défense.` : `${ours ? "Dommage" : "Bien défendu"} : la défense marque 162.`) : h.made ? `${ours ? "Bravo" : "Ils ont"} atteint ${amountLabel(h.contract.amount)} !` : `${ours ? "Dommage" : "Bien défendu"} : ${amountLabel(h.contract.amount)} non atteint.`}</small></div></div>
+    <section class="deal-points"><h3 class="deal-label">Points de la donne</h3><div class="duo"><div class="${h.score[me % 2] >= h.score[1 - (me % 2)] ? "lead" : ""}"><small>Nous</small><b>${h.score[me % 2]}</b></div><div class="${h.score[1 - (me % 2)] > h.score[me % 2] ? "lead" : ""}"><small>Eux</small><b>${h.score[1 - (me % 2)]}</b></div></div></section>
     ${belote}
     ${h.capot && h.contract.amount !== 250 && h.contract.amount !== 0 ? `<div class="res-line">${icon("trophy", "big")}<div><b>Capot ! ${amountLabel(h.contract.amount)} + 250 points</b><small>Tous les plis, sans l’avoir annoncé</small></div></div>` : ""}
-    <p class="op-sub">Score total de la partie</p>
-    <div class="total-pill"><div><small>Nous</small><b>${g.scores[me % 2]}</b></div><i></i><div class="them"><small>Eux</small><b>${g.scores[1 - (me % 2)]}</b></div></div>
-    <p class="next-auto">Donne suivante dans <b data-deadline="${t.nextAt ?? 0}"></b></p>
-    ${tipLine(`deal:${t.gameId}:${h.deal}`)}
+    <section class="deal-total"><h3 class="deal-label">Score total de la partie</h3>
+    <div class="total-pill"><div><small>Nous</small><b>${g.scores[me % 2]}</b></div><i></i><div class="them"><small>Eux</small><b>${g.scores[1 - (me % 2)]}</b></div></div></section>
+    <footer class="deal-footer"><p class="next-auto">Donne suivante dans <b data-deadline="${t.nextAt ?? 0}"></b></p>
+    ${tipLine(`deal:${t.gameId}:${h.deal}`)}</footer>
   </div></div>`;
 }
 // Maquette « Victoire ! » + règlement des jetons + revanche.

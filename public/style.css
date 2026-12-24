@@ -3627,3 +3627,81 @@ button.prestige-challenge:active { transform: translateY(1px); }
   .prestige-tournaments-page .prestige-tour-places { gap: 6px; }
   .prestige-tournaments-page .prestige-tour-places span + span { padding-left: 6px; }
 }
+
+/* Prestige — bilan intermédiaire d'une donne, distinct du résultat final. */
+.overlay-page.prestige-deal {
+  padding: max(12px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left));
+  background: radial-gradient(ellipse at 50% 9%, #1b4c45 0%, #0c302e 42%, #061e22 100%);
+  color: #fff3d6;
+}
+.prestige-deal .op-inner { width: min(470px,100%); gap: 9px; }
+.prestige-deal .deal-head {
+  position: relative; min-height: 92px; overflow: hidden; display: flex; align-items: center; gap: 10px;
+  padding: 13px 78px 13px 12px; border: 1px solid #d7ad61; border-radius: 20px;
+  background: radial-gradient(ellipse at 84% 40%, #44766d69, transparent 55%), linear-gradient(135deg,#123f3b,#0b2629 68%);
+  box-shadow: inset 0 0 0 3px #e6c07712, 0 7px 25px #00151455;
+}
+.prestige-deal .deal-brand { width: 72px; height: 60px; object-fit: contain; flex: none; filter: drop-shadow(0 3px 5px #001c20); }
+.prestige-deal .deal-head-copy { flex: 1; min-width: 0; position: relative; z-index: 1; }
+.prestige-deal .op-title { margin: 0; font-size: clamp(21px,5.3vw,29px); line-height: 1.08; text-align: left; color: #ffe6a8; text-shadow: 0 2px 4px #001517; }
+.prestige-deal .deal-ornament { display: flex; align-items: center; gap: 5px; margin-top: 5px; color: #d9b46a; font-size: 9px; }
+.prestige-deal .deal-ornament::before,.prestige-deal .deal-ornament::after { content: ""; width: 23px; height: 1px; background: linear-gradient(90deg,transparent,#d6ad61); }
+.prestige-deal .deal-ornament::after { transform: rotate(180deg); }
+.prestige-deal .deal-fan { position: absolute; right: 12px; top: 50%; width: 64px; height: 65px; transform: translateY(-50%); pointer-events: none; }
+.prestige-deal .deal-fan img { position: absolute; top: 3px; left: 15px; width: 37px; height: auto; border-radius: 3px; box-shadow: 0 4px 9px #001214aa; transform: rotate(-19deg) translateX(-13px); }
+.prestige-deal .deal-fan img:nth-child(2) { z-index: 2; transform: translateY(-5px); }
+.prestige-deal .deal-fan img:nth-child(3) { transform: rotate(19deg) translateX(13px); }
+.prestige-deal .taker-pill { padding: 7px 12px; border-radius: 15px; background: linear-gradient(110deg,#224c44,#133331); border: 1px solid #cda85b82; color: #fff3d6; gap: 10px; }
+.prestige-deal .taker-pill .avatar { width: 45px; height: 45px; flex-shrink: 0; box-shadow: 0 0 0 2px #dfb75d; }
+.prestige-deal .deal-taker { min-width: 0; flex: 1; display: grid; gap: 1px; }
+.prestige-deal .deal-taker small { color: #c1d8cf; font-size: 12px; font-weight: 500; }
+.prestige-deal .deal-taker b { font-size: 19px; overflow-wrap: anywhere; line-height: 1.05; }
+.prestige-deal .deal-contract { text-align: center; min-width: 68px; border: 1px solid #ffe2a0; border-radius: 10px; padding: 5px 9px; color: #32210c; background: linear-gradient(#ffe8ad,#dcb050); font-size: 21px; line-height: 1.1; }
+.prestige-deal .deal-contract small { display: block; font-size: 11px; }
+.prestige-deal .res-box { gap: 13px; padding: 12px; border: 1px solid #dfb96b; border-radius: 17px; background: radial-gradient(ellipse at 0 0,#437b54,#173e38 68%); box-shadow: inset 0 0 0 3px #e1bc6d15, 0 4px 14px #00151744; }
+.prestige-deal.is-unfavorable .res-box { background: radial-gradient(ellipse at 0 0,#66433d,#34272a 68%); border-color: #bb8b6b; }
+.prestige-deal .deal-medal { width: 56px; height: 56px; flex: none; display: grid; place-items: center; border-radius: 50%; background: radial-gradient(circle at 35% 30%,#fff5ce,#bc8538 62%,#6c461c); border: 2px solid #f8dea1; box-shadow: 0 3px 8px #00151780, inset 0 0 0 3px #85551f55; }
+.prestige-deal.is-unfavorable .deal-medal { background: radial-gradient(circle at 35% 30%,#f0d8b1,#a8754f 62%,#61412d); border-color: #edc99f; }
+.prestige-deal .deal-medal .res-ico { border: 1px solid #65401f; padding: 7px; width: 39px; height: 39px; color: #51320f; stroke-width: 3; }
+.prestige-deal .deal-medal .res-ico.x { font-size: 22px; line-height: 1; }
+.prestige-deal .deal-status-copy { min-width: 0; }
+.prestige-deal .res-box b { font-family: var(--title); font-size: clamp(23px,5.5vw,29px); color: #ffe6ad; line-height: 1.05; }
+.prestige-deal .res-box small { display:block; color: #e6e1cf; font-size: 14px; line-height: 1.2; margin-top: 4px; }
+.prestige-deal .deal-label { margin: 0 0 5px; font-weight: 600; font-family: var(--ui); text-align: center; font-size: 14px; color: #f4d79a; }
+.prestige-deal .duo { gap: 8px; }
+.prestige-deal .duo > div { min-width: 0; padding: 9px 7px; border: 1px solid #527c72; border-radius: 14px; background: linear-gradient(145deg,#173f3b,#0b2a2c); }
+.prestige-deal .duo > div.lead { border-color: #e5be6b; background: linear-gradient(145deg,#325343,#152e2d); box-shadow: inset 0 -2px #c8a15b50; }
+.prestige-deal .duo small { font-size: 15px; color: #c9ded5; }
+.prestige-deal .duo b { font-size: clamp(32px,8vw,43px); line-height: 1.05; color: #fff4dc; }
+.prestige-deal .duo .lead b { color: #ffdc86; }
+.prestige-deal .deal-total { padding: 9px 10px 10px; border: 1px solid #d2ab637a; border-radius: 15px; background: linear-gradient(140deg,#0c2529,#143834); }
+.prestige-deal .total-pill { background: none; border: 0; border-radius: 0; padding: 0; }
+.prestige-deal .total-pill small { color: #c1d8cf; font-size: 13px; }
+.prestige-deal .total-pill b { font-size: 30px; color: #fff0c8; }
+.prestige-deal .total-pill .them b { color: #fff0c8; }
+.prestige-deal .total-pill i { height: 33px; background: #dbb76d55; }
+.prestige-deal .res-line { padding: 7px 10px; border: 1px solid #d0ad6370; border-radius: 12px; background: #123b35; }
+.prestige-deal .res-line b { color: #ffe0a0; }
+.prestige-deal .deal-footer { display: grid; gap: 7px; }
+.prestige-deal .next-auto { margin: 0; padding: 7px 10px; border-radius: 11px; border: 1px solid #d7ac5a55; background: #ffffff07; font-size: 16px; }
+.prestige-deal .next-auto b { display: inline-block; color: #ffd77e; min-width: 24px; font-variant-numeric: tabular-nums; }
+.prestige-deal .tip-line { margin: 0; width: 100%; max-width: none; padding: 7px 10px; border-radius: 12px; font-size: 13px; line-height: 1.25; background: #071f2290; border-color: #d3aa6050; }
+@media (max-height: 680px) {
+  .prestige-deal .op-inner { gap: 6px; }
+  .prestige-deal .deal-head { min-height: 72px; padding-top: 6px; padding-bottom: 6px; }
+  .prestige-deal .deal-brand { height: 49px; }
+  .prestige-deal .res-box { padding: 8px 10px; }
+  .prestige-deal .deal-medal { width: 49px; height: 49px; }
+  .prestige-deal .duo > div { padding: 6px; }
+  .prestige-deal .deal-total { padding: 6px 8px; }
+}
+@media (orientation: landscape) and (max-height: 580px) and (min-width: 580px) {
+  .prestige-deal .op-inner { width: min(760px,100%); grid-template-columns: 1fr 1fr; align-items: center; gap: 7px 12px; }
+  .prestige-deal .deal-head { grid-column: 1/-1; min-height: 63px; padding-right: 88px; }
+  .prestige-deal .taker-pill { grid-column: 1; }
+  .prestige-deal .res-box { grid-column: 1; }
+  .prestige-deal .deal-points { grid-column: 2; grid-row: 2; }
+  .prestige-deal .deal-total { grid-column: 2; grid-row: 3; }
+  .prestige-deal .res-line, .prestige-deal .deal-footer { grid-column: 1/-1; }
+  .prestige-deal .deal-footer { grid-template-columns: 0.8fr 1.2fr; align-items: center; }
+}
