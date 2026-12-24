@@ -3303,3 +3303,169 @@ button.prestige-challenge:active { transform: translateY(1px); }
   .rank-page .rank-podium-card.place-1 { min-height: 165px; }
   .rank-page .rank-podium-card.place-2, .rank-page .rank-podium-card.place-3 { min-height: 150px; }
 }
+
+/* Profil Prestige — identité, statistiques et progression ; uniquement la page profil. */
+.prestige-profile-page .page-top {
+  width: min(740px, 100%); padding-block: calc(8px + var(--safe-t)) 4px;
+  align-items: flex-start;
+}
+.prestige-profile-page .page-top .logo-img { width: clamp(140px, 37vw, 184px); }
+.prestige-profile-page .page-body {
+  width: min(740px, 100%); padding-inline: 13px; gap: 10px; padding-top: 4px;
+}
+.prestige-profile-page .profile-settings {
+  color: #f3cf80; border-color: #d1a955; background: #092b2d;
+}
+.prestige-profile-page .profile-gear { font-size: 29px; line-height: 1; font-family: system-ui, sans-serif; }
+.prestige-profile-page .prestige-profile-card,
+.prestige-profile-page .prestige-profile-panel,
+.prestige-profile-page .prestige-profile-link,
+.prestige-profile-page .prestige-profile-stats > div {
+  border: 1.5px solid #d3b268;
+  background: linear-gradient(145deg,#15483b 0%,#0a302c 45%,#08272b 100%);
+  box-shadow: inset 0 0 0 1px #f9db8f1c, 0 4px 10px #0004;
+  border-radius: 16px;
+}
+.prestige-profile-page .prestige-profile-card {
+  display: block; text-align: left; padding: clamp(12px,3.1vw,20px) clamp(10px,2.9vw,20px) 0;
+}
+.prestige-profile-page .prestige-profile-identity {
+  display: grid; grid-template-columns: minmax(82px, 0.84fr) minmax(0, 1.4fr);
+  align-items: center; gap: clamp(10px,3.3vw,23px); padding-bottom: 12px;
+}
+.prestige-profile-page .ph-avatar {
+  position: relative; justify-self: center; display: grid; place-items: center;
+  width: clamp(88px,25vw,150px); height: clamp(88px,25vw,150px);
+}
+.prestige-profile-page .ph-avatar .avatar.xxl {
+  width: clamp(82px,23vw,140px); height: clamp(82px,23vw,140px);
+}
+.prestige-profile-page .ph-avatar .cam {
+  z-index: 4; right: 0; bottom: 0; width: 38px; height: 38px; overflow: hidden;
+  color: #ffeab7; background: linear-gradient(145deg,#234c3d,#0a292b);
+  box-shadow: 0 2px 7px #0008; border-color: #e7c575;
+}
+.prestige-profile-page .cam input {
+  position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer;
+}
+.prestige-profile-page .cam:focus-within { outline: 2px solid #fff0b8; outline-offset: 2px; }
+.prestige-profile-page .prestige-profile-id { min-width: 0; display: grid; gap: 4px; }
+.prestige-profile-page .prestige-profile-id h1 {
+  margin: 0; color: #ffe8b9; font: 800 clamp(23px,5.7vw,38px)/1.12 var(--title);
+  text-shadow: 0 2px 3px #0005; overflow-wrap: anywhere;
+}
+.prestige-profile-page .prestige-profile-id > small { font-size: clamp(12px,3vw,15px); line-height: 1.3; color: #e1d8bc; overflow-wrap: anywhere; }
+.prestige-profile-page .prestige-profile-id .ph-mail { margin: 0; font-size: 11px; opacity: .82; word-break: break-word; color: #c1d2c9; }
+.prestige-profile-page .prestige-profile-points {
+  display: flex; align-items: center; gap: 7px; width: 100%; min-width: 0;
+  text-align: left; border-top: 1px solid #c9ad6555; margin-top: 3px; padding: 7px 0 3px;
+  color: #ffe9bc; font-size: clamp(12px,3.4vw,16px);
+}
+.prestige-profile-page .prestige-profile-points .rating-shield { width: 27px; height: 31px; font-size: 17px; }
+.prestige-profile-page .prestige-profile-points span:nth-child(2) { min-width: 0; white-space: nowrap; }
+.prestige-profile-page .prestige-profile-points b {
+  font: 800 clamp(19px,5vw,30px)/1.12 var(--title); font-variant-numeric: tabular-nums;
+}
+.prestige-profile-page .prestige-profile-points > .ico { margin-left: auto; color: #d9bc78; }
+.prestige-profile-page .prestige-profile-actions {
+  display: grid; grid-template-columns: 1fr 1fr; align-items: stretch;
+  border-top: 1px solid #c9ad6555; gap: 0;
+}
+.prestige-profile-page .profile-action {
+  min-width: 0; display: flex; align-items: center; justify-content: center; gap: 5px;
+  min-height: 45px; padding: 7px 4px; color: #f8e6bd; font-size: clamp(12px,3.2vw,15px);
+  text-align: center; line-height: 1.15;
+}
+.prestige-profile-page .profile-action + .profile-action { border-left: 1px solid #c9ad6540; }
+.prestige-profile-page .profile-action .ico { color: #e7c87f; width: 17px; height: 17px; }
+.prestige-profile-page .prestige-profile-stats {
+  padding: 0; border: 0; background: none; border-radius: 0;
+  grid-template-columns: repeat(3,minmax(0,1fr)); gap: 8px; 
+}
+.prestige-profile-page .prestige-profile-stats > div {
+  min-width: 0; padding: 10px 3px; gap: 3px; align-content: center;
+  border-left: 1.5px solid #d3b268;
+}
+.prestige-profile-page .prestige-profile-stats b {
+  font: 800 clamp(25px,6.3vw,38px)/1.08 var(--title); color: #ffe9ba; font-variant-numeric: tabular-nums; white-space: nowrap;
+}
+.prestige-profile-page .prestige-profile-stats small { color: #e8deca; font-size: clamp(12px,3.2vw,15px); }
+.prestige-profile-page .profile-stat-art { height: 44px; width: 58px; object-fit: contain; display: block; }
+.prestige-profile-page .profile-stat-fan { position: relative; width: 58px; height: 44px; display: block; }
+.prestige-profile-page .profile-stat-fan img {
+  position: absolute; left: 50%; top: 50%; width: 25px; height: 37px; object-fit: contain;
+  border-radius: 3px; filter: drop-shadow(0 2px 2px #0009);
+}
+.prestige-profile-page .profile-stat-fan img:nth-child(1) { transform: translate(-92%,-49%) rotate(-19deg); }
+.prestige-profile-page .profile-stat-fan img:nth-child(2) { transform: translate(-50%,-54%); z-index: 2; }
+.prestige-profile-page .profile-stat-fan img:nth-child(3) { transform: translate(-8%,-49%) rotate(19deg); }
+.prestige-profile-page .profile-stat-chart { height: 44px; width: 58px; display: flex; gap: 4px; align-items: flex-end; justify-content: center; padding-bottom: 4px; }
+.prestige-profile-page .profile-stat-chart i {
+  display: block; width: 8px; height: 12px; border: 1px solid #f5d788; border-radius: 2px 2px 0 0;
+  background: linear-gradient(100deg,#9f6821,#ffdf82 58%,#d39a3e); box-shadow: 0 2px 4px #0006;
+}
+.prestige-profile-page .profile-stat-chart i:nth-child(2) { height: 20px; }
+.prestige-profile-page .profile-stat-chart i:nth-child(3) { height: 28px; }
+.prestige-profile-page .profile-stat-chart i:nth-child(4) { height: 36px; }
+.prestige-profile-page .prestige-profile-panel { padding: 11px 12px; display: grid; gap: 8px; }
+.prestige-profile-page .prestige-profile-panel h2 {
+  margin: 0; color: #ffebbd; font: 750 clamp(19px,4.6vw,25px)/1.15 var(--title);
+}
+.prestige-profile-page .profile-panel-head { display: flex; align-items: center; justify-content: space-between; gap: 7px; flex-wrap: wrap; }
+.prestige-profile-page .profile-panel-link {
+  display: inline-flex; align-items: center; gap: 3px; min-height: 36px; color: #f6dba3;
+  font-size: clamp(12px,3vw,14px); padding: 4px 0; 
+}
+.prestige-profile-page .prestige-profile-progress .level {
+  gap: 7px; padding: 0; background: transparent; border: 0; border-radius: 0;
+}
+.prestige-profile-page .prestige-profile-progress .level-head { gap: 8px; align-items: baseline; font-size: 13px; color: #e9debd; }
+.prestige-profile-page .prestige-profile-progress .level-head small { white-space: nowrap; font-size: 12px; }
+.prestige-profile-page .prestige-profile-progress .bar {
+  height: 13px; border: 1px solid #b5a16c; background: #092a28; box-shadow: inset 0 2px 4px #0007;
+}
+.prestige-profile-page .prestige-profile-progress .bar i {
+  background: linear-gradient(180deg,#fff1b2,#e7bf58 47%,#b78227); box-shadow: inset 0 1px 0 #fff8;
+}
+.prestige-profile-page .prestige-profile-history .list { display: grid; gap: 6px; }
+.prestige-profile-page .prestige-profile-history .game-row {
+  min-height: 48px; border-width: 1px 1px 1px 4px; padding: 7px 8px; gap: 8px; border-radius: 9px;
+}
+.prestige-profile-page .prestige-profile-history .game-row.won { border-color: #78bd8d; background: linear-gradient(90deg,#25543b,#103630); }
+.prestige-profile-page .prestige-profile-history .game-row.lost { border-color: #a77c62; border-left-color: #d79b7b; background: linear-gradient(90deg,#483c32,#18352f); }
+.prestige-profile-page .prestige-profile-history .game-row > .avatar { display: none; }
+.prestige-profile-page .prestige-profile-history .game-row.won::before {
+  content: ""; width: 28px; height: 28px; flex: none;
+  background: url("/decor/navigation/nav-tournois.webp") center / contain no-repeat;
+}
+.prestige-profile-page .prestige-profile-history .game-row.lost::before {
+  content: "♠"; width: 28px; height: 28px; display: grid; place-items: center; flex: none; color: #c29776; font-size: 21px;
+}
+.prestige-profile-page .prestige-profile-history .game-row b { font-size: clamp(16px,4vw,19px); }
+.prestige-profile-page .prestige-profile-history .game-row small { font-size: 11px; }
+.prestige-profile-page .prestige-profile-history .game-row.won b { color: #b4f0ae; }
+.prestige-profile-page .prestige-profile-history .game-row.lost b { color: #f1b497; }
+.prestige-profile-page .prestige-profile-history .gr-score {
+  font-size: clamp(15px,3.9vw,20px); white-space: nowrap; color: #ffedc7;
+}
+.prestige-profile-page .profile-history-link {
+  min-height: 34px; justify-self: center; color: #ffda83; font-size: 14px; text-decoration: underline; text-underline-offset: 3px;
+}
+.prestige-profile-page .prestige-profile-links { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: 8px; }
+.prestige-profile-page .prestige-profile-link {
+  display: flex; align-items: center; gap: 7px; justify-content: center; text-align: center;
+  min-height: 62px; padding: 9px 7px; color: #ffebbd; font: 700 clamp(13px,3.2vw,19px)/1.15 var(--title);
+}
+.prestige-profile-page .prestige-profile-link img { width: 37px; height: 37px; object-fit: contain; flex: none; }
+.prestige-profile-page .prestige-profile-link span { min-width: 0; overflow-wrap: anywhere; }
+.prestige-profile-page :is(.profile-action,.profile-panel-link,.profile-history-link,.prestige-profile-link,.prestige-profile-points):focus-visible {
+  outline: 2px solid #ffe29e; outline-offset: 2px;
+}
+@media (max-width: 360px) {
+  .prestige-profile-page .page-body { padding-inline: 9px; gap: 8px; }
+  .prestige-profile-page .prestige-profile-card { padding-inline: 9px; }
+  .prestige-profile-page .prestige-profile-identity { gap: 8px; grid-template-columns: 84px minmax(0,1fr); }
+  .prestige-profile-page .prestige-profile-id h1 { font-size: 22px; }
+  .prestige-profile-page .prestige-profile-link img { width: 30px; height: 30px; }
+  .prestige-profile-page .prestige-profile-link { gap: 4px; padding-inline: 4px; }
+}

@@ -798,7 +798,7 @@ function tabBar() {
       <button type="button" class="tab ${on("tournaments")}" data-action="go" data-page="tournaments"><i class="a-suit">♦</i><span>Tournois</span></button>
       <button type="button" class="tab a-tab-play ${on("home")}" data-action="go" data-page="home"><i class="a-suit">♠</i><span>Jouer</span></button>
       <button type="button" class="tab" data-action="friends"><i class="a-suit">♥${pending ? `<em class="badge-n">${pending}</em>` : ""}</i><span>Amis</span></button>
-      <button type="button" class="tab ${on("settings")} ${on("profile")}" data-action="go" data-page="settings">${avatar(state.player.avatar)}<span>Profil</span></button>
+      <button type="button" class="tab ${on("settings")} ${on("profile")}" data-action="go" data-page="profile">${avatar(state.player.avatar)}<span>Profil</span></button>
     </nav>`;
   }
 }
@@ -1080,19 +1080,36 @@ function tableCard(t) {
 function profilePage() {
   const p = state.player;
   const rate = p.stats.games ? Math.round((100 * p.stats.wins) / p.stats.games) : 0;
+  const points = fmt(p.ranking?.points ?? 200);
+  const cardFan = `<span class="profile-stat-fan" aria-hidden="true">${["AH", "AS", "AD"].map(c => `<img ${cardAttrs(c)} alt="" draggable="false">`).join("")}</span>`;
+  const trophy = '<img class="profile-stat-art" src="/decor/navigation/nav-tournois.webp" alt="" draggable="false">';
+  const chart = '<span class="profile-stat-chart" aria-hidden="true"><i></i><i></i><i></i><i></i></span>';
   return shell(
-    `<div class="profile-hero"><div class="ph-avatar">${framed(avatar(p.avatar, "xxl ring"))}<label class="cam" aria-label="Ajouter une photo">${icon("camera")}<input type="file" accept="image/*" id="photo-input" hidden></label></div>
-      <h1>${e(p.name)}</h1><small>${levelTitle()} · ${e(p.tag)}</small>${p.account?.email ? `<small class="ph-mail">✉️ ${e(p.account.email)}${p.account.verified ? "" : " · non vérifiée"}</small>` : ""}</div>
-    <div class="stack tight">${btn(`${icon("pen")} Modifier mon pseudo`, "editName", "line-btn wide")}${btn(`${icon("users")} Choisir un avatar`, "go", "line-btn wide", 'data-page="avatar"')}<label class="line-btn wide">${icon("camera")} Ajouter une photo<input type="file" accept="image/*" id="photo-input-2" hidden></label></div>
-    <div class="stat-card"><div>${icon("trophy")}<b>${p.stats.games}</b><small>Parties</small></div><div>${icon("crown")}<b>${p.stats.wins}</b><small>Victoires</small></div><div>${icon("chart")}<b>${rate} %</b><small>Réussite</small></div></div>
-    ${levelBar(p.progress.level)}
-    <h2 class="section">Mes dernières parties</h2>
-    <div class="list">${p.history.slice(0, 3).map(gameRow).join("") || '<p class="empty">Votre première partie vous attend.</p>'}</div>
-    ${p.history.length > 3 ? btn("Voir tout l’historique", "go", "text-link", 'data-page="history"') : ""}
-    <div class="menu-card">
-      ${menuLink("users", "Amis", "friends")}${menuLink("target", "Défis du jour", "challenges")}${menuLink("trophy", "Niveau et badges", "progress")}${menuLink("star", "Personnalisation", "go", 'data-page="boutique" data-f="owned"')}${menuLink("chart", "Mes parties", "go", 'data-page="history"')}
+    `<section class="profile-hero prestige-profile-card" aria-label="Mon profil">
+      <div class="prestige-profile-identity">
+        <div class="ph-avatar">${framed(avatar(p.avatar, "xxl ring"))}<label class="cam" title="Ajouter une photo">${icon("camera")}<input type="file" accept="image/*" id="photo-input" aria-label="Ajouter une photo"></label></div>
+        <div class="prestige-profile-id"><h1>${e(p.name)}</h1><small>${levelTitle()} · ${e(p.tag)}</small>
+          <button type="button" class="prestige-profile-points" data-action="go" data-page="classement" aria-label="Classement : ${points} points"><span class="rating-shield" aria-hidden="true">★</span><span><b>${points}</b> points</span>${icon("chevron", "tiny")}</button>
+          ${p.account?.email ? `<small class="ph-mail">${icon("mail", "tiny")} ${e(p.account.email)}${p.account.verified ? "" : " · non vérifiée"}</small>` : ""}
+        </div>
+      </div>
+      <div class="prestige-profile-actions">${btn(`${icon("pen")} <span>Modifier mon pseudo</span>`, "editName", "profile-action")}${btn(`${icon("user")} <span>Choisir un avatar</span>`, "go", "profile-action", 'data-page="avatar"')}</div>
+    </section>
+    <section class="stat-card prestige-profile-stats" aria-label="Mes statistiques"><div>${cardFan}<b>${fmt(p.stats.games)}</b><small>Parties</small></div><div>${trophy}<b>${fmt(p.stats.wins)}</b><small>Victoires</small></div><div>${chart}<b>${rate} %</b><small>Réussite</small></div></section>
+    <section class="prestige-profile-panel prestige-profile-progress">
+      <div class="profile-panel-head"><h2>Ma progression</h2>${btn(`Niveau et badges ${icon("chevron", "tiny")}`, "progress", "profile-panel-link")}</div>
+      ${levelBar(p.progress.level)}
+    </section>
+    <section class="prestige-profile-panel prestige-profile-history">
+      <h2>Mes dernières parties</h2>
+      <div class="list">${p.history.slice(0, 3).map(gameRow).join("") || '<p class="empty">Votre première partie vous attend.</p>'}</div>
+      ${btn("Voir tout l’historique", "go", "profile-history-link", 'data-page="history"')}
+    </section>
+    <div class="prestige-profile-links">
+      ${btn('<img src="/decor/navigation/nav-boutique.webp" alt="" draggable="false"><span>Personnalisation</span>', "go", "prestige-profile-link", 'data-page="boutique" data-f="owned"')}
+      ${btn('<img src="/decor/navigation/nav-amis.webp" alt="" draggable="false"><span>Amis</span>', "friends", "prestige-profile-link")}
     </div>`,
-    { tabs: true, backBtn: false, right: btn(icon("menu"), "go", "round-btn", 'data-page="settings" aria-label="Réglages"') },
+    { tabs: true, backBtn: false, cls: "prestige-profile-page", right: btn('<span class="profile-gear" aria-hidden="true">⚙︎</span>', "go", "round-btn profile-settings", 'data-page="settings" aria-label="Réglages"') },
   );
 }
 const menuLink = (ic, label, action, data = "", right = "") => `<button type="button" class="menu-link" data-action="${action}" ${data}>${icon(ic)}<span>${label}</span>${right}${icon("chevron", "tiny")}</button>`;
