@@ -3121,35 +3121,50 @@ button.prestige-challenge:active { transform: translateY(1px); }
 .prestige-result.prestige-defeat .victory-progress .money.lose { border-color: #a99b72; }
 
 /* Classement général Prestige : podium dynamique et liste complète, mêmes données et tris. */
-.rank-page .page-body { gap: 12px; }
+.rank-page .page-top {
+  width: min(800px, 100%);
+  padding-block: calc(8px + var(--safe-t)) 3px;
+}
+.rank-page .page-top .logo-img { width: clamp(120px, 28vw, 160px); }
+.rank-page .page-body { width: min(800px, 100%); gap: 9px; padding-top: 4px; }
 .rank-page .rank-hero {
   width: 100%;
-  min-height: clamp(116px, 32vw, 225px);
-  aspect-ratio: 3 / 1;
+  height: clamp(88px, 16vw, 122px);
+  min-height: 0;
+  aspect-ratio: auto;
   display: flex;
   align-items: center;
-  padding: clamp(12px,3.6vw,28px);
-  border-radius: 19px;
+  padding: clamp(12px, 2.5vw, 24px);
+  border-radius: 15px;
   border: 1.5px solid #e0ba68;
-  background: linear-gradient(90deg,#061e20c9 0%,#092b2b26 55%,transparent 80%), url("/decor/classement-prestige.webp") center / cover no-repeat;
+  background-color: #061e20;
+  background-image: linear-gradient(90deg,#061e20 0%,#061e20ee 35%,#061e2000 74%), url("/decor/classement-prestige.webp");
+  background-position: center, right center;
+  background-size: 100% 100%, auto 100%;
+  background-repeat: no-repeat;
   box-shadow: 0 6px 18px #0005, inset 0 0 0 1px #f8d17f29;
 }
 .rank-page .rank-hero h1 {
-  width: 57%;
+  width: 75%;
   margin: 0;
   color: #ffe6a3;
-  font: 800 clamp(25px,5.8vw,48px)/1.02 var(--title);
+  font: 800 clamp(21px, 4.2vw, 38px)/1.08 var(--title);
   text-shadow: 0 2px 1px #573a10, 0 3px 10px #0009;
 }
 .rank-page .rank-summary { gap: 9px; }
 .rank-page .rank-personal {
   border: 1.5px solid #c8a660;
   border-radius: 15px;
-  padding: 12px 7px;
+  padding: 6px 7px;
+  gap: 2px;
   background: linear-gradient(145deg,#184e3e,#092c29 75%);
   box-shadow: inset 0 0 0 1px #f9d38d23, 0 4px 12px #0003;
 }
-.rank-page .rank-personal b { color: #ffdc82; text-shadow: 0 1px 2px #0007; }
+.rank-page .rank-personal b {
+  font-size: clamp(25px, 5.2vw, 32px);
+  color: #ffdc82;
+  text-shadow: 0 1px 2px #0007;
+}
 .rank-page .rk-tabs {
   gap: 4px;
   padding: 4px;
@@ -3157,7 +3172,7 @@ button.prestige-challenge:active { transform: translateY(1px); }
   border-radius: 13px;
   background: #061e22;
 }
-.rank-page .rk-tabs button { border-radius: 9px; color: #cee1d9; }
+.rank-page .rk-tabs button { border-radius: 9px; color: #cee1d9; min-height: 40px; padding-block: 5px; }
 .rank-page .rk-tabs button.on {
   background: linear-gradient(180deg,#ffe3a0,#e5b148);
   color: #35240c;
@@ -3165,11 +3180,11 @@ button.prestige-challenge:active { transform: translateY(1px); }
 }
 .rank-page .rank-podium {
   list-style: none;
-  margin: 3px 0 1px;
-  padding: 5px 0 0;
+  margin: 0 0 1px;
+  padding: 4px 0 0;
   display: grid;
   align-items: end;
-  grid-template-columns: minmax(0,1fr) minmax(0,1.1fr) minmax(0,1fr);
+  grid-template-columns: minmax(0,1fr) minmax(0,1.09fr) minmax(0,1fr);
   grid-template-rows: 1fr;
   gap: 7px;
 }
@@ -3182,12 +3197,12 @@ button.prestige-challenge:active { transform: translateY(1px); }
   align-content: start;
   justify-items: center;
   min-width: 0;
-  gap: 5px;
-  padding: 11px 5px 12px;
-  border: 1.5px solid var(--podium-metal);
+  gap: 3px;
+  padding: 8px 5px 10px;
+  border: 2px solid var(--podium-metal);
   border-radius: 16px 16px 12px 12px;
   background: linear-gradient(155deg,#163c36,#082628 75%);
-  box-shadow: inset 0 -4px 0 var(--podium-dark), 0 6px 14px #0005;
+  box-shadow: inset 0 0 0 1px var(--podium-light), inset 0 -4px 0 var(--podium-dark), 0 6px 14px #0005;
   text-align: center;
 }
 .rank-page .rank-podium-card.place-1 {
@@ -3196,19 +3211,19 @@ button.prestige-challenge:active { transform: translateY(1px); }
   --podium-dark: #b37825;
   grid-column: 2;
   grid-row: 1;
-  min-height: 167px;
-  padding-top: 14px;
+  min-height: 178px;
+  padding-top: 10px;
   background: radial-gradient(ellipse at 50% 5%,#5b4b22,#173b2d 62%,#0a2728);
-  box-shadow: inset 0 -4px 0 #b37825, 0 0 19px #f5bd3026, 0 6px 14px #0005;
+  box-shadow: inset 0 0 0 1px #fff0ab, inset 0 -4px 0 #b37825, 0 0 19px #f5bd3026, 0 6px 14px #0005;
 }
-.rank-page .rank-podium-card.place-2 { grid-column: 1; grid-row: 1; min-height: 144px; }
+.rank-page .rank-podium-card.place-2 { grid-column: 1; grid-row: 1; min-height: 160px; }
 .rank-page .rank-podium-card.place-3 {
   --podium-metal: #db9b63;
   --podium-light: #ffe1b9;
   --podium-dark: #94633c;
   grid-column: 3;
   grid-row: 1;
-  min-height: 144px;
+  min-height: 160px;
 }
 .rank-page .rank-podium-card.me { outline: 2px solid #fce3a5; outline-offset: 2px; }
 .rank-page .rank-podium-avatar {
@@ -3221,18 +3236,19 @@ button.prestige-challenge:active { transform: translateY(1px); }
   padding: 3px;
   background: linear-gradient(145deg,var(--podium-light),var(--podium-metal) 55%,var(--podium-dark));
   box-shadow: 0 3px 8px #0007;
-  margin-bottom: 7px;
+  margin-bottom: 10px;
 }
 .rank-page .rank-podium-card.place-1 .rank-podium-avatar { width: clamp(53px,15vw,79px); height: clamp(53px,15vw,79px); }
 .rank-page .rank-podium-avatar .avatar { display: block; width:100%; height:100%; border-radius:50%; object-fit:cover; }
 .rank-page .rank-podium-medal {
   position:absolute;
-  right:-3px;
-  bottom:-6px;
+  right:50%;
+  bottom:-9px;
+  transform:translateX(50%);
   display:grid;
   place-items:center;
-  min-width:24px;
-  height:24px;
+  min-width:26px;
+  height:26px;
   padding: 0 5px;
   border:1px solid var(--podium-light);
   border-radius:50%;
@@ -3241,8 +3257,8 @@ button.prestige-challenge:active { transform: translateY(1px); }
   background:linear-gradient(160deg,var(--podium-light),var(--podium-metal) 60%,var(--podium-dark));
   box-shadow:0 2px 4px #0006;
 }
-.rank-page .rank-podium-name { min-width: 0; width: 100%; display: grid; gap: 1px; color: #fff2ce; }
-.rank-page .rank-podium-name b { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font:700 clamp(13px,3.4vw,17px)/1.15 var(--ui); }
+.rank-page .rank-podium-name { min-width: 0; width: 100%; display: grid; justify-items: center; text-align: center; gap: 1px; color: #fff2ce; }
+.rank-page .rank-podium-name b { max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font:700 clamp(13px,3.4vw,17px)/1.15 var(--ui); }
 .rank-page .rank-podium-name small { color:#ddce9f; font-size:11px; line-height:1.2; }
 .rank-page .rank-podium-stat { display:grid; justify-items:center; gap:0; }
 .rank-page .rank-podium-stat strong { color:var(--podium-light); font:800 clamp(17px,4.9vw,29px)/1.08 var(--title); font-variant-numeric:tabular-nums; white-space:nowrap; }
@@ -3250,7 +3266,8 @@ button.prestige-challenge:active { transform: translateY(1px); }
 .rank-page .rank-podium-extra { color:#acc7bf; font-size:11px; line-height:1.12; }
 .rank-page .rk-list { gap: 7px; }
 .rank-page .rk-row {
-  border: 1px solid #52736a;
+  min-height: 54px;
+  border: 1px solid #9b8455;
   border-radius: 13px;
   background:linear-gradient(110deg,#123933,#09282a);
   box-shadow:0 2px 7px #0002;
@@ -3259,10 +3276,30 @@ button.prestige-challenge:active { transform: translateY(1px); }
 .rank-page .rk-row .avatar { box-shadow: 0 0 0 1px #b69a59; }
 .rank-page .rk-val.on { color: #ffdc82; }
 @media (max-width: 360px) {
-  .rank-page .rank-hero { min-height: 104px; padding: 10px 12px; }
+  .rank-page .rank-hero { height: 86px; padding: 10px 12px; }
+  .rank-page .rank-hero h1 { width: 61%; font-size: 21px; }
   .rank-page .rank-podium { gap: 4px; }
   .rank-page .rank-podium-card { padding-inline: 3px; }
   .rank-page .rank-podium-stat strong { font-size: 16px; }
   .rank-page .rank-podium-name b { font-size: 12px; }
   .rank-page .rank-podium-extra { font-size: 10px; }
+}
+
+/* Classement Prestige compact : l'illustration reste entièrement visible sur petit écran. */
+@media (max-width: 480px) {
+  .rank-page .rank-hero { background-size: 100% 100%, auto 100%; }
+  .rank-page .rank-hero h1 { max-width: 66%; }
+  .rank-page .rank-personal small, .rank-page .rank-personal span { font-size: 12px; }
+  .rank-page .rank-podium-card { min-height: 145px; }
+  .rank-page .rank-podium-card.place-1 { min-height: 160px; }
+  .rank-page .rank-podium-card.place-2, .rank-page .rank-podium-card.place-3 { min-height: 145px; }
+}
+@media (min-width: 800px) and (max-height: 740px) {
+  .rank-page .page-top .logo-img { width: 140px; }
+  .rank-page .rank-hero { height: 106px; }
+  .rank-page .page-body { gap: 7px; }
+  .rank-page .rank-podium { padding-top: 2px; }
+  .rank-page .rank-podium-card { padding-block: 7px 8px; }
+  .rank-page .rank-podium-card.place-1 { min-height: 165px; }
+  .rank-page .rank-podium-card.place-2, .rank-page .rank-podium-card.place-3 { min-height: 150px; }
 }

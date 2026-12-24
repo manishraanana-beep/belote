@@ -1308,7 +1308,7 @@ function classementPage() {
   const visibleRows = list.slice(firstRow,50);
   const count = ranking ? fmt(list.length) : "—";
   return shell(
-    `<header class="rank-hero"><h1>Classement<br>général</h1></header>
+    `<header class="rank-hero"><h1>Classement général</h1></header>
     <section class="rank-summary" aria-label="Votre position">
       <div class="rank-personal"><small>${tab==="series"?"Votre rang dans la série":"Votre rang"}</small><b>${rankingLoading&&!ranking?"…":mine>=0?`#${fmt(mine+1)}`:"—"}</b><span>${count} joueur${list.length===1?"":"s"}</span></div>
       <div class="rank-personal"><small>${tab==="series"?"Votre record":"Vos points"}</small><b>${fmt(tab==="series"?(p.winSeries?.best??0):(p.ranking?.points??200))}</b><span>${tab==="series"?"victoires de suite":"points de classement"}</span></div>
