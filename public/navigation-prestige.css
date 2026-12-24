@@ -1,4 +1,4 @@
-/* Barre de navigation : visuels Prestige. Le bouton Jouer et sa mise en page restent inchangés. */
+/* Barre de navigation : visuels Prestige. Les dimensions et la mise en page restent inchangées. */
 .a-tabbar .tab[data-page="boutique"] .a-suit { --nav-art: url("/decor/navigation/nav-boutique.webp"); }
 .a-tabbar .tab[data-page="tournaments"] .a-suit { --nav-art: url("/decor/navigation/nav-tournois.webp"); }
 .a-tabbar .tab[data-action="friends"] .a-suit { --nav-art: url("/decor/navigation/nav-amis.webp"); }
@@ -39,4 +39,15 @@
     height: 34px;
     margin: 2px 0;
   }
+}
+
+/* Nouveau bouton Jouer : illustration jaune en relief, même emplacement et même taille. */
+.a-tabbar .a-tab-play .a-suit {
+  color: transparent;
+  background: url("/decor/nav-jouer-prestige.webp") center / contain no-repeat,
+              linear-gradient(var(--a-gold1), var(--a-gold) 55%, var(--a-gold2));
+}
+@media (prefers-reduced-motion: no-preference) {
+  .a-tabbar .a-tab-play .a-suit { transition: transform 120ms ease; }
+  .a-tabbar .a-tab-play:active .a-suit { transform: scale(.96); }
 }
