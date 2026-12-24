@@ -904,7 +904,7 @@ function playHero() {
   const classic = arcMode === "classique";
   const online = state.onlineCount ?? 0;
   return `<section class="a-hero">
-      <div class="a-hero-art"><img src="/decor/f-classique.webp" alt="" draggable="false"><span class="a-tag coral">Partie rapide</span>${online ? `<span class="a-tag dark"><i class="a-dot"></i>${fmt(online)} en ligne</span>` : ""}</div>
+      <div class="a-hero-art"><img src="/decor/${classic ? "rapide-classique" : "rapide-contree"}.webp" alt="" draggable="false"><span class="a-tag coral">Partie rapide</span>${online ? `<span class="a-tag dark"><i class="a-dot"></i>${fmt(online)} en ligne</span>` : ""}</div>
       <div class="a-seg" role="group" aria-label="Variante">
         <button type="button" class="${classic ? "" : "on"}" data-action="arcMode" data-mode="contree" aria-pressed="${!classic}">Contrée</button>
         <button type="button" class="${classic ? "on" : ""}" data-action="arcMode" data-mode="classique" aria-pressed="${classic}">Classique</button>
