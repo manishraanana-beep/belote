@@ -3793,3 +3793,12 @@ button.prestige-challenge:active { transform: translateY(1px); }
   .prestige-tournament-detail .ti-row { padding:8px 6px; gap:6px; }
   .prestige-tournament-detail .ti-row .ico { width:19px; height:19px; }
 }
+
+/* Date du tournoi : accent doré lisible sur le fond émeraude. */
+.prestige-tournament-detail .td-start b,
+.prestige-tournaments-page .prestige-tour-date,
+.prestige-tournaments-page .prestige-tour-card .tc-main small {
+  color: #ffd36c;
+  font-weight: 700;
+  text-shadow: 0 1px 2px #061c1d;
+}
