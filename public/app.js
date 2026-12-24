@@ -1404,10 +1404,10 @@ function whatsappInvite(t) {
 }
 function tournamentPage() {
   const t = (state.tournaments ?? []).find((x) => x.id === page.params.id);
-  if (!t) return shell('<p class="empty">Ce tournoi n’est plus disponible.</p>', { vip: true });
+  if (!t) return shell('<p class="empty">Ce tournoi n’est plus disponible.</p>', { cls: "page-tour prestige-tournament-detail" });
   const acc = state.player.account;
   const free = Math.max(0, t.places.capacity - t.places.used);
-  const info = (ic, label, value) => `<div class="ti-row">${icon(ic)}<span>${label}</span><b>${value}</b></div>`;
+  const info = (ic, label, value) => `<div class="ti-row">${icon(ic)}<div><span>${label}</span><b>${value}</b></div></div>`;
   let actions = "";
   if (t.stage === "open" && !t.me)
     actions = acc
@@ -1433,37 +1433,45 @@ function tournamentPage() {
   const mine = t.next
     ? `<div class="next-match ${t.next.status}">${icon("cards")}<div><small>${e(t.next.round)}</small><b>${t.next.against ? `Contre ${e(t.next.against.name)}` : "Adversaire à venir"}</b><span>${t.next.status === "playing" ? "Votre table est prête !" : "En attente des résultats du tour"}</span></div>${t.next.status === "playing" && state.table?.id === t.next.tableId ? btn("Rejoindre", "go", "gold-btn small", 'data-page="home"') : ""}</div>`
     : "";
+  const rewardCards = rewardsText(t).filter(l => !l.startsWith("💰")).map(l => {
+    const sep = l.indexOf(" : ");
+    const label = l.slice(0, sep).replace(/^\S+\s+/, "");
+    const tier = label === "Vainqueurs" ? "gold" : label === "Finalistes" ? "silver" : "bronze";
+    return `<li class="td-reward ${tier}"><span class="td-reward-medal" aria-hidden="true">${tier === "gold" ? '<img src="/decor/navigation/nav-tournois.webp" alt="" draggable="false">' : icon(tier === "silver" ? "star" : "cards")}</span><div><b>${e(label)}</b><small>${e(l.slice(sep + 3))}</small></div></li>`;
+  }).join("");
+  const invite = ["soon", "open", "closed", "ready"].includes(t.stage) ? whatsappInvite(t) : "";
   return shell(
-    `<div class="tour-hero"><span class="th-cup">🏆</span><h1 class="page-title">${e(t.name)}</h1>${tourChip(t)}</div>
+    `<header class="td-hero"><div class="td-hero-copy">${tourChip(t)}<h1>${e(t.name)}</h1><div class="td-start">${icon("clock")}<div><small>Départ</small><b>${e(dt(t.start, { weekday: "long" }))}</b></div></div></div></header>
     ${t.description ? `<p class="lead">${e(t.description)}</p>` : ""}
     ${t.stage === "cancelled" ? `<div class="status-box ko">${icon("shield")}<div><b>Tournoi annulé</b><small>${e(t.cancelReason ?? "")}</small></div></div>` : ""}
     ${t.champion ? `<div class="champion">${t.champion.avatars.map((a) => avatar(a, "lg ring")).join("")}<div><small>Vainqueurs</small><b>${e(t.champion.name)}</b></div></div>` : ""}
     <div class="tour-info">
-      ${info("clock", "Départ", `${dt(t.start, { weekday: "long" })}`)}
       ${info("users", "Format", `${t.teams} équipes · élimination directe`)}
       ${["running", "finished"].includes(t.stage) ? info("star", "Équipes", `${t.rounds?.[0]?.matches.reduce((n, m) => n + (m.a ? 1 : 0) + (m.b ? 1 : 0), 0) ?? 0} engagées`) : info("star", "Places", `${free} disponible${free > 1 ? "s" : ""} sur ${t.places.capacity}${t.places.waitlist ? ` · ${t.places.waitlist} en attente` : ""}`)}
+    </div>
+    <div class="td-free">${icon("check")}<span>${minLine(t)}</span></div>
+    ${pause}${mine}
+    ${actions || invite ? `<section class="td-actions"><div class="stack">${actions}</div>${invite}</section>` : ""}
+    <section class="td-schedule"><h2 class="td-title">Calendrier</h2>
       ${info("link", "Inscriptions", `${dt(t.regOpen)} → ${dt(t.regClose)}`)}
       ${info("check", "Présence", `de ${hm(t.confirmOpen)} à ${hm(t.confirmBy)}`)}
-    </div>
-    <div class="access-box">${icon("coin")}<span>${minLine(t)}</span></div>
-    ${pause}${mine}
-    <div class="stack">${actions}${["soon", "open", "closed", "ready"].includes(t.stage) ? whatsappInvite(t) : ""}</div>
+    </section>
     ${lobby}
     ${t.rounds ? bracketView(t) : ""}
-    <h2 class="section orn-title">Récompenses</h2>
+    <h2 class="td-title">Récompenses</h2>
     ${t.prizes?.winner || t.prizes?.finalist ? `<div class="prize-big">${t.prizes.winner ? `<div class="pb-item"><span>🏆 Vainqueurs</span><b>${coins(t.prizes.winner)}</b><small>par joueur</small></div>` : ""}${t.prizes.finalist ? `<div class="pb-item"><span>🥈 Finalistes</span><b>${coins(t.prizes.finalist)}</b><small>par joueur</small></div>` : ""}</div>` : ""}
-    <ul class="rule-list">${rewardsText(t).filter((l) => !l.startsWith("💰")).map((l) => `<li>${e(l)}</li>`).join("") || (t.prizes?.winner || t.prizes?.finalist ? "" : "<li>Le plaisir du jeu !</li>")}</ul>
-    <h2 class="section orn-title">Règles des tables</h2>
-    <ul class="rule-list">
-      <li>Objectif : ${fmt(t.rules.target)} points · temps par tour ${t.rules.turnSeconds} s · contrée ${t.rules.flyingCounter ? "à la volée" : "à son tour"}</li>
+    ${rewardCards ? `<ul class="td-rewards">${rewardCards}</ul>` : t.prizes?.winner || t.prizes?.finalist ? "" : '<p class="hint mid">Le plaisir du jeu !</p>'}
+    <h2 class="td-title">Règles des tables</h2>
+    <div class="td-rules-stats"><div>${icon("cards")}<b>${fmt(t.rules.target)}</b><small>points</small></div><div>${icon("clock")}<b>${t.rules.turnSeconds} s</b><small>par tour</small></div><div>${icon("shield")}<b>Contrée</b><small>${t.rules.flyingCounter ? "à la volée" : "à son tour"}</small></div></div>
+    <details class="td-rules" data-tournament-id="${e(t.id)}"><summary>Règles détaillées ${icon("chevron")}</summary><ul class="rule-list">
       <li>Mêmes règles sur toutes les tables du tournoi ; équipes fixes après le départ, les gagnants passent au tour suivant.</li>
       <li>Coupure de connexion : reprise possible pendant ${Math.round(t.rules.reconnectSeconds / 60) || 1} min ; au-delà de ${Math.round(t.rules.forfeitSeconds / 60)} min d’absence ou en cas d’abandon, l’équipe perd par forfait.</li>
       <li>Temps de jeu dépassé : passe aux enchères, carte autorisée la plus forte au jeu. Aucun robot ne participe.</li>
       <li>Équipes insuffisantes (moins de ${t.minTeams}) : ${t.insufficient === "cancel" ? "tournoi annulé" : t.insufficient === "bots" ? "tableau complété avec des robots" : `report de ${t.postponeMinutes} min`}, inscrits prévenus.</li>
       <li>Aucune mise : les rencontres sont gratuites.</li>
-    </ul>
-    <p class="hint mid">Heure de référence : ${new Date(t.start).toLocaleString("fr-FR", { timeZone: t.timeZone, hour: "2-digit", minute: "2-digit", timeZoneName: "short" })} (${e(t.timeZone)})</p>`,
-    { vip: true, sub: "Tournoi", cls: "page-tour" },
+    </ul></details>
+    <p class="hint mid td-timezone">Heure de référence : ${new Date(t.start).toLocaleString("fr-FR", { timeZone: t.timeZone, hour: "2-digit", minute: "2-digit", timeZoneName: "short" })} (${e(t.timeZone)})</p>`,
+    { cls: "page-tour prestige-tournament-detail" },
   );
 }
 // Tableau des rencontres, un tour à la fois (onglets) : lisible sur téléphone.
@@ -2214,7 +2222,7 @@ function render() {
   }
   const t = state.table,
     g = t?.game;
-  const vipTheme = (t?.vip && !t.practice) || (!t && ["vip", "vipCreate", "tournament"].includes(page.name));
+  const vipTheme = (t?.vip && !t.practice) || (!t && ["vip", "vipCreate"].includes(page.name));
   document.body.className = `${g ? "in-game" : t ? "in-room" : "in-lobby"} ${vipTheme ? "night-vip" : "club-pop"} ${state.player.settings.animations ? "" : "calm"}`;
   setSound(state.player.settings.sounds);
   const dealKey = g ? t.gameId + ":" + g.deal : null;
@@ -2274,7 +2282,10 @@ function render() {
     }
     if (!patched) {
       const keep = keepPile(app);
+      const openTourRules = app.querySelector(".prestige-tournament-detail .td-rules[open]")?.dataset.tournamentId;
       app.innerHTML = html;
+      const nextTourRules = openTourRules && app.querySelector(".prestige-tournament-detail .td-rules");
+      if (nextTourRules && nextTourRules.dataset.tournamentId === openTourRules) nextTourRules.open = true;
       playCards();
       restorePile(app, keep);
     } else {

@@ -3705,3 +3705,91 @@ button.prestige-challenge:active { transform: translateY(1px); }
   .prestige-deal .res-line, .prestige-deal .deal-footer { grid-column: 1/-1; }
   .prestige-deal .deal-footer { grid-template-columns: 0.8fr 1.2fr; align-items: center; }
 }
+
+/* Fiche d'un tournoi — prolonge la page des tournois Prestige, sans toucher à l'inscription ni au jeu. */
+.prestige-tournament-detail .page-top { width:min(740px,100%); padding-block:calc(8px + var(--safe-t)) 5px; align-items:center; }
+.prestige-tournament-detail .page-top .logo-img { width:clamp(132px,35vw,178px); }
+.prestige-tournament-detail .page-top .round-btn { color:#f3cf80; border-color:#caa75e; background:#092b2d; }
+.prestige-tournament-detail .page-body { width:min(740px,100%); padding-top:4px; padding-inline:13px; gap:10px; }
+.prestige-tournament-detail .td-hero {
+  position:relative; display:flex; min-height:174px; align-items:center; padding:15px;
+  border:1.5px solid #dab86c; border-radius:17px; overflow:hidden; isolation:isolate;
+  background:#082b2b linear-gradient(120deg,#174b3e,#09292b); box-shadow:0 5px 16px #0005,inset 0 0 0 2px #f2c77a13;
+}
+.prestige-tournament-detail .td-hero::before {
+  content:""; position:absolute; z-index:-1; inset:0 0 0 33%; background-image:linear-gradient(90deg,#103b34 0%,#103b3488 27%,#103b3410 62%,#061d2022 100%),url("/decor/tournois-prestige.webp");
+  background-size:100% 100%,auto 100%; background-position:center,right center; background-repeat:no-repeat; opacity:.93;
+}
+.prestige-tournament-detail .td-hero-copy { display:grid; justify-items:start; gap:8px; width:68%; min-width:0; }
+.prestige-tournament-detail .td-hero h1 { margin:0; color:#ffe8b4; font:800 clamp(24px,6.5vw,38px)/1.04 var(--title); overflow-wrap:anywhere; text-shadow:0 2px 4px #001512; }
+.prestige-tournament-detail .tour-chip { color:#eadab3; background:#173d36; border:1px solid #bfa362; font-size:12px; }
+.prestige-tournament-detail .tour-chip.open { color:#ddf9d0; background:#245f43; border-color:#8ad19a; }
+.prestige-tournament-detail .tour-chip.running,.prestige-tournament-detail .tour-chip.ready { color:#37270f; background:linear-gradient(#ffe9ac,#e3b950); }
+.prestige-tournament-detail .tour-chip.cancelled { color:#ffd6ca; border-color:#b27f72; background:#5b3434; }
+.prestige-tournament-detail .td-start { display:flex; align-items:center; gap:7px; }
+.prestige-tournament-detail .td-start .ico { color:#f7d18a; width:21px; height:21px; }
+.prestige-tournament-detail .td-start div { display:grid; gap:1px; }
+.prestige-tournament-detail .td-start small { font-size:11px; color:#c8d9c9; }
+.prestige-tournament-detail .td-start b { font-size:clamp(14px,3.8vw,17px); font-weight:650; color:#fff0c9; text-transform:capitalize; }
+.prestige-tournament-detail .tour-info { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; background:none; border:0; padding:0; border-radius:0; }
+.prestige-tournament-detail .ti-row { display:flex; align-items:center; gap:9px; padding:10px; border:1px solid #c3a4676a; border-radius:12px; background:linear-gradient(140deg,#1b413b,#0b2d2e); min-width:0; }
+.prestige-tournament-detail .ti-row:last-child { border-bottom:1px solid #c3a4676a; }
+.prestige-tournament-detail .ti-row .ico { width:24px; height:24px; flex:none; color:#f0cc80; }
+.prestige-tournament-detail .ti-row > div { min-width:0; display:grid; gap:2px; }
+.prestige-tournament-detail .ti-row span { color:#b9d1c8; font-size:12px; line-height:1.15; }
+.prestige-tournament-detail .ti-row b { color:#fff1cd; font-size:clamp(13px,3.5vw,16px); font-weight:650; text-align:left; padding:0; line-height:1.12; overflow-wrap:anywhere; }
+.prestige-tournament-detail .td-free { display:flex; align-items:center; justify-content:center; gap:6px; border:1px solid #56a77e55; background:#24594550; border-radius:10px; padding:7px 10px; color:#d4efc9; font-size:13px; }
+.prestige-tournament-detail .td-free .ico { color:#9de0a0; }
+.prestige-tournament-detail .td-actions { display:grid; gap:8px; padding:10px; border:1px solid #bca0647c; border-radius:15px; background:linear-gradient(140deg,#153e37,#0a292c); }
+.prestige-tournament-detail .td-actions .stack { gap:7px; }
+.prestige-tournament-detail .td-actions .stack:empty { display:none; }
+.prestige-tournament-detail .td-actions :is(.gold-btn,.line-btn) { min-height:42px; padding:8px 12px; font-size:15px; }
+.prestige-tournament-detail .td-actions .line-btn:not(.wa-btn) { color:#f4d89f; border-color:#bf9e5e; }
+.prestige-tournament-detail .td-actions .hint { margin:0; font-size:13px; color:#c2d6cf; }
+.prestige-tournament-detail .status-box { border-width:1px; padding:9px 10px; border-radius:12px; }
+.prestige-tournament-detail .status-box.ok { background:#255a4166; border-color:#7cc18d; }
+.prestige-tournament-detail .status-box > .ico { color:#bce9a7; }
+.prestige-tournament-detail .status-box b { font-size:18px; color:#e5f4d8; }
+.prestige-tournament-detail .status-box small { font-size:12px; color:#c9decd; }
+.prestige-tournament-detail .status-box.ko > .ico { color:#f4be95; }
+.prestige-tournament-detail .td-title { margin:3px 0 0; color:#ffe5ae; display:flex; align-items:center; gap:10px; font:750 clamp(20px,5.1vw,26px)/1.15 var(--title); }
+.prestige-tournament-detail .td-title::after { content:""; flex:1; height:1px; background:linear-gradient(90deg,#d7b669b9,#d7b66910); }
+.prestige-tournament-detail .td-schedule { display:grid; gap:6px; }
+.prestige-tournament-detail .td-schedule .ti-row { border:0; border-bottom:1px solid #bfa86a30; border-radius:0; padding:8px 6px; background:none; }
+.prestige-tournament-detail .td-schedule .ti-row > div { width:100%; display:grid; grid-template-columns:minmax(0,1fr) minmax(0,2.3fr); align-items:center; gap:8px; }
+.prestige-tournament-detail .td-schedule .ti-row b { text-align:right; font-size:13px; }
+.prestige-tournament-detail .td-rewards { margin:0; padding:0; list-style:none; display:grid; gap:7px; }
+.prestige-tournament-detail .td-reward { display:flex; align-items:center; gap:12px; padding:9px 12px; min-height:64px; border:1px solid #c7aa6b7a; border-radius:13px; background:linear-gradient(125deg,#294d3c,#0c2d2c 78%); }
+.prestige-tournament-detail .td-reward.silver { border-color:#a8bdc081; background:linear-gradient(125deg,#2a4546,#0a2b2d 78%); }
+.prestige-tournament-detail .td-reward.bronze { border-color:#b88760a0; background:linear-gradient(125deg,#4d4436,#102f2e 78%); }
+.prestige-tournament-detail .td-reward-medal { width:48px; height:48px; flex:none; border-radius:50%; display:grid; place-items:center; background:radial-gradient(circle,#ffe4a3,#976727 72%,#5f411d); border:1.5px solid #f5d18a; box-shadow:0 3px 6px #00151799,inset 0 0 0 3px #8861276b; }
+.prestige-tournament-detail .td-reward-medal img { width:40px; height:40px; object-fit:contain; filter:drop-shadow(0 2px 2px #4c310e88); }
+.prestige-tournament-detail .td-reward-medal .ico { width:27px; height:27px; stroke-width:2; color:#3e280e; }
+.prestige-tournament-detail .td-reward.silver .td-reward-medal { background:radial-gradient(circle,#f4f4df,#8a9da1 75%); border-color:#dbe1dc; box-shadow:0 3px 6px #00151799,inset 0 0 0 3px #425a6355; }
+.prestige-tournament-detail .td-reward.silver .td-reward-medal .ico { color:#38505a; }
+.prestige-tournament-detail .td-reward.bronze .td-reward-medal { background:radial-gradient(circle,#ffd4a1,#a3673b 75%); border-color:#e7b486; }
+.prestige-tournament-detail .td-reward > div { min-width:0; display:grid; gap:2px; }
+.prestige-tournament-detail .td-reward b { font:750 19px/1.05 var(--title); color:#ffe6ad; }
+.prestige-tournament-detail .td-reward.silver b { color:#e2ece5; }
+.prestige-tournament-detail .td-reward.bronze b { color:#f0c89d; }
+.prestige-tournament-detail .td-reward small { color:#e1dccc; font-size:13px; line-height:1.3; overflow-wrap:anywhere; }
+.prestige-tournament-detail .td-rules-stats { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:6px; }
+.prestige-tournament-detail .td-rules-stats > div { display:grid; justify-items:center; align-content:center; gap:3px; padding:10px 3px; border:1px solid #c3a46766; border-radius:11px; background:#133b35; text-align:center; }
+.prestige-tournament-detail .td-rules-stats .ico { color:#f0cc80; width:19px; height:19px; }
+.prestige-tournament-detail .td-rules-stats b { color:#ffedc2; font-size:clamp(16px,4.4vw,23px); line-height:1.1; }
+.prestige-tournament-detail .td-rules-stats small { color:#c4d6ca; font-size:11px; }
+.prestige-tournament-detail .td-rules { padding:0 10px; border:1px solid #c3a4676a; border-radius:11px; background:#0d302f; }
+.prestige-tournament-detail .td-rules summary { display:flex; align-items:center; justify-content:space-between; color:#f2dbac; cursor:pointer; padding:10px 3px; font-size:15px; font-weight:600; list-style:none; }
+.prestige-tournament-detail .td-rules summary::-webkit-details-marker { display:none; }
+.prestige-tournament-detail .td-rules[open] summary .ico { transform:rotate(90deg); }
+.prestige-tournament-detail .td-rules .rule-list { gap:0; margin:0; }
+.prestige-tournament-detail .td-rules .rule-list li { padding:9px 3px; border:0; border-top:1px solid #c3a46738; background:none; border-radius:0; font-size:13px; color:#dce7dd; }
+.prestige-tournament-detail .td-timezone { margin:0; font-size:11px; color:#b3c8be; overflow-wrap:anywhere; }
+.prestige-tournament-detail :is(button,a,summary):focus-visible { outline:2px solid #ffdf88; outline-offset:2px; }
+@media(max-width:360px) {
+  .prestige-tournament-detail .page-body { padding-inline:9px; gap:8px; }
+  .prestige-tournament-detail .td-hero { padding:12px; min-height:152px; }
+  .prestige-tournament-detail .tour-info { gap:6px; }
+  .prestige-tournament-detail .ti-row { padding:8px 6px; gap:6px; }
+  .prestige-tournament-detail .ti-row .ico { width:19px; height:19px; }
+}
