@@ -3802,3 +3802,47 @@ button.prestige-challenge:active { transform: translateY(1px); }
   font-weight: 700;
   text-shadow: 0 1px 2px #061c1d;
 }
+
+/* Pavé de scores Prestige : uniquement l'habillage. Largeur, ratio, ancrages et chiffres restent identiques. */
+.screen.game .scoreboard.split {
+  border-radius:calc(var(--sbw) * .117);
+  background:
+    linear-gradient(180deg,transparent 0%,#c9a45c 12%,#c9a45c 88%,transparent 100%) center / 1px 83% no-repeat,
+    radial-gradient(ellipse at 50% 0%,#20483c 0%,#0c2927 56%,#071c20 100%);
+  box-shadow:
+    inset 0 0 0 1px #fff0bc,
+    inset 0 0 0 calc(var(--sbw) * .017) #c38b32,
+    inset 0 0 0 calc(var(--sbw) * .026) #ffe0a0,
+    inset 0 0 0 calc(var(--sbw) * .035) #715322;
+}
+.screen.game .scoreboard.split .sb-top small,
+.screen.game .scoreboard.split .sb-deal small {
+  position:absolute;
+  display:grid;
+  place-items:center;
+  width:42%;
+  margin:0;
+  padding:0;
+  font-family:var(--title);
+  font-weight:750;
+  line-height:1;
+  white-space:nowrap;
+  color:#fff2d7;
+  text-shadow:0 1px 2px #001416;
+}
+.screen.game .scoreboard.split .us small { left:6%; }
+.screen.game .scoreboard.split .them small { left:52%; }
+.screen.game .scoreboard.split .sb-top small { top:5.8%; height:21%; font-size:calc(var(--sbw) * .113); }
+.screen.game .scoreboard.split .sb-deal small { top:59.5%; height:12%; font-size:calc(var(--sbw) * .063); }
+.screen.game .scoreboard.split .sb-top b {
+  border-radius:calc(var(--sbw) * .064);
+  color:#fff7e7;
+  box-shadow:
+    inset 0 0 0 1px #ffe5a2,
+    inset 0 0 0 calc(var(--sbw) * .012) #b68b43,
+    inset 0 2px 5px #ffffff22,
+    0 2px 4px #00151588;
+}
+.screen.game .scoreboard.split .us .sb-top b { background:linear-gradient(180deg,#167152,#0a4938 49%,#07342c); }
+.screen.game .scoreboard.split .them .sb-top b { background:linear-gradient(180deg,#9b3040,#741d2b 51%,#4f111e); }
+.screen.game .scoreboard.split .sb-deal em { color:#ffcb55; }
