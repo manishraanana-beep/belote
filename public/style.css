@@ -2936,8 +2936,8 @@ button.prestige-challenge:active { transform: translateY(1px); }
 .legal-links { text-align: center; margin: 10px 0 14px; font-size: 14px; line-height: 1.8; }
 .legal-links a { color: var(--gold, #e8c46a); text-decoration: underline; }
 
-/* Écran de victoire Prestige — aucune modification de l'écran de défaite ou du jeu. */
-.overlay-page.final.prestige-victory {
+/* Écrans de résultats Prestige — présentation commune aux victoires et défaites. */
+.overlay-page.final.prestige-result {
   display: flex;
   align-items: flex-start;
   justify-content: center;
@@ -2947,7 +2947,7 @@ button.prestige-challenge:active { transform: translateY(1px); }
   overflow: auto;
   overscroll-behavior: contain;
 }
-.prestige-victory .victory-layout {
+.prestige-result .victory-layout {
   width: min(460px, 100%);
   margin: auto 0;
   display: grid;
@@ -2955,8 +2955,8 @@ button.prestige-challenge:active { transform: translateY(1px); }
   gap: 10px;
   text-align: center;
 }
-.prestige-victory .victory-hero,
-.prestige-victory .victory-details {
+.prestige-result .victory-hero,
+.prestige-result .victory-details {
   min-width: 0;
   display: grid;
   justify-items: center;
@@ -2964,14 +2964,14 @@ button.prestige-challenge:active { transform: translateY(1px); }
   gap: 7px;
   position: relative;
 }
-.prestige-victory .victory-brand {
+.prestige-result .victory-brand {
   display: block;
   width: clamp(94px, 29vw, 144px);
   height: auto;
   max-height: 78px;
   object-fit: contain;
 }
-.prestige-victory .victory-title {
+.prestige-result .victory-title {
   margin: 0;
   color: #ffdf79;
   font: 800 clamp(35px, 10vw, 55px)/1 var(--title);
@@ -2979,21 +2979,21 @@ button.prestige-challenge:active { transform: translateY(1px); }
   text-transform: uppercase;
   text-shadow: 0 2px 0 #936024, 0 5px 15px #0007;
 }
-.prestige-victory .victory-art {
+.prestige-result .victory-art {
   display: block;
   width: clamp(164px, 57vw, 252px);
   max-height: 30dvh;
   object-fit: contain;
   filter: drop-shadow(0 7px 16px #b78a312b);
 }
-.prestige-victory .victory-message {
+.prestige-result .victory-message {
   margin: 1px 0 0;
   color: #fff0cc;
   font: 700 clamp(15px, 4.1vw, 21px)/1.25 var(--title);
 }
-.prestige-victory .victory-details { gap: 8px; }
-.prestige-victory .victory-details > * { min-width: 0; max-width: 100%; }
-.prestige-victory .final-scores {
+.prestige-result .victory-details { gap: 8px; }
+.prestige-result .victory-details > * { min-width: 0; max-width: 100%; }
+.prestige-result .final-scores {
   width: 100%;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   gap: 10px;
@@ -3002,8 +3002,8 @@ button.prestige-challenge:active { transform: translateY(1px); }
   border-radius: 0;
   background: none;
 }
-.prestige-victory .final-scores > i { display: none; }
-.prestige-victory .final-scores > div {
+.prestige-result .final-scores > i { display: none; }
+.prestige-result .final-scores > div {
   min-width: 0;
   border: 1.5px solid #dbaa54;
   border-radius: 15px;
@@ -3011,19 +3011,19 @@ button.prestige-challenge:active { transform: translateY(1px); }
   background: linear-gradient(145deg, #173c30, #071f22);
   box-shadow: inset 0 0 0 1px #f6d78c38, 0 4px 12px #0003;
 }
-.prestige-victory .final-scores > div:first-child { border-color: #ffce62; box-shadow: inset 0 0 0 1px #ffe6a65c, 0 0 16px #f4ba3026; }
-.prestige-victory .final-scores small { color: #fff0ce; font: 700 clamp(12px, 3.5vw, 17px)/1.2 var(--title); }
-.prestige-victory .final-scores b { margin-top: 1px; color: #ffd76b; font: 800 clamp(30px, 10vw, 52px)/1.1 var(--title); font-variant-numeric: lining-nums tabular-nums; white-space: nowrap; }
-.prestige-victory .final-scores .them b { color: #f7e9cd; }
-.prestige-victory .victory-progress {
+.prestige-result .final-scores > div:first-child { border-color: #ffce62; box-shadow: inset 0 0 0 1px #ffe6a65c, 0 0 16px #f4ba3026; }
+.prestige-result .final-scores small { color: #fff0ce; font: 700 clamp(12px, 3.5vw, 17px)/1.2 var(--title); }
+.prestige-result .final-scores b { margin-top: 1px; color: #ffd76b; font: 800 clamp(30px, 10vw, 52px)/1.1 var(--title); font-variant-numeric: lining-nums tabular-nums; white-space: nowrap; }
+.prestige-result .final-scores .them b { color: #f7e9cd; }
+.prestige-result .victory-progress {
   display: grid;
   width: 100%;
   grid-template-columns: repeat(auto-fit, minmax(min(125px, 100%), 1fr));
   gap: 6px;
   align-items: stretch;
 }
-.prestige-victory .victory-progress .money,
-.prestige-victory .victory-progress .xp-line {
+.prestige-result .victory-progress .money,
+.prestige-result .victory-progress .xp-line {
   display: grid;
   place-content: center;
   margin: 0;
@@ -3036,13 +3036,13 @@ button.prestige-challenge:active { transform: translateY(1px); }
   line-height: 1.25;
   overflow-wrap: anywhere;
 }
-.prestige-victory .victory-progress .money b { color: #f5d58e; font: 700 13px/1.2 var(--title); }
-.prestige-victory .victory-progress .money span { font-size: 12px; }
-.prestige-victory .next-goal { margin: 0; font-size: 13px; }
-.prestige-victory .votes { margin: 0 0 2px; }
-.prestige-victory .vote .avatar { width: 30px; height: 30px; }
-.prestige-victory .vote i { width: 14px; height: 14px; font-size: 9px; }
-.prestige-victory .victory-details > .gold-btn {
+.prestige-result .victory-progress .money b { color: #f5d58e; font: 700 13px/1.2 var(--title); }
+.prestige-result .victory-progress .money span { font-size: 12px; }
+.prestige-result .next-goal { margin: 0; font-size: 13px; }
+.prestige-result .votes { margin: 0 0 2px; }
+.prestige-result .vote .avatar { width: 30px; height: 30px; }
+.prestige-result .vote i { width: 14px; height: 14px; font-size: 9px; }
+.prestige-result .victory-details > .gold-btn {
   min-height: 46px;
   padding: 9px 12px;
   border: 1.5px solid #ffe39b;
@@ -3052,7 +3052,7 @@ button.prestige-challenge:active { transform: translateY(1px); }
   font: 800 clamp(16px, 4vw, 21px)/1.1 var(--title);
   box-shadow: inset 0 0 0 2px #d8a347, 0 3px 0 #986018, 0 5px 10px #0006;
 }
-.prestige-victory .victory-details > .line-btn {
+.prestige-result .victory-details > .line-btn {
   min-height: 36px;
   border: 1px solid #b19965;
   border-radius: 12px;
@@ -3060,42 +3060,62 @@ button.prestige-challenge:active { transform: translateY(1px); }
   color: #ffebba;
   background: #0a2a2a;
 }
-.prestige-victory .victory-details > .victory-share {
+.prestige-result .victory-details > .victory-share {
   color: #ffe4a0;
   border-color: transparent;
   background: transparent;
   text-decoration: underline;
   text-underline-offset: 4px;
 }
-.prestige-victory .confetti { z-index: 2; inset: 0 0 auto; height: 240px; overflow: hidden; }
-.prestige-victory .confetti i { background: #f8c866; animation-iteration-count: 1; animation-fill-mode: both; opacity: 0; }
-.prestige-victory .confetti i:nth-child(3n) { background: #fff2bd; }
+.prestige-result .confetti { z-index: 2; inset: 0 0 auto; height: 240px; overflow: hidden; }
+.prestige-result .confetti i { background: #f8c866; animation-iteration-count: 1; animation-fill-mode: both; opacity: 0; }
+.prestige-result .confetti i:nth-child(3n) { background: #fff2bd; }
 @media (min-width: 660px) and (orientation: landscape) {
-  .prestige-victory .victory-layout { width: min(900px, 100%); grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: center; gap: clamp(22px, 5vw, 65px); }
-  .prestige-victory .victory-brand { width: 145px; max-height: 85px; }
-  .prestige-victory .victory-title { font-size: clamp(37px, 5.2vw, 66px); }
-  .prestige-victory .victory-art { width: min(310px, 90%); max-height: 42dvh; }
-  .prestige-victory .victory-message { font-size: clamp(17px, 2.2vw, 23px); }
-  .prestige-victory .final-scores b { font-size: clamp(32px, 5vw, 56px); }
-  .prestige-victory .final-scores small { font-size: 16px; }
+  .prestige-result .victory-layout { width: min(900px, 100%); grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: center; gap: clamp(22px, 5vw, 65px); }
+  .prestige-result .victory-brand { width: 145px; max-height: 85px; }
+  .prestige-result .victory-title { font-size: clamp(37px, 5.2vw, 66px); }
+  .prestige-result .victory-art { width: min(310px, 90%); max-height: 42dvh; }
+  .prestige-result .victory-message { font-size: clamp(17px, 2.2vw, 23px); }
+  .prestige-result .final-scores b { font-size: clamp(32px, 5vw, 56px); }
+  .prestige-result .final-scores small { font-size: 16px; }
 }
 @media (orientation: landscape) and (max-height: 475px) {
-  .overlay-page.final.prestige-victory { padding-top: calc(6px + var(--safe-t)); padding-bottom: calc(6px + var(--safe-b)); }
-  .prestige-victory .victory-layout { gap: 16px; }
-  .prestige-victory .victory-brand { width: 99px; max-height: 50px; }
-  .prestige-victory .victory-title { font-size: 34px; }
-  .prestige-victory .victory-art { max-height: 43dvh; }
-  .prestige-victory .victory-message { font-size: 15px; }
-  .prestige-victory .victory-details { gap: 5px; }
-  .prestige-victory .final-scores > div { padding: 5px; }
-  .prestige-victory .final-scores small { font-size: 12px; }
-  .prestige-victory .final-scores b { font-size: 32px; }
-  .prestige-victory .victory-progress .money, .prestige-victory .victory-progress .xp-line { padding: 4px 6px; font-size: 12px; }
-  .prestige-victory .victory-details > .gold-btn { min-height: 37px; padding: 6px 8px; font-size: 16px; }
-  .prestige-victory .victory-details > .line-btn { min-height: 27px; padding: 4px 8px; font-size: 13px; }
-  .prestige-victory .vote .avatar { width: 24px; height: 24px; }
+  .overlay-page.final.prestige-result { padding-top: calc(6px + var(--safe-t)); padding-bottom: calc(6px + var(--safe-b)); }
+  .prestige-result .victory-layout { gap: 16px; }
+  .prestige-result .victory-brand { width: 99px; max-height: 50px; }
+  .prestige-result .victory-title { font-size: 34px; }
+  .prestige-result .victory-art { max-height: 43dvh; }
+  .prestige-result .victory-message { font-size: 15px; }
+  .prestige-result .victory-details { gap: 5px; }
+  .prestige-result .final-scores > div { padding: 5px; }
+  .prestige-result .final-scores small { font-size: 12px; }
+  .prestige-result .final-scores b { font-size: 32px; }
+  .prestige-result .victory-progress .money, .prestige-result .victory-progress .xp-line { padding: 4px 6px; font-size: 12px; }
+  .prestige-result .victory-details > .gold-btn { min-height: 37px; padding: 6px 8px; font-size: 16px; }
+  .prestige-result .victory-details > .line-btn { min-height: 27px; padding: 4px 8px; font-size: 13px; }
+  .prestige-result .vote .avatar { width: 24px; height: 24px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .prestige-victory .confetti,
-  .prestige-victory .season-victory-effect { display: none; }
+  .prestige-result .confetti,
+  .prestige-result .season-victory-effect { display: none; }
 }
+
+/* Défaite Prestige : le score adverse est valorisé, sans confettis ni célébration. */
+.overlay-page.final.prestige-defeat {
+  background: radial-gradient(ellipse at 50% 30%, #143c34 0%, #092b29 38%, #041f21 80%);
+}
+.prestige-result.prestige-defeat .victory-title {
+  color: #f3d6a0;
+  text-shadow: 0 2px 0 #936024, 0 5px 15px #0007;
+}
+.prestige-result.prestige-defeat .final-scores > div:first-child {
+  border-color: #b99756;
+  box-shadow: inset 0 0 0 1px #f6d78c38, 0 4px 12px #0003;
+}
+.prestige-result.prestige-defeat .final-scores > div.them {
+  border-color: #ffce62;
+  box-shadow: inset 0 0 0 1px #ffe6a65c, 0 0 12px #f4ba301b;
+}
+.prestige-result.prestige-defeat .final-scores b { color: #f7e9cd; }
+.prestige-result.prestige-defeat .final-scores .them b { color: #ffd76b; }
+.prestige-result.prestige-defeat .victory-progress .money.lose { border-color: #a99b72; }
