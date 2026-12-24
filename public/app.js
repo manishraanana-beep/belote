@@ -1174,6 +1174,7 @@ function legalPage() {
     <h3>Classement compétitif</h3><p>Les parties sont gratuites. Le classement évolue selon les résultats, sans mise ni récompense monétaire.</p>
     <h3>Vos droits</h3><p>Vous pouvez modifier votre profil et supprimer votre compte à tout moment depuis les réglages : toutes vos données sont alors effacées.</p>
     <h3>Bonne conduite</h3><p>Respect, pas de triche ni d’arrangement entre comptes. Les messages injurieux sont masqués ; les signalements sont examinés par la modération.</p></div>
+    <div class="legal-links"><a href="/confidentialite" target="_blank" rel="noopener">Politique de confidentialité</a> · <a href="/assistance" target="_blank" rel="noopener">Assistance</a> · <a href="/suppression-compte" target="_blank" rel="noopener">Supprimer mon compte</a></div>
     <div class="stack">${btn("⚖️ Jeu équitable", "go", "line-btn wide", 'data-page="fair"')}${btn("Fermer", "back", "gold-btn wide")}</div>`,
   );
 }
