@@ -72,7 +72,7 @@ function clientList(d) {
   const guests = players.filter((p) => !p.account && !p.online && !(p.wallet?.balance > 0)).length;
   return `<input id="client-search" class="client-search" type="search" placeholder="Rechercher un pseudo ou un e-mail" autocomplete="off">
     ${guests ? `<div class="row">${btn(`Supprimer les ${guests} invités hors ligne`, "clientPurgeGuests", "chip-btn", `data-n="${guests}"`)}</div>` : ""}
-    <div class="client-list">${players.map((p) => `<div class="admin-row client-row" data-q="${e((p.name + " " + (p.account?.email ?? "") + " " + (p.tag ?? "")).toLowerCase())}"><span>${p.online ? "🟢" : "⚪"} <b>${e(p.name)}</b> <small>${e(p.account?.email ?? "invité")}${p.banned ? " · suspendu" : ""}</small></span><span class="row"><small>🪙 ${fmt(p.wallet.balance / 2)}</small>${btn("Fiche", "clientOpen", "chip-btn", `data-id="${p.id}"`)}</span></div>`).join("") || "<p>Aucun client.</p>"}</div>`;
+    <div class="client-list">${players.map((p) => `<div class="admin-row client-row" data-q="${e((p.name + " " + (p.account?.email ?? "") + " " + (p.tag ?? "")).toLowerCase())}"><span>${p.online ? "🟢" : "⚪"} <b>${e(p.name)}</b> <small>${e(p.account?.email ?? "invité")}${p.banned ? " · suspendu" : ""}</small></span><span class="row"><small>${fmt(p.ranking?.points ?? 0)} pts</small>${btn("Fiche", "clientOpen", "chip-btn", `data-id="${p.id}"`)}</span></div>`).join("") || "<p>Aucun client.</p>"}</div>`;
 }
 async function openClient(id) {
   try {
@@ -99,8 +99,8 @@ async function openClient(id) {
         ${c.account ? `<label>E-mail<input name="email" type="email" value="${e(c.account.email)}" required></label><label class="check-line"><input type="checkbox" name="verified" ${c.account.verified ? "checked" : ""}>E-mail vérifié</label><label>Nouveau mot de passe <small class="muted">(laisser vide pour ne pas changer)</small><input name="password" type="text" minlength="8" maxlength="128" autocomplete="off"></label>` : ""}</div>
         <button class="pill small">Enregistrer la fiche</button></form>
       <div class="row">${btn(c.banned ? "Réactiver le compte" : "Suspendre le compte", "clientSuspend", "chip-btn", `data-id="${c.id}" data-enabled="${!c.banned}"`)}${btn("Supprimer le client", "clientDelete", "chip-btn danger", `data-id="${c.id}" data-name="${e(c.name)}"`)}</div>
-      <h4>Dernières parties</h4>
-      <div>${(c.history ?? []).slice(0, 15).map((h) => `<div class="admin-row"><span>${h.at ? when(h.at) : ""} ${e(h.table ?? h.name ?? "")}</span><span>${h.won ? "Gagnée" : "Perdue"}${h.score ? ` · ${e(String(h.score))}` : ""}</span></div>`).join("") || "<p class='muted small'>Aucune partie.</p>"}</div>
+      <h4>Dernières parties (30 au plus)</h4>
+      <div>${(c.history ?? []).map((h) => `<div class="admin-row"><span>${h.date || h.at ? new Date(h.date ?? h.at).toLocaleString("fr-FR", { dateStyle: "short", timeStyle: "short" }) : ""} · ${e(h.table ?? h.name ?? "")}</span><span>${h.won ? "Gagnée" : "Perdue"}${h.scores ? ` · ${h.scores[0]} – ${h.scores[1]}` : h.score ? ` · ${e(String(h.score))}` : ""}</span></div>`).join("") || "<p class='muted small'>Aucune partie.</p>"}</div>
     </div>`;
   } catch (err) {
     adminClient = null;
@@ -251,7 +251,7 @@ export async function adminAction(a, el, ev) {
       if ($("#admin-clients")) $("#admin-clients").innerHTML = clientList(adminData);
       break;
     case "clientPurgeGuests":
-      if (confirm(`Supprimer définitivement les ${el.dataset.n} invités hors ligne (sans compte ni jetons) ?`)) {
+      if (confirm(`Supprimer définitivement les ${el.dataset.n} invités hors ligne (sans compte) ?`)) {
         if (await adminRequest({ type: "purgeGuests" })) toast("Invités supprimés");
       }
       break;
@@ -259,7 +259,7 @@ export async function adminAction(a, el, ev) {
       await adminRequest({ type: "suspend", id: el.dataset.id, enabled: el.dataset.enabled === "true" });
       break;
     case "clientDelete":
-      if (confirm(`Supprimer définitivement « ${el.dataset.name} » ? Compte, jetons et historique seront effacés.`)) {
+      if (confirm(`Supprimer définitivement « ${el.dataset.name} » ? Compte, diamants, objets et historique seront effacés.`)) {
         adminClient = null;
         if (await adminRequest({ type: "playerDelete", id: el.dataset.id })) toast("Client supprimé");
       }
