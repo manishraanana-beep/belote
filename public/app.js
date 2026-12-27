@@ -1599,6 +1599,7 @@ function roomView() {
   const vip = t.vip && !t.practice;
   const free = t.seats.filter((s) => !s).length;
   const players = t.seats.filter(Boolean).length;
+  const prestige = t.quick || t.lobby;
   const slot = (s, i) => {
     if (!s && t.fillBots && !t.stake && !t.quick)
       // Option « Compléter avec des robots » : le robot est déjà montré à sa place ; un ami qui arrive la prend.
@@ -1637,9 +1638,10 @@ function roomView() {
       ${me >= 0 ? btn(`${icon("users")} Inviter un ami`, "friends", "line-btn wide") : ""}
       ${owner ? btn(`<span class="play">▶</span> ${free && t.fillBots && !t.stake ? "Lancer avec les robots" : "Lancer la partie"}`, "start", "gold-btn wide", "", !!free && !(t.fillBots && !t.stake)) : '<p class="lead">L’hôte lancera la partie.</p>'}`;
   return shell(
-    `${top}${t.quick || t.lobby ? `<p class="target-note">🎯 Partie en <b>${t.rules?.variant === "classique" ? "750" : t.quick ? "750" : "1 000"} points</b>${t.rules?.variant === "classique" ? " · belote classique" : t.quick ? " · partie rapide" : ""}</p>` : ""}${(t.quick || t.lobby) && free && t.humans > 0 && me >= 0 ? callBox(t) : ""}${code}${pending}
+    `${prestige ? `<header class="prestige-room-hero"><div class="pr-hero-copy">${top}</div><img class="pr-hero-art" src="/decor/salon-attente-prestige.webp" alt="" draggable="false"></header>` : top}${t.quick || t.lobby ? `<p class="target-note">🎯 Partie en <b>${t.rules?.variant === "classique" ? "750" : t.quick ? "750" : "1 000"} points</b>${t.rules?.variant === "classique" ? " · belote classique" : t.quick ? " · partie rapide" : ""}</p>` : ""}${code}${pending}
     <h2 class="section">Joueurs (${players}/4)</h2>
     <div class="slots">${t.seats.map(slot).join("")}</div>
+    ${prestige && free && t.humans > 0 && me >= 0 ? callBox(t, true) : ""}
     ${t.startsAt ? `<div class="fill-timer">⏱ La partie commence dans <b data-deadline="${t.startsAt}"></b></div>` : ""}
     ${(t.quick || t.lobby || (t.fillBots && !t.stake)) && t.fillAt && free ? `<div class="fill-timer">${icon("robot")} Robots dans <b data-deadline="${t.fillAt}"></b> si personne ne rejoint</div>` : ""}
     ${onlineBlock(t, me, free)}
@@ -1647,7 +1649,7 @@ function roomView() {
     <div class="stack">${actions}</div>
     ${tipLine("room:" + t.id)}
     <p class="foot-link">${btn(`${icon("doc")} Règles de la table`, "rulesInfo", "inline-link")}${owner && !t.quick && !t.lobby ? ` · ${btn("Modifier", "editRules", "inline-link")}` : ""}</p>`,
-    { vip, cls: "page-room", right: btn(icon("menu"), "roomMenu", "round-btn", 'aria-label="Menu"'), sub: vip ? "Entre amis" : "" },
+    { vip, cls: prestige ? "page-room prestige-wait-room" : "page-room", right: btn(icon("menu"), "roomMenu", "round-btn", 'aria-label="Menu"'), sub: vip ? "Entre amis" : "" },
   );
 }
 
@@ -1824,7 +1826,7 @@ function arcadeDeal(g, t, me, h) {
   const goal = Math.max(0, Math.min(100, Math.round((g.scores[us] / (g.rules.target || 1000)) * 20) * 5));
   return `<div class="overlay-page a-result"><div class="op-inner">
     ${good ? '<img class="a-res-art" src="/decor/victoire.webp" alt="" draggable="false">' : ""}
-    <span class="a-pill ${good ? "ok" : "ko"}">${label} · ${e(t.seats[h.contract.seat]?.name ?? "")} · ${amountLabel(h.contract.amount)} ${suitHtml(h.contract.suit)}${h.multiplier > 1 ? ` · ${multLabel(h.multiplier)}` : ""}</span>
+    <span class="a-pill ${h.made ? "ok" : "ko"}">${label} · ${e(t.seats[h.contract.seat]?.name ?? "")} · ${amountLabel(h.contract.amount)} ${suitHtml(h.contract.suit)}${h.multiplier > 1 ? ` · ${multLabel(h.multiplier)}` : ""}</span>
     <b class="a-big">+${fmt(h.score[us])}</b>
     <p class="a-sub">${ours ? "Notre contrat" : "Contrat adverse"} · Eux marquent ${fmt(h.score[them])}</p>
     ${extra}${capot}
@@ -2580,7 +2582,7 @@ async function shareVictory() {
 }
 // ———————————————————————————————————————————————————————————— appel des joueurs en ligne
 // Salle d'attente : où en sont les invitations, et le choix de jouer tout de suite avec des robots.
-function callBox(t) {
+function callBox(t, prestige = false) {
   const c = t.calls;
   const line = !c
     ? "Recherche de joueurs…"
@@ -2592,7 +2594,7 @@ function callBox(t) {
           ? "Plus personne d’autre n’est disponible pour le moment."
           : "Les joueurs en ligne ont décliné l’invitation.";
   const alone = c && (c.sent === 0 || c.pending === 0);
-  return `<div class="call-box ${alone ? "alone" : ""}"><p>${icon("users")} ${line}</p>${btn(`${icon("robot")} ${alone ? "Jouer avec des robots" : "Ne plus attendre : compléter avec des robots"}`, "fillNow", alone ? "gold-btn wide" : "line-btn wide small")}</div>`;
+  return `<div class="call-box ${alone ? "alone" : ""}"><p>${icon("users")} ${line}</p>${btn(`${icon("robot")} ${prestige ? "Compléter avec des robots" : alone ? "Jouer avec des robots" : "Ne plus attendre : compléter avec des robots"}`, "fillNow", prestige || alone ? "gold-btn wide" : "line-btn wide small")}</div>`;
 }
 let openCall = null;
 function showCall(m) {

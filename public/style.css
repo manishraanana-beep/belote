@@ -3848,3 +3848,47 @@ button.prestige-challenge:active { transform: translateY(1px); }
 .screen.game .scoreboard.split .us .sb-top b { background:linear-gradient(180deg,#167152,#0a4938 49%,#07342c); }
 .screen.game .scoreboard.split .them .sb-top b { background:linear-gradient(180deg,#9b3040,#741d2b 51%,#4f111e); }
 .screen.game .scoreboard.split .sb-deal em { color:#ffcb55; }
+
+/* Salon d'attente Prestige — uniquement recherche publique et partie rapide. */
+.prestige-wait-room .page-top {width:min(600px,100%);padding-block:calc(7px + var(--safe-t)) 3px;}
+.prestige-wait-room .page-top .logo-img {width:clamp(135px,36vw,182px);}
+.prestige-wait-room .page-top .round-btn {color:#f5cf7c;border-color:#58a59b;background:#09282c;}
+.prestige-wait-room .page-body {width:min(600px,100%);gap:9px;padding-top:4px;padding-inline:12px;}
+.prestige-wait-room .prestige-room-hero {overflow:hidden;border:1.5px solid #dfbb6b;border-radius:18px;background:radial-gradient(ellipse at 50% 100%,#28584a,#0a2528 70%);box-shadow:0 5px 18px #00191870,inset 0 0 0 2px #e3bf6e18;text-align:center;margin:0;}
+.prestige-wait-room .pr-hero-copy {padding:10px 9px 8px;}
+.prestige-wait-room .pr-hero-copy .page-title {margin:0;color:#fff0cc;font-size:clamp(23px,5.8vw,33px);line-height:1.1;text-shadow:0 2px 5px #001418;}
+.prestige-wait-room .pr-hero-copy .lead {margin:5px 0 0;font-size:clamp(13px,3.5vw,17px);color:#e6e4d2;}
+.prestige-wait-room .pr-hero-copy .small {margin:4px 0 0;}
+.prestige-wait-room .pr-hero-art {display:block;width:100%;height:clamp(84px,24vw,133px);object-fit:cover;object-position:center 55%;}
+.prestige-wait-room .target-note {margin:0 auto;background:#09292a;border-color:#d9b360;font-size:clamp(13px,3.6vw,16px);padding:5px 12px;}
+.prestige-wait-room .section {display:flex;align-items:center;justify-content:center;gap:12px;margin:0;font-size:21px;color:#fff1d0;}
+.prestige-wait-room .section::before,.prestige-wait-room .section::after {content:"";flex:1;height:1px;background:linear-gradient(90deg,transparent,#d9b76a);}
+.prestige-wait-room .section::after {transform:rotate(180deg);}
+.prestige-wait-room .slots {margin:0;padding:5px 0 2px;gap:5px;}
+.prestige-wait-room .slots .slot-ring {width:min(75px,18vw);height:min(75px,18vw);}
+.prestige-wait-room .slot.empty .slot-ring {border-color:#d8b967;border-width:1.5px;color:#fff0cf;font-size:27px;background:#10353240;box-shadow:none;}
+.prestige-wait-room .slot b {font-size:clamp(12px,3.3vw,15px);}
+.prestige-wait-room .slot.empty b {color:#cbdcd4;}
+.prestige-wait-room .call-box,.prestige-wait-room .call-box.alone {width:100%;max-width:none;margin:0;padding:0;gap:9px;border:0;background:none;}
+.prestige-wait-room .call-box p {color:#f2e7c7;font-size:14px;justify-content:center;}
+.prestige-wait-room .call-box p::before,.prestige-wait-room .call-box p::after {content:"";flex:1 1 18px;max-width:45px;height:1px;background:#c4a25b85;}
+.prestige-wait-room .call-box .gold-btn {min-height:44px;font-size:clamp(15px,4.3vw,19px);color:#2d200b;border:1px solid #ffe5a6;box-shadow:0 3px 0 #ac7830,0 5px 16px #0016188c;}
+.prestige-wait-room .fill-timer {margin:0;padding:0 5px;background:transparent;color:#e1d6b2;font-size:13px;font-weight:500;text-align:center;gap:5px;}
+.prestige-wait-room .fill-timer b {color:#ffe19a;}
+.prestige-wait-room .free-line {margin:0;color:#94e7c7;font-size:14px;}
+.prestige-wait-room .stack .line-btn {min-height:39px;border-color:#54a99e;color:#fff1d5;padding-block:7px;}
+.prestige-wait-room .tip {border-color:#cfb36799;}
+.prestige-wait-room .foot-link {margin:0;}
+/* Le statut du contrat est indépendant de l'équipe : vert réussi, rouge chuté. */
+.prestige-deal .res-box.ok {background:linear-gradient(115deg,#126944,#0b4733 72%,#0b3a2c);border:1.5px solid #62e5a0;box-shadow:inset 0 0 0 2px #a5f8bf17,0 4px 15px #001c1650;}
+.prestige-deal .res-box.ko {background:linear-gradient(115deg,#ad2534,#711b29 70%,#5a1720);border:1.5px solid #ff626a;box-shadow:inset 0 0 0 2px #ffc0be16,0 4px 15px #26030c55;}
+.prestige-deal .res-box.ok b {color:#b8ffd1;}
+.prestige-deal .res-box.ko b {color:#fff1e9;}
+.prestige-deal .res-box.ok small {color:#f2fff5;}
+.prestige-deal .res-box.ko small {color:#ffe2df;}
+.prestige-deal .res-box.ok .deal-medal {background:radial-gradient(circle at 32% 24%,#e6ffe7,#71d797 54%,#167647 100%);border-color:#b8ffd1;box-shadow:0 3px 8px #002e1c99,inset 0 0 0 3px #2c8d5140;}
+.prestige-deal .res-box.ko .deal-medal {background:radial-gradient(circle at 32% 24%,#ffbcb5,#ff5c64 54%,#a31f31 100%);border-color:#ffaaa5;box-shadow:0 3px 8px #35030e99,inset 0 0 0 3px #7d172c40;}
+.prestige-deal .res-box.ok .deal-medal .res-ico {color:#063c24;border-color:#1b7847;}
+.prestige-deal .res-box.ko .deal-medal .res-ico {color:#fff8ee;border-color:#fff3e9a0;}
+.a-result .a-pill.ok {background:#1a764d;color:#f1fff5;border:1px solid #62e5a0;}
+.a-result .a-pill.ko {background:#b32539;color:#fff5ef;border:1px solid #ff777b;}
