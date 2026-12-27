@@ -248,9 +248,9 @@ test("robots : soutien du partenaire, pas de coupe sur le partenaire maître, pa
   const lost = [{ seat: 0, card: "AH" }, { seat: 1, card: "7H" }, { seat: 2, card: "8H" }];
   a = botAction({ ...play, contract: { seat: 1, amount: 80, suit: "S" }, trick: lost, hand: ["9H", "10H"], legal: ["9H", "10H"] });
   assert.equal(a.card, "9H");
-  // Défausse sur le pli sûr du partenaire : l'As quand on garde le Dix de la couleur.
+  // Défausse sur le pli sûr du partenaire : protéger son As, même accompagné du Dix.
   a = botAction({ ...play, trick, hand: ["AC", "10C", "10D"], legal: ["AC", "10C", "10D"] });
-  assert.equal(a.card, "AC");
+  assert.equal(a.card, "10D", "le robot charge avec le Dix non maître et conserve son As et son Dix de trèfle");
   // Sans le Dix, le robot ne jette pas son As : il donne le Dix d'une autre couleur.
   a = botAction({ ...play, trick, hand: ["AC", "9C", "10D"], legal: ["AC", "9C", "10D"] });
   assert.equal(a.card, "10D");
@@ -395,4 +395,36 @@ test("robots : contre calculé sur le seuil de chute, pas de contre « tentant �
   const bonne = ["JS", "9S", "AS", "10S", "7H", "AH", "8D", "7C"];
   assert.equal(botSurcounter(v(bonne, 80, [100, 0]), 0)?.type, "surcounter");
   assert.equal(botSurcounter(v(bonne, 80, [100, 700]), 0), null);
+});
+
+
+test("robot : ne charge pas un pli de son partenaire si le dernier adversaire peut couper", () => {
+  const v = {
+    phase:"playing",turn:2,contract:{seat:0,amount:90,suit:"S"},auction:[],
+    tricks:[
+      {cards:[{seat:0,card:"7H"},{seat:1,card:"AH"},{seat:2,card:"9H"},{seat:3,card:"7D"}],winner:1},
+      {cards:[{seat:1,card:"8D"},{seat:2,card:"10D"},{seat:3,card:"KD"},{seat:0,card:"AD"}],winner:0}
+    ],
+    trick:[{seat:0,card:"10H"},{seat:1,card:"8H"}],
+    hand:["10C","7C","8C","9C","QS","JD"], legal:["10C","7C","8C","9C","QS","JD"],handCounts:[5,5,6,6]
+  };
+  const a=botAction(v);
+  assert.ok(["7C","8C","9C","JD"].includes(a.card),"il garde le 10 : l'adversaire restant a déjà défaussé sur coeur");
+});
+test("robot : couvre un pli de son partenaire en danger avec un meilleur coeur", () => {
+  const v={phase:"playing",turn:2,contract:{seat:0,amount:90,suit:"S"},auction:[],
+    tricks:[],trick:[{seat:0,card:"QH"},{seat:1,card:"8H"}],
+    hand:["AH","7H","7S","8S","9D","JD","QD","KD"],legal:["AH","7H"],handCounts:[7,7,8,8]};
+  const a=botAction(v);
+  assert.equal(a.card,"AH");
+});
+test("robot : ne relance pas un As dans la coupe connue d'un adversaire", () => {
+  const v={phase:"playing",turn:0,contract:{seat:1,amount:80,suit:"S"},auction:[],
+    tricks:[
+      {cards:[{seat:0,card:"7H"},{seat:1,card:"7S"},{seat:2,card:"KH"},{seat:3,card:"10H"}],winner:1},
+      {cards:[{seat:1,card:"8C"},{seat:2,card:"9C"},{seat:3,card:"QC"},{seat:0,card:"AC"}],winner:0}
+    ],trick:[],
+    hand:["AH","8D","9D","7D","QS","KC"],legal:["AH","8D","9D","7D","QS","KC"],handCounts:[6,6,6,6]};
+  const a=botAction(v);
+  assert.notEqual(a.card,"AH");
 });

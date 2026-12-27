@@ -502,125 +502,166 @@ function botBid(v, me) {
   return { type: "pass" };
 }
 function botPlay(v, me) {
-  const t = v.contract.suit,
-    legal = v.legal,
-    trick = v.trick,
-    partner = (me + 2) % 4;
+  const t = v.contract.suit, legal = v.legal, trick = v.trick, partner = (me + 2) % 4;
   if (legal.length === 1) return legal[0];
-  const played = new Set([...v.tricks.flatMap((x) => x.cards.map((p) => p.card)), ...trick.map((p) => p.card)]);
-  const order = (s) => (s === t ? ["7", "8", "Q", "K", "10", "A", "9", "J"] : ["7", "8", "9", "J", "Q", "K", "10", "A"]);
-  const unseenHigher = (c) => {
-    const s = suit(c),
-      o = order(s);
-    return o.slice(o.indexOf(rank(c)) + 1).some((r) => !played.has(r + s) && !v.hand.includes(r + s));
-  };
-  const master = (c) => !unseenHigher(c);
-  const trumpsOut = order(t).filter((r) => !played.has(r + t) && !v.hand.includes(r + t)).length;
-  const cheap = (c) => value(c, t) + strength(c, t) * 0.1 + (suit(c) === t ? 30 : 0);
-  const byCheap = [...legal].sort((a, b) => cheap(a) - cheap(b));
+  const history = [...(v.tricks ?? []).map(x => x.cards), trick];
+  const played = new Set(history.flatMap(cards => cards.map(p => p.card)));
+  const outside = SUITS.flatMap(s => RANKS.map(r => r + s)).filter(c => !played.has(c) && !v.hand.includes(c));
+  const opponents = [(me + 1) % 4, (me + 3) % 4];
   const takers = team(v.contract.seat) === team(me);
-  // Appels indirects : défausser une couleur appelle l'As de la couleur sœur (même teinte :
-  // carreau ↔ cœur, pique ↔ trèfle), jamais vers l'atout.
-  const SISTER = { S: "C", C: "S", H: "D", D: "H" };
-  const calledBy = (seat) => {
-    const out = new Set();
-    for (const tr of [...v.tricks, { cards: trick }]) {
-      const lead = tr.cards?.[0] && suit(tr.cards[0].card);
-      for (const p of tr.cards ?? [])
-        if (p.seat === seat && suit(p.card) !== lead && suit(p.card) !== t && SISTER[suit(p.card)] !== t) out.add(SISTER[suit(p.card)]);
+  const voids = Array.from({ length: 4 }, () => new Set());
+  const maxTrump = [7, 7, 7, 7];
+  // Public information only: failure to follow, and failure to make an obligatory overtrump.
+  for (const cards of history) {
+    if (!cards.length) continue;
+    const led = suit(cards[0].card);
+    for (let i = 1; i < cards.length; i++) {
+      const { seat, card } = cards[i], s = suit(card);
+      if (s !== led) voids[seat].add(led);
+      const previous = cards.slice(0, i);
+      const w = winner(previous, t);
+      const wc = previous.find(p => p.seat === w).card;
+      if (led === t && s === t && strength(card,t) <= strength(wc,t))
+        maxTrump[seat] = Math.min(maxTrump[seat], strength(wc,t));
+      if (led !== t && s !== led && team(seat) !== team(w)) {
+        if (suit(wc) !== t && s !== t) voids[seat].add(t);
+        else if (suit(wc) === t && (s !== t || strength(card,t) <= strength(wc,t)))
+          maxTrump[seat] = Math.min(maxTrump[seat],strength(wc,t));
+      }
+    }
+  }
+  const possible = Array.from({length: 4}, (_,seat) => outside.filter(c => seat !== me && !voids[seat].has(suit(c)) && (suit(c) !== t || strength(c,t) <= maxTrump[seat])));
+  const canHaveTrump = seat => possible[seat].some(c => suit(c) === t);
+  const oppsHaveTrump = opponents.some(canHaveTrump);
+  const master = c => !outside.some(x => suit(x) === suit(c) && strength(x,t) > strength(c,t));
+  const cheap = c => value(c,t) + strength(c,t)*0.1 + (suit(c) === t ? 30 : 0);
+  const byCheap = [...legal].sort((a,b) => cheap(a)-cheap(b));
+  const lowCost = c => cheap(c) + (suit(c) !== t && master(c) && value(c,t) >= 10 ? 24 : 0);
+  // Estimate threat from yet-unplayed opponents with public remaining card counts and known voids.
+  // No access to hidden hands; this is a deliberately conservative probability, not a prediction.
+  const nCards = seat => v.handCounts?.[seat] ?? Math.max(1,8-(v.tricks?.length ?? 0));
+  const none = (pool, count, draw) => {
+    if (!count || !draw || !pool) return 1;
+    draw = Math.min(pool,draw);
+    if (pool-count < draw) return 0;
+    let p=1;
+    for(let k=0;k<draw;k++) p *= (pool-count-k)/(pool-k);
+    return p;
+  };
+  const riskOf = (cards, winCard) => {
+    const led = suit(cards[0].card), ws = suit(winCard);
+    let safe = 1;
+    const already = new Set(cards.map(p => p.seat));
+    for (const seat of opponents) {
+      if (already.has(seat)) continue;
+      const pool=possible[seat], n=pool.length, draw=nCards(seat);
+      if (!n) continue;
+      const higher=pool.filter(c => suit(c)===ws && strength(c,t)>strength(winCard,t)).length;
+      const trump=pool.filter(c=>suit(c)===t).length;
+      const follow=pool.filter(c=>suit(c)===led).length;
+      let p;
+      if(ws===t) {
+        const high=1-none(n,higher,draw);
+        // If led side suit, cannot cut when able to follow.
+        p=led===t ? high : high*none(n,follow,draw);
+      } else {
+        const high=1-none(n,higher,draw);
+        const cut=none(n,follow,draw)*(1-none(n,trump,draw));
+        p=Math.min(1,high+cut);
+      }
+      safe*=1-p;
+    }
+    return 1-safe;
+  };
+  // Indirect calls are weak hints, only from a small discard, never a certain hidden As.
+  const SISTER = { S:"C", C:"S", H:"D", D:"H" };
+  const calledBy=seat=>{
+    const out=new Set();
+    for(const cards of history) {
+      if(!cards.length) continue;
+      const lead=suit(cards[0].card);
+      for(const p of cards) if(p.seat===seat && suit(p.card)!==lead && suit(p.card)!==t && SISTER[suit(p.card)]!==t && value(p.card,t)<10)
+        out.add(SISTER[suit(p.card)]);
     }
     return out;
   };
-  // Carte d'appel à défausser quand on ne fournit pas : petite carte de la couleur sœur d'un As que l'on tient.
-  const signal = () => {
-    const lead = trick[0] && suit(trick[0].card);
-    if (!lead || legal.some((c) => suit(c) === lead)) return null;
-    for (const x of SUITS) {
-      const sis = SISTER[x];
-      if (x === t || sis === t || !v.hand.includes("A" + x)) continue;
-      const low = legal.filter((c) => suit(c) === sis && value(c, t) < 10 && !master(c)).sort((a, b) => cheap(a) - cheap(b));
-      if (low.length) return low[0];
+  const signal=()=>{
+    const lead=trick[0] && suit(trick[0].card);
+    if(!lead || legal.some(c=>suit(c)===lead)) return null;
+    for(const x of SUITS) {
+      const sis=SISTER[x];
+      if(x===t || sis===t || !v.hand.includes("A"+x)) continue;
+      const small=legal.filter(c=>suit(c)===sis && value(c,t)<10 && !master(c)).sort((a,b)=>cheap(a)-cheap(b));
+      if(small.length) return small[0];
     }
     return null;
   };
-  if (!trick.length) {
-    const myTrumps = legal.filter((c) => suit(c) === t);
-    // Un adversaire qui n'a pas fourni sur une entame d'atout n'en a plus.
-    const voidTrump = new Set();
-    for (const tr of [...v.tricks, { cards: trick }])
-      if (tr.cards?.length && suit(tr.cards[0].card) === t) for (const p of tr.cards.slice(1)) if (suit(p.card) !== t) voidTrump.add(p.seat);
-    const opps = [(me + 1) % 4, (me + 3) % 4];
-    const oppsHaveTrump = trumpsOut > 0 && opps.some((s) => !voidTrump.has(s));
-    const takerSeat = v.contract.seat;
-    // Partenaire du preneur, contrat à 90 ou plus : il rejoue atout dès qu'il a la main
-    // sur la 1re ou la 2e levée (pour aider le preneur à faire tomber les atouts adverses).
-    if (takers && me !== takerSeat && v.contract.amount >= 90 && v.tricks.length <= 1 && myTrumps.length && oppsHaveTrump)
-      return myTrumps.some(master) ? myTrumps.filter(master).sort((a, b) => strength(b, t) - strength(a, t))[0] : [...myTrumps].sort((a, b) => strength(a, t) - strength(b, t))[0];
-    // Preneur maître à l'atout : faire tomber les atouts adverses, tant qu'il en reste chez eux.
-    if (takers && me === takerSeat && oppsHaveTrump && myTrumps.some(master)) return myTrumps.filter(master).sort((a, b) => strength(b, t) - strength(a, t))[0];
-    // Dernier atout en main alors que les adversaires en ont plus d'un : on le garde (coupe, dix de der).
-    if (myTrumps.length === 1 && trumpsOut > 1 && v.hand.length > 1 && legal.some((c) => suit(c) !== t)) {
-      const side = byCheap.filter((c) => suit(c) !== t);
-      const sideM = side.filter((c) => master(c) && value(c, t) >= 10);
-      return sideM.sort((a, b) => value(b, t) - value(a, t))[0] ?? side[0];
-    }
-    // Les adversaires n'ont plus d'atout : on ne rejoue pas atout (on garde ses atouts pour couper).
-    const pool = !oppsHaveTrump && legal.some((c) => suit(c) !== t) ? legal.filter((c) => suit(c) !== t) : legal;
-    // Cartes maîtresses à côté de l'atout, tant que la couleur n'a pas trop circulé (risque de coupe).
-    const sideMasters = pool.filter((c) => suit(c) !== t && master(c) && value(c, t) >= 10 && [...played].filter((x) => suit(x) === suit(c)).length <= 3);
-    if (sideMasters.length) return sideMasters.sort((a, b) => value(b, t) - value(a, t))[0];
-    // Le partenaire a appelé une couleur (appel indirect) : on la joue pour atteindre son As.
-    const calls = calledBy(partner);
-    const toCall = byCheap.filter((c) => pool.includes(c) && suit(c) !== t && calls.has(suit(c)) && !played.has("A" + suit(c)) && !v.hand.includes("A" + suit(c)));
-    if (toCall.length) return toCall[0];
-    // Sinon une petite carte d'une couleur longue, en gardant ses atouts.
-    const side = byCheap.filter((c) => suit(c) !== t);
-    return side[0] ?? byCheap.filter((c) => pool.includes(c))[0] ?? byCheap[0];
+  if(!trick.length) {
+    const myTrumps=legal.filter(c=>suit(c)===t);
+    const masters=myTrumps.filter(master).sort((a,b)=>strength(b,t)-strength(a,t));
+    if(takers && me!==v.contract.seat && v.contract.amount>=90 && v.tricks.length<=1 && myTrumps.length && oppsHaveTrump)
+      return masters[0] ?? [...myTrumps].sort((a,b)=>strength(a,t)-strength(b,t))[0];
+    if(takers && me===v.contract.seat && oppsHaveTrump && masters.length) return masters[0];
+    const side=byCheap.filter(c=>suit(c)!==t);
+    const cutRisk=c=>opponents.some(s=>voids[s].has(suit(c))&&canHaveTrump(s));
+    const sideMasters=side.filter(c=>master(c)&&value(c,t)>=10&&!cutRisk(c) && (!oppsHaveTrump || [...played].filter(x=>suit(x)===suit(c)).length<=3)).sort((a,b)=>value(b,t)-value(a,t));
+    if(sideMasters.length) return sideMasters[0];
+    const calls=calledBy(partner);
+    const toCall=side.filter(c=>calls.has(suit(c))&&!played.has("A"+suit(c))&&!v.hand.includes("A"+suit(c))&&!cutRisk(c));
+    if(toCall.length) return toCall[0];
+    const toCut=side.filter(c=>value(c,t)<10&&voids[partner].has(suit(c))&&canHaveTrump(partner)&&!cutRisk(c));
+    if(toCut.length) return toCut[0];
+    const safeSide=side.filter(c=>!cutRisk(c)||value(c,t)<10);
+    return safeSide[0] ?? [...side].sort((a,b)=>lowCost(a)-lowCost(b))[0] ?? byCheap[0];
   }
-  const w = winner(trick, t),
-    winCard = trick.find((p) => p.seat === w).card,
-    last = trick.length === 3;
-  const beats = (c) => winner([...trick, { seat: me, card: c }], t) === me;
-  if (team(w) === team(me)) {
-    // Partenaire maître du pli : ne pas le couper ; le charger s'il est sûr de le garder.
-    const safe = last || (master(winCard) && (suit(winCard) === t || trumpsOut === 0 || suit(trick[0].card) === suit(winCard)));
-    const nonTrump = legal.filter((c) => suit(c) !== t || suit(trick[0].card) === t);
-    const pool = nonTrump.length ? nonTrump : legal;
-    // Partenaire qui entame atout (le Valet…) : on fournit le plus petit atout et on garde ses
-    // atouts maîtres (le 9 reste maître derrière le Valet du preneur).
-    if (suit(trick[0].card) === t) {
-      const tr = legal.filter((c) => suit(c) === t);
-      if (tr.length) return tr.sort((a, b) => strength(a, t) - strength(b, t))[0];
+  const w=winner(trick,t), winCard=trick.find(p=>p.seat===w).card;
+  const last=trick.length===3, led=suit(trick[0].card);
+  const beats=c=>winner([...trick,{seat:me,card:c}],t)===me;
+  const riskAfter=c=>riskOf([...trick,{seat:me,card:c}],c);
+  const winners=legal.filter(beats).sort((a,b)=>cheap(a)-cheap(b));
+  const discard=pool=>[...pool].sort((a,b)=>lowCost(a)-lowCost(b))[0];
+  if(team(w)===team(me)) {
+    const risk=riskOf([...trick,{seat:me,card:legal[0]}],winCard);
+    // If a higher non-trump can secure a genuinely endangered teammate's trick, cover it.
+    // Do not cut a teammate solely to steal the lead; if trump is led, respect mandatory overtrumping.
+    const cover=winners.filter(c=>suit(c)!==t && riskAfter(c)+0.28<risk).sort((a,b)=>riskAfter(a)-riskAfter(b)||cheap(a)-cheap(b));
+    if(!last && cover.length && risk>0.35) return cover[0];
+    if(led===t) {
+      const tr=legal.filter(c=>suit(c)===t);
+      if(tr.length) return tr.sort((a,b)=>strength(a,t)-strength(b,t))[0];
     }
-    const call = signal();
-    if (safe) {
-      // Défausse sur le pli sûr du partenaire : l'As si l'on garde le Dix (qui devient maître),
-      // le Dix si l'on n'a pas l'As. Jamais un As sans son Dix (sauf s'il ne reste rien d'autre).
-      const lead = suit(trick[0].card);
-      const load = (c) => {
-        if (suit(c) === lead || suit(c) === t) return value(c, t);
-        if (rank(c) === "A") return v.hand.includes("10" + suit(c)) ? 30 : -50; // As jeté = Dix gardé ; sinon on garde l'As
-        // Une carte maîtresse fera son propre pli plus tard : on la garde.
-        if (master(c)) return value(c, t) - 25;
-        if (rank(c) === "10") return v.hand.includes("A" + suit(c)) ? 5 : 20;
-        return value(c, t);
+    const nonTrump=legal.filter(c=>suit(c)!==t);
+    const pool=nonTrump.length?nonTrump:legal;
+    const call=signal();
+    if(last || risk<=0.43) {
+      // Load non-master points, but keep independent winners (especially an ace with its ten).
+      const load=c=>{
+        if(suit(c)===led) return value(c,t) - (master(c)&&beats(c)?23:0);
+        if(suit(c)===t) return value(c,t)-35;
+        if(rank(c)==="A") return opponents.some(s=>voids[s].has(suit(c))&&canHaveTrump(s)) && v.hand.includes("10"+suit(c)) ? 14 : -45;
+        if(master(c)) return value(c,t)-25;
+        if(rank(c)==="10") return v.hand.includes("A"+suit(c)) ? 3 : 20;
+        return value(c,t);
       };
-      const best = [...pool].sort((a, b) => load(b) - load(a) || cheap(a) - cheap(b))[0];
-      return call && load(best) < 10 ? call : best;
+      const best=[...pool].sort((a,b)=>load(b)-load(a)||lowCost(a)-lowCost(b))[0];
+      return call && load(best)<10 ? call : best;
     }
-    return call ?? [...pool].sort((a, b) => cheap(a) - cheap(b))[0];
+    return call ?? discard(pool);
   }
-  const winners = legal.filter(beats).sort((a, b) => cheap(a) - cheap(b));
-  if (winners.length) {
-    if (last) return winners[0]; // gagner au plus juste
-    const sure = winners.filter(master);
-    const points = trick.reduce((n, p) => n + value(p.card, t), 0);
-    // Une coupe peut être décisive : on prend les plis qui valent la peine.
-    if (sure.length && (points >= 10 || suit(sure[0]) !== t)) return sure.sort((a, b) => cheap(a) - cheap(b))[0];
-    if (points >= 10 || suit(winners[0]) !== t) return winners[0];
+  if(winners.length) {
+    if(last) return winners[0];
+    const points=trick.reduce((sum,p)=>sum+value(p.card,t),0);
+    const min=winners[0];
+    const sorted=[...winners].sort((a,b)=>riskAfter(a)-riskAfter(b)||cheap(a)-cheap(b));
+    const sure=winners.filter(c=>master(c)&&riskAfter(c)<=.30);
+    if(sure.length && (points>=10 || suit(sure[0])!==t)) return sure[0];
+    if(points>=10 || suit(min)!==t) {
+      const best=sorted[0];
+      if(riskAfter(min)-riskAfter(best)>.18 && (trick.length===2 || points>=15)) return best;
+      return min;
+    }
   }
-  // Pli perdu : ne pas donner de points aux adversaires (et en profiter pour un appel indirect).
-  return signal() ?? byCheap[0];
+  return signal() ?? discard(legal);
 }
 // Belote classique : prendre avec une bonne main dans la couleur (5 cartes + la carte retournée).
 function classicStrength(hand, s, withUp) {
