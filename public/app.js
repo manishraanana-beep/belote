@@ -953,7 +953,7 @@ function seriesCard() {
       <div class="prestige-track"><progress max="10" value="${Math.min(10, Math.max(0, Number(s.current) || 0))}" aria-label="Progression vers la légende"></progress></div>
       <ol class="prestige-milestones">${milestones.map(([n,ic,label])=>`<li class="${s.current >= n ? "reached" : ""}"><span class="prestige-medal" aria-hidden="true">${ic}</span><b>${n}</b><small>${label}</small></li>`).join("")}</ol>
       <p class="prestige-next">${next ? `Prochain palier : <b>${next[2]}</b> · encore ${next[0]-s.current} victoire${next[0]-s.current === 1 ? "" : "s"}` : "<b>Palier Légende atteint !</b>"}</p>
-      <p class="prestige-note">Une défaite remet votre série à zéro, mais votre record reste acquis.</p>
+      <p class="prestige-note">En cas de défaite ou d’abandon en cours de partie, votre série repart à zéro. Votre record reste acquis.</p>
       ${btn(`${icon("trophy")} Classement de la Série infernale`, "go", "line-btn wide series-ranking", 'data-page="classement" data-tab="series"')}
     </section>`;
 }
@@ -3675,7 +3675,7 @@ document.addEventListener("click", async (ev) => {
     case "quitGame":
       sheet = null;
       render();
-      modal(`<div class="confirm"><span class="confirm-icon">🚪</span><h2>Quitter la partie ?</h2><p>${state.table?.tournament ? "Tournoi : quitter la rencontre fait perdre votre équipe par forfait." : "Un robot prendra votre place."}</p><div class="row">${btn("Rester", "close", "chip-btn ghost")}${btn("Quitter", "confirmLeave", "danger-btn")}</div></div>`, "confirm-modal");
+      modal(`<div class="confirm"><span class="confirm-icon">🚪</span><h2>Quitter la partie ?</h2><p>${state.table?.tournament ? "Tournoi : quitter la rencontre fait perdre votre équipe par forfait." : "Un robot prendra votre place."}${state.table?.game && state.table.game.phase !== "finished" && !state.table.practice && !state.table.money && (state.table.quick || state.table.city) && state.player.account ? "<br><b>Votre série infernale sera remise à zéro. Votre record sera conservé.</b>" : ""}</p><div class="row">${btn("Rester", "close", "chip-btn ghost")}${btn("Quitter", "confirmLeave", "danger-btn")}</div></div>`, "confirm-modal");
       break;
     case "confirmLeave":
       closeModal();

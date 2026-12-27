@@ -1845,3 +1845,61 @@ test("avatars en euros : achat (paiement de test) attribue l'avatar, une seule f
     await f.close();
   }
 });
+
+test("Série infernale : abandon classé = zéro, record conservé, reconnexion et attente sans pénalité", async () => {
+  const f = await fixture({fillSeconds:60, matchWaitMs:0, env:{BELOTE_LOBBY_STAKES:"500"}});
+  try {
+    const a = await member(f,"serie-abandon@exemple.fr");
+    const p = f.app.db.players[a.state.player.id];
+    p.winSeries = {current:4,best:7};
+    await a.command("quick",{variant:"classique"});
+    await a.wait(c=>c.state.table && !c.state.table.game);
+    await a.command("leave");
+    await a.wait(c=>!c.state.table);
+    assert.deepEqual(p.winSeries,{current:4,best:7},"aucune pénalité avant le départ");
+    const others = [];
+    for(let i=0;i<3;i++)others.push(await member(f,`serie-autre-${i}@exemple.fr`));
+    for(const c of [a,...others])await c.command("quick",{variant:"classique"});
+    await a.wait(c=>c.state.table?.game && c.state.table.game.phase!=="finished");
+    const id=a.state.table.id, t=f.app.db.tables[id];
+    assert.ok(t.quick);
+    const other=f.app.db.players[others[0].state.player.id];
+    other.winSeries={current:3,best:5};
+    a.ws.close();
+    await delay(30);
+    const resumed=await f.client(a.cookie);
+    assert.equal(resumed.state.table.id,id);
+    assert.deepEqual(p.winSeries,{current:4,best:7},"une reconnexion ne casse pas la série");
+    await resumed.command("leave");
+    await resumed.wait(c=>!c.state.table&&c.state.player.winSeries.current===0);
+    assert.deepEqual(p.winSeries,{current:0,best:7});
+    assert.deepEqual(other.winSeries,{current:3,best:5},"la série des autres joueurs ne change pas");
+    assert.ok(t.seats.some(s=>s?.bot&&s.owner===p.id),"le robot remplace le joueur sorti");
+    await resumed.command("practice");
+    await resumed.wait(c=>c.state.table?.game);
+    p.winSeries={current:2,best:7};
+    await resumed.command("leave");
+    assert.deepEqual(p.winSeries,{current:2,best:7},"entraînement hors classement");
+    t.game.phase="finished"; t.recorded=t.gameId;
+    await others[0].command("leave");
+    assert.deepEqual(other.winSeries,{current:3,best:5},"quitter après la fin ne casse pas la série");
+  } finally { await f.close(); }
+});
+test("Série infernale : abandon d'une table des villes en cours de manche", async () => {
+  const f=await fixture({fillSeconds:60,matchWaitMs:0,env:{BELOTE_LOBBY_STAKES:"500"}});
+  try{
+    const a=await member(f,"serie-ville@exemple.fr"),p=f.app.db.players[a.state.player.id];
+    p.winSeries={current:5,best:9};
+    await a.command("playLobby",{stake:500});
+    await a.wait(c=>c.state.table?.city==="paris");
+    const t=f.app.db.tables[a.state.table.id];
+    // Reconstitue une table en cours, sans dépendre du délai d'installation des robots.
+    t.game=newGame(t.rules);
+    t.gameId="serie-ville-test";
+    t.game.phase="summary";
+    t.nextAt=Date.now()+60000;
+    await a.command("leave");
+    await a.wait(c=>!c.state.table&&c.state.player.winSeries.current===0);
+    assert.deepEqual(p.winSeries,{current:0,best:9});
+  }finally{await f.close();}
+});

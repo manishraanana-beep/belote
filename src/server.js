@@ -787,6 +787,10 @@ export function createApp({
     t.revision++;
     schedule(t);
   }
+  // Les parties qui alimentent la Série infernale : parties rapides et tables classées.
+  function countsForWinSeries(t, p) {
+    return !!((t.quick || cityDivision(t)) && !t.practice && !t.money && !t.dailyDay && p?.accountId);
+  }
   function finishStats(t) {
     if (t.game.phase !== "finished" || t.recorded === t.gameId) return;
     t.recorded = t.gameId;
@@ -823,7 +827,7 @@ export function createApp({
       const won = seat % 2 === winTeam;
       let ranking = null;
       const division = cityDivision(t);
-      if ((t.quick || division) && !t.practice && !t.money && p.accountId && g.scores[0] !== g.scores[1]) {
+      if (countsForWinSeries(t, p) && g.scores[0] !== g.scores[1]) {
         const points = p.rating ?? INITIAL_RATING;
         ranking = points < INITIAL_RATING ? qualificationResult(points, won) : rankedResult(points, division?.id ?? "paris", won);
         p.rating = ranking.points;
@@ -1091,6 +1095,13 @@ export function createApp({
       return;
     }
     if (seat >= 0) {
+      // Un abandon volontaire en cours de partie classée interrompt la série, quelle que soit la donne.
+      // Le record reste acquis ; le salon d’attente, la revanche terminée et l’entraînement ne comptent pas.
+      if (playing && !t.seats[seat].bot && countsForWinSeries(t, p)) {
+        p.winSeries ??= { current: 0, best: 0 };
+        p.winSeries.best = Math.max(p.winSeries.best ?? 0, p.winSeries.current ?? 0);
+        p.winSeries.current = 0;
+      }
       t.seats[seat] = playing ? { ...makeBot(seat, p.name, t), owner: p.id } : null;
       if (playing && t.money && !t.money.settled) integrity.leave(p.id, t.gameId);
       if (playing && t.money && !t.money.settled) economy.forfeit(db.players, t.money, p.id, t.gameId);
