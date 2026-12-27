@@ -428,3 +428,53 @@ test("robot : ne relance pas un As dans la coupe connue d'un adversaire", () => 
   const a=botAction(v);
   assert.notEqual(a.card,"AH");
 });
+
+test("robots : les annonces tiennent compte du score et de l'objectif de la partie", () => {
+  const bid = (hand, amount, scores, rules = {target:750,scoring:"added"}) => botAction({
+    phase:"bidding",turn:1,hand,contract:{seat:0,amount,suit:"H"},
+    auction:[{seat:0,type:"bid",amount,suit:"H"}],scores,rules
+  });
+  // Trois atouts maîtres et un As annexe : annonce conventionnelle à 80 refusée au-dessus d'un 80,
+  // mais une surenchère raisonnable à 90 est possible si les adversaires peuvent gagner.
+  const viable=["JS","9S","7S","AD","7H","8H","7C","8C"];
+  assert.equal(bid(viable,80,[100,100]).type,"pass");
+  assert.deepEqual(bid(viable,80,[650,250]),{type:"bid",amount:90,suit:"S"});
+  // Une défense solide, mais trop juste pour un contre normal : contre d'urgence
+  // uniquement lorsque la réussite adverse fait perdre la partie.
+  const defense=["JH","9H","AH","AS","7C","8C","7D","8D"];
+  assert.equal(bid(defense,90,[100,100]).type,"pass");
+  assert.equal(bid(defense,90,[650,250]).type,"counter");
+  // Une main faible ne doit ni annoncer ni contrer au hasard.
+  const faible=["7H","8S","9S","7D","8D","9D","7C","8C"];
+  assert.equal(bid(faible,90,[650,250]).type,"pass");
+  // Même score adverse mais autre objectif : pas de traitement d'urgence.
+  assert.equal(bid(viable,80,[650,250],{target:1000,scoring:"added"}).type,"pass");
+  // Contrat seul : le montant ne permet pas encore aux adversaires d'atteindre 750.
+  assert.equal(bid(viable,80,[650,250],{target:750,scoring:"contract"}).type,"pass");
+  // L'équipe du robot reste en tête si le contrat adverse est tout juste réussi ; le contre
+  // d'urgence n'est pas nécessaire quand une chute simple rapporte déjà la victoire.
+  assert.equal(bid(defense,90,[610,730]).type,"pass");
+  // Aucun contre à l'aveugle sur un capot ; le Valet à la défense garantit un pli.
+  assert.equal(bid(defense,250,[650,250]).type,"counter");
+  assert.equal(bid(faible,250,[650,250]).type,"pass");
+});
+
+test("capot annoncé : le partenaire protège le pli avec le 9 plutôt que la Dame d'atout", () => {
+  const contract={seat:0,amount:250,suit:"S"};
+  const hand=["9S","QS","AH","7H","8D","KD","7C","8C"];
+  const trick=[{seat:0,card:"7S"},{seat:1,card:"8S"}];
+  const v={phase:"playing",turn:2,contract,auction:[],tricks:[],trick,hand,legal:legalCards(hand,trick,"S",2),handCounts:[7,7,8,8]};
+  const a=botAction(v);
+  assert.equal(a.card,"9S");
+  assert.equal(winner([...trick,{seat:2,card:a.card},{seat:3,card:"10S"}],"S"),2);
+  // Le partenaire a déjà joué le Valet : le 9 reste disponible pour le pli suivant.
+  const safe=[{seat:0,card:"JS"},{seat:1,card:"8S"}];
+  assert.equal(botAction({...v,trick:safe,legal:legalCards(hand,safe,"S",2)}).card,"QS");
+  // En défense, ne pas laisser passer un pli même sans aucun point au milieu.
+  const defHand=["9S","QS","7H","8H","7D","8D","7C","8C"];
+  const first=[{seat:0,card:"7S"}];
+  assert.equal(botAction({...v,turn:1,hand:defHand,trick:first,legal:legalCards(defHand,first,"S",1)}).card,"9S");
+  // Même règle en attaque quand l'adversaire est temporairement maître.
+  const opposing=[{seat:0,card:"7S"},{seat:1,card:"KS"}];
+  assert.equal(botAction({...v,trick:opposing,legal:legalCards(hand,opposing,"S",2)}).card,"9S");
+});

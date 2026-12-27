@@ -449,6 +449,29 @@ function shouldCounter(hand, c) {
   return defensePoints(hand, c.suit) >= need + COUNTER_MARGIN;
 }
 const COUNTER_MARGIN = 20;
+// Evaluer la menace de fin de partie avec les scores publics et le mode de comptage réel.
+// Un contrat réussi n'est pas forcément une victoire si notre équipe reste devant.
+function endgameThreat(v, me, c) {
+  if (!Array.isArray(v.scores) || v.scores.length !== 2 || !v.scores.every(Number.isFinite)) return { likely: false, certain: false, counterHelps: false };
+  const target = v.rules?.target ?? DEFAULT_RULES.target;
+  const ours = v.scores[team(me)], theirs = v.scores[1-team(me)];
+  const contractOnly = v.rules?.scoring === "contract";
+  const capot = c.amount === 250, base = capot ? (v.rules?.capotValue ?? DEFAULT_RULES.capotValue) : c.amount;
+  // Pour un contrat normal on teste un contrat juste réussi puis une donne réussie ordinaire (100 points).
+  // La belote n'est pas supposée connue ; ces scénarios sont des estimations, pas des cartes cachées.
+  const minPoints = capot ? 162 : Math.min(162, c.amount);
+  const typical = capot ? 162 : Math.max(minPoints, 100);
+  const enemyWins = (points, reserve = 0) => {
+    const enemyGain = contractOnly ? base : base + points;
+    const ourGain = (capot ? 0 : 162-points) + reserve;
+    return theirs + enemyGain >= target && theirs + enemyGain > ours + ourGain;
+  };
+  // Une chute non contrée rapporte déjà base (+162 en comptage ajouté) ; doubler n'est utile
+  // en urgence que si elle ne suffit pas encore à gagner la partie.
+  const fallenGain = contractOnly ? base : 162 + base;
+  const winsOnFall = ours + fallenGain >= target && ours + fallenGain > theirs;
+  return { likely: enemyWins(typical), certain: enemyWins(minPoints, 20), counterHelps: !winsOnFall };
+}
 // Surcontre (section 5) : seulement pour le preneur, avec Valet + 9 d'atout et une main qui vaut
 // nettement plus que le contrat ; jamais s'il risque de perdre la partie sur une chute, sauf main énorme.
 export function botSurcounter(v, me) {
@@ -492,13 +515,37 @@ function botBid(v, me) {
   // Contrat adverse : 80, 90 et 100 gardent le sens du système (le partenaire répond selon le système).
   const o = opening(v.hand);
   if (o && o.amount > c.amount && o.suit !== c.suit) return { type: "bid", ...o };
+  // Fin de partie : ne pas laisser un contrat adverse vraisemblablement gagnant
+  // si une surenchère raisonnable permet encore de jouer pour notre équipe.
+  const danger = endgameThreat(v, me, c);
+  if (danger.likely && c.amount < 160) {
+    const next = c.amount + 10;
+    const candidates = SUITS.map(s => ({ s, amount: ownBid(v.hand,s) ?? 0, h: handFor(v.hand,s) }))
+      // Eviter de surenchérir dans la couleur adverse, sauf véritable maîtrise de l'atout.
+      .filter(x => x.s !== c.suit || (x.h.J && x.h.nine && x.h.n >= 4))
+      .filter(x => x.amount >= next ||
+        // En danger, accepter au plus dix points de risque supplémentaire avec une base solide.
+        (x.amount >= next - 10 && x.h.n >= 4 && (x.h.J || x.h.nine) && (x.h.A || x.h.sideAces > 0 || x.h.nine && x.h.J)))
+      .sort((a,b) => b.amount-a.amount || b.h.n-a.h.n);
+    if (candidates.length) return { type: "bid", amount: next, suit: candidates[0].s };
+  }
   // Au-delà de 100 : surenchérir seulement avec une vraie main, sinon envisager le contre.
   if (c.amount >= 100 && mine && mine.amount >= c.amount + 10) {
     const amount = roundBid(Math.min(mine.amount, c.amount + 20));
     if (amount && amount > c.amount) return { type: "bid", amount, suit: mine.s };
   }
   const counter = c.amount <= 160 && shouldCounter(v.hand, c);
-  if (counter && !(v.auction ?? []).some((a) => a.type === "counter")) return { type: "counter" };
+  // Si réussir ce contrat donne déjà la victoire à l'adversaire et qu'une chute simple
+  // ne suffit pas à notre équipe, on peut contrer avec une défense crédible mais moins confortable.
+  // Ne jamais contrer au hasard : le Valet/9 d'atout ou plusieurs plis probables restent nécessaires.
+  const h = handFor(v.hand,c.suit);
+  const defense = defensePoints(v.hand,c.suit);
+  const urgentCounter = danger.certain && danger.counterHelps && c.amount <= 160 &&
+    defense >= Math.max(28, 163-c.amount) &&
+    (h.J || h.nine || h.n >= 3 || h.sideAces >= 2);
+  // Le Valet d'atout garantit au moins un pli à la défense : il bloque un capot annoncé.
+  const blockCapot = c.amount === 250 && danger.certain && h.J;
+  if ((counter || urgentCounter || blockCapot) && !auction.some(a => a.type === "counter")) return { type: "counter" };
   return { type: "pass" };
 }
 function botPlay(v, me) {
@@ -509,6 +556,8 @@ function botPlay(v, me) {
   const outside = SUITS.flatMap(s => RANKS.map(r => r + s)).filter(c => !played.has(c) && !v.hand.includes(c));
   const opponents = [(me + 1) % 4, (me + 3) % 4];
   const takers = team(v.contract.seat) === team(me);
+  // Un capot annoncé se joue pli par pli jusqu'à la première levée de la défense.
+  const capotLive = v.contract.amount === 250 && (v.tricks ?? []).every(x => team(x.winner) === team(v.contract.seat));
   const voids = Array.from({ length: 4 }, () => new Set());
   const maxTrump = [7, 7, 7, 7];
   // Public information only: failure to follow, and failure to make an obligatory overtrump.
@@ -599,6 +648,7 @@ function botPlay(v, me) {
   if(!trick.length) {
     const myTrumps=legal.filter(c=>suit(c)===t);
     const masters=myTrumps.filter(master).sort((a,b)=>strength(b,t)-strength(a,t));
+    if(capotLive && takers && oppsHaveTrump && masters.length) return masters[0];
     if(takers && me!==v.contract.seat && v.contract.amount>=90 && v.tricks.length<=1 && myTrumps.length && oppsHaveTrump)
       return masters[0] ?? [...myTrumps].sort((a,b)=>strength(a,t)-strength(b,t))[0];
     if(takers && me===v.contract.seat && oppsHaveTrump && masters.length) return masters[0];
@@ -620,6 +670,16 @@ function botPlay(v, me) {
   const riskAfter=c=>riskOf([...trick,{seat:me,card:c}],c);
   const winners=legal.filter(beats).sort((a,b)=>cheap(a)-cheap(b));
   const discard=pool=>[...pool].sort((a,b)=>lowCost(a)-lowCost(b))[0];
+  // Pour un capot encore possible, chaque pli compte, même à zéro point.
+  // Monter sur un petit atout du partenaire si le 9/Valet protège mieux le pli ;
+  // ne pas gaspiller un maître si le pli est déjà assuré. Même logique en défense
+  // pour saisir la première occasion de faire chuter le capot.
+  if(capotLive && winners.length) {
+    const best = [...winners].sort((a,b)=>riskAfter(a)-riskAfter(b)||cheap(a)-cheap(b))[0];
+    if(team(w)!==team(me)) return best;
+    const currentRisk = riskOf([...trick,{seat:me,card:legal[0]}],winCard);
+    if(!last && riskAfter(best) + 0.001 < currentRisk) return best;
+  }
   if(team(w)===team(me)) {
     const risk=riskOf([...trick,{seat:me,card:legal[0]}],winCard);
     // If a higher non-trump can secure a genuinely endangered teammate's trick, cover it.
