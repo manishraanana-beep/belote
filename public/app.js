@@ -696,20 +696,30 @@ function sheetView(g, t, me) {
   if (sheet === "react")
     body = `${favEmojis().length ? `<h3>Mes emojis</h3><div class="react-grid emo-grid">${favEmojis().map((it) => btn(`<img src="${it.img}" alt="${e(it.name)}">`, "sendReaction", "react-btn emo", `data-id="${it.id}"`)).join("")}</div>` : ""}<h3>Réactions</h3><div class="react-grid">${REACTIONS.map((r) => btn(`<b>${r.emoji}</b>${r.text ? `<small>${e(r.text)}</small>` : ""}`, "sendReaction", "react-btn", `data-id="${r.id}"`)).join("")}</div><p class="muted small">Messages prédéfinis : impossible d’y décrire sa main. Une réaction toutes les quelques secondes.</p>`;
   if (sheet?.startsWith("player:")) body = playerSheet(sheet.slice(7));
-  if (sheet === "menu")
-    body = `<h3>Menu de la partie</h3><div class="menu-list">
-      ${btn("📣 Annonces de la donne", "auction", "menu-item")}
-      ${btn("📊 Scores des donnes", "scores", "menu-item")}
-      ${btn("💬 Discussion", "chat", "menu-item")}
-      ${btn("📜 Règles de la table", "rulesInfo", "menu-item")}
-      ${btn(sound ? "🔊 Sons activés" : "🔇 Sons coupés", "sound", "menu-item")}
-      ${"vibrate" in navigator ? btn(vibra ? "📳 Vibrations activées" : "📴 Vibrations coupées", "vibra", "menu-item") : ""}
-      ${btn(state.player.settings.animations ? "✨ Animations activées" : "✨ Animations réduites", "toggleAnim", "menu-item")}
-      ${t.money ? `<div class="menu-info">${coins(t.money.stake)} mise · ${fmt(t.money.seats.find((x) => x.seat === me)?.engaged ?? 0)} engagés</div>` : ""}
-      ${t.vip && t.owner === state.player.id ? btn("🔗 Copier le lien d’invitation", "copyInvite", "menu-item") : ""}
-      ${btn("🚩 Signaler un problème", "report", "menu-item")}
-      ${g.phase === "finished" ? "" : btn("🚪 Quitter la partie", "quitGame", "menu-item danger")}
+  if (sheet === "menu") {
+    const tile = (ic, label, action) => btn(`<span class="pm-icon" aria-hidden="true">${icon(ic)}</span><span class="pm-tile-label">${label}</span>${icon("chevron","pm-chevron")}`, action, "menu-item pm-tile");
+    const preference = (ic, label, enabled, on, off, action) => btn(`<span class="pm-icon" aria-hidden="true">${icon(ic)}</span><span class="pm-pref-label"><b>${label}</b><small>${enabled ? on : off}</small></span><span class="pm-switch ${enabled ? "on" : ""}" aria-hidden="true"></span>`, action, "menu-item pm-preference", `role="switch" aria-checked="${!!enabled}" aria-label="${label}"`);
+    const utility = (ic, label, action, danger = false) => btn(`<span class="pm-icon" aria-hidden="true">${icon(ic)}</span><span>${label}</span>${icon("chevron","pm-chevron")}`, action, `menu-item pm-utility ${danger ? "danger" : ""}`);
+    body = `<header class="pm-head"><span class="pm-emblem" aria-hidden="true">${icon("cards")}</span><h3 id="game-menu-title">Menu de la partie</h3></header>
+    <div class="pm-tiles">
+      ${tile("cards", "Annonces de la donne", "auction")}
+      ${tile("chart", "Scores des donnes", "scores")}
+      ${tile("chat", "Discussion", "chat")}
+      ${tile("doc", "Règles de la table", "rulesInfo")}
+    </div>
+    <h4 class="pm-group-title">Préférences de jeu</h4>
+    <div class="pm-preferences">
+      ${preference("sound", "Sons", sound, "Activés", "Coupés", "sound")}
+      ${"vibrate" in navigator ? preference("bolt", "Vibrations", vibra, "Activées", "Coupées", "vibra") : ""}
+      ${preference("star", "Animations", state.player.settings.animations, "Activées", "Réduites", "toggleAnim")}
+    </div>
+    ${t.money ? `<div class="menu-info">${coins(t.money.stake)} mise · ${fmt(t.money.seats.find((x) => x.seat === me)?.engaged ?? 0)} engagés</div>` : ""}
+    <div class="pm-utilities">
+      ${t.vip && t.owner === state.player.id ? utility("link", "Copier le lien d’invitation", "copyInvite") : ""}
+      ${utility("help", "Signaler un problème", "report")}
+      ${g.phase === "finished" ? "" : utility("logout", "Quitter la partie", "quitGame", true)}
     </div>`;
+  }
   if (sheet === "auction")
     body = `<h3>Annonces · donne ${g.deal}</h3><ol class="auction-list">${(g.auction ?? []).map((a) => `<li class="${a.seat % 2 === me % 2 ? "us" : "them"}">${avatar(t.seats[a.seat]?.avatar)}<b>${e(t.seats[a.seat]?.name)}</b><span>${a.type === "bid" ? `${amountLabel(a.amount)} ${suitHtml(a.suit)}` : a.type === "pass" ? "Passe" : a.type === "counter" ? "Contre !" : "Surcontre !"}</span></li>`).join("") || '<li class="empty">Aucune annonce pour l’instant.</li>'}</ol>`;
   if (sheet === "scores")
@@ -730,7 +740,7 @@ function sheetView(g, t, me) {
         <p class="lt-winner">★ <b>${e(t.seats[p.winner]?.name)}</b> remporte ${p.points} points</p><p class="muted small">Touchez pour fermer</p>`
       : '<h3>Dernier pli</h3><p class="empty">Aucun pli joué pour l’instant.</p>';
   }
-  return `<div class="sheet-backdrop ${sheet === "lastTrick" ? "centered" : ""}" data-action="closeSheet"><section class="sheet sheet-${sheet}" role="dialog" aria-modal="true">${close}${body}</section></div>`;
+  return `<div class="sheet-backdrop ${sheet === "lastTrick" ? "centered" : ""}" data-action="closeSheet"><section class="sheet sheet-${sheet}" role="dialog" aria-modal="true"${sheet === "menu" ? ' aria-labelledby="game-menu-title"' : ""}>${close}${body}</section></div>`;
 }
 function playerSheet(id) {
   const t = state.table;

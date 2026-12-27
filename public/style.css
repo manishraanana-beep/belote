@@ -3892,3 +3892,67 @@ button.prestige-challenge:active { transform: translateY(1px); }
 .prestige-deal .res-box.ko .deal-medal .res-ico {color:#fff8ee;border-color:#fff3e9a0;}
 .a-result .a-pill.ok {background:#1a764d;color:#f1fff5;border:1px solid #62e5a0;}
 .a-result .a-pill.ko {background:#b32539;color:#fff5ef;border:1px solid #ff777b;}
+
+/* Menu de la partie — Prestige, indépendant des autres panneaux. */
+.sheet.sheet-menu {
+  width:min(100%,510px);max-height:90dvh;padding:18px 14px calc(14px + var(--safe-b));
+  border:1.5px solid #c7a55e;border-bottom:0;border-radius:24px 24px 0 0;
+  background:radial-gradient(ellipse at 50% 0,#21584a40,transparent 50%),linear-gradient(160deg,#103c37,#081f25 82%);
+  color:#fff1d5;box-shadow:0 -10px 44px #001617aa,inset 0 1px 0 #f4dba155;
+  overscroll-behavior:contain;
+}
+.sheet-menu .sheet-close {top:15px;right:14px;width:38px;height:38px;min-height:38px;border:1px solid #c3a46a;background:#102d2e;color:#ffdf9b;font-size:18px;}
+.sheet-menu .pm-head {display:flex;align-items:center;gap:10px;margin:0 48px 14px 0;min-height:43px;}
+.sheet-menu .pm-emblem {width:43px;height:43px;display:grid;place-items:center;border-radius:13px;flex:none;border:1px solid #f2cf83;background:linear-gradient(145deg,#f9e5aa,#bf8839);box-shadow:inset 0 0 0 2px #ffe7b24d,0 4px 10px #0019168c;color:#543612;}
+.sheet-menu .pm-emblem .ico {width:26px;height:26px;stroke-width:1.7;}
+.sheet-menu .pm-head h3 {margin:0;color:#ffe8b0;font-size:clamp(22px,6vw,29px);line-height:1.08;text-shadow:0 2px 4px #001817;}
+.sheet-menu .pm-tiles {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;}
+.sheet-menu .pm-tile,.sheet-menu .pm-preference,.sheet-menu .pm-utility {width:100%;min-width:0;display:flex;align-items:center;gap:9px;margin:0;border:1px solid #b6975c80;border-radius:13px;background:linear-gradient(140deg,#235046,#153532 75%);color:#fff3d9;box-shadow:0 3px 9px #001b1950;}
+.sheet-menu .pm-tile {position:relative;align-items:flex-start;flex-direction:column;justify-content:center;padding:10px 12px;min-height:86px;gap:6px;font-size:15px;line-height:1.18;}
+.sheet-menu .pm-icon {width:34px;height:34px;border-radius:9px;display:grid;place-items:center;flex:none;background:linear-gradient(145deg,#eac876,#a77835);border:1px solid #edcf875c;color:#3b2911;box-shadow:0 2px 5px #00151470,inset 0 1px 0 #fff6c47d;}
+.sheet-menu .pm-icon .ico {width:21px;height:21px;stroke-width:1.9;}
+.sheet-menu .pm-tile-label {font-weight:700;overflow-wrap:anywhere;}
+.sheet-menu .pm-chevron {color:#e2c587;width:15px;height:15px;flex:none;margin-left:auto;}
+.sheet-menu .pm-tile .pm-chevron {position:absolute;right:10px;top:19px;}
+.sheet-menu .pm-group-title {margin:15px 0 7px;font-size:14px;font-weight:600;color:#d8c18d;display:flex;align-items:center;gap:10px;}
+.sheet-menu .pm-group-title::after {content:"";flex:1;height:1px;background:linear-gradient(90deg,#b89b5d80,transparent);}
+.sheet-menu .pm-preferences {display:grid;grid-template-columns:minmax(0,1fr);gap:0;border:1px solid #aa945d70;border-radius:13px;background:#143d37;overflow:hidden;}
+.sheet-menu .pm-preference {border:0;border-radius:0;box-shadow:none;background:none;min-height:58px;padding:7px 12px;text-align:left;}
+.sheet-menu .pm-preference+.pm-preference {border-top:1px solid #9aab8b24;}
+.sheet-menu .pm-preference .pm-icon {background:#0d302d;border:1px solid #bba16b60;color:#e8c77d;box-shadow:none;}
+.sheet-menu .pm-pref-label {flex:1;min-width:0;display:grid;gap:2px;line-height:1.1;}
+.sheet-menu .pm-pref-label b {font-size:16px;font-weight:700;}
+.sheet-menu .pm-pref-label small {color:#bcd2c7;font-size:12px;font-weight:500;}
+.sheet-menu .pm-switch {width:43px;height:25px;border-radius:99px;flex:none;position:relative;background:#39534d;border:1px solid #6b827877;transition:background 0.15s;}
+.sheet-menu .pm-switch::after {content:"";position:absolute;top:3px;left:3px;width:17px;height:17px;border-radius:50%;background:#ddded5;box-shadow:0 2px 4px #0005;transition:transform 0.15s;}
+.sheet-menu .pm-switch.on {background:#19734c;border-color:#79d49b;}
+.sheet-menu .pm-switch.on::after {transform:translateX(18px);background:#e3fce8;}
+.sheet-menu .pm-utilities {display:grid;gap:7px;margin-top:12px;}
+.sheet-menu .pm-utility {min-height:49px;padding:7px 11px;font-size:15px;text-align:left;background:#0c2b2e;border-color:#b79d6266;}
+.sheet-menu .pm-utility>.pm-icon {width:30px;height:30px;background:transparent;border:0;color:#e4c685;box-shadow:none;}
+.sheet-menu .pm-utility.danger {color:#ffe1d9;border:1px solid #e77373;background:linear-gradient(135deg,#792930,#481d26);font-weight:700;}
+.sheet-menu .pm-utility.danger .pm-icon,.sheet-menu .pm-utility.danger .pm-chevron {color:#ffc4b8;}
+.sheet-menu .menu-info {margin-top:8px;}
+.sheet-menu .pm-tile:active,.sheet-menu .pm-preference:active,.sheet-menu .pm-utility:active {filter:brightness(1.15);}
+.sheet-menu button:focus-visible {outline:2px solid #ffe2a1;outline-offset:-3px;}
+@media(max-width:345px) {
+  .sheet.sheet-menu {padding-inline:10px;}
+  .sheet-menu .pm-tile {min-height:81px;font-size:14px;padding:9px;}
+}
+@media(orientation:landscape) and (min-width:600px) {
+  .sheet.sheet-menu {width:min(95vw,730px);max-height:94dvh;padding:12px 16px calc(10px + var(--safe-b));border-radius:20px 20px 0 0;}
+  .sheet-menu .pm-head {margin-bottom:9px;min-height:34px;}
+  .sheet-menu .pm-emblem {width:35px;height:35px;}
+  .sheet-menu .pm-emblem .ico {width:23px;height:23px;}
+  .sheet-menu .sheet-close {top:10px;}
+  .sheet-menu .pm-tiles {grid-template-columns:repeat(4,minmax(0,1fr));}
+  .sheet-menu .pm-tile {min-height:73px;padding:7px 9px;font-size:14px;}
+  .sheet-menu .pm-icon {width:30px;height:30px;}
+  .sheet-menu .pm-group-title {margin:8px 0 5px;}
+  .sheet-menu .pm-preferences {display:flex;flex-wrap:wrap;}
+  .sheet-menu .pm-preference {flex:1 1 175px;min-height:47px;}
+  .sheet-menu .pm-preference+.pm-preference {border-top:0;}
+  .sheet-menu .pm-utilities {grid-template-columns:repeat(2,minmax(0,1fr));margin-top:8px;}
+  .sheet-menu .pm-utility {min-height:41px;}
+}
+@media(prefers-reduced-motion:reduce) {.sheet-menu .pm-switch,.sheet-menu .pm-switch::after {transition:none;}}
