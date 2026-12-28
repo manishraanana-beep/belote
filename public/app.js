@@ -353,7 +353,7 @@ const EFFECT_ICON = { "effect-confettis": "🎉", "effect-jetons": "🪙", "effe
 // Visuel d'un objet : son image, sinon une icône (effets) ou les emojis du pack (réactions).
 const itemArt = (it) =>
   it.img
-    ? `<img src="${it.img}" alt="" loading="lazy" decoding="async">`
+    ? shopImg(it.img)
     : it.kind === "effect"
       ? `<b class="art-emoji">${EFFECT_ICON[it.id] ?? "✨"}</b>`
       : it.kind === "reaction"
@@ -370,7 +370,7 @@ function cityCard(v) {
   const done = items.length && items.every((x) => x.owned);
   const n = items.filter((x) => x.owned).length;
   return `<article class="shop-card ville-card ${done ? "done" : ""}"><h3>${e(CITY_NAME_FR[v])}</h3>
-    <span class="sart sa-ville">${items.map((x) => `<img src="${x.img}" alt="" loading="lazy" decoding="async" class="${x.owned ? "on" : "off"}">`).join("")}</span>
+    <span class="sart sa-ville">${items.map((x) => shopImg(x.img,x.owned ? "on" : "off")).join("")}</span>
     <p class="status">${done ? `🏆 ${e(CITY_TITLE[v])}` : `${n} / ${items.length} objets`}</p>
     ${btn("Voir", "shopCat", "shop-voir", `data-cat="${v}"`)}</article>`;
 }
@@ -426,7 +426,14 @@ function shopStateLabel(it) {
   const offer = shopConfig?.purchases ? (shopConfig.euroOffers ?? []).find((o) => o.items.length === 1 && o.items[0] === it.id) : null;
   return offer ? `💎 ${it.diamonds} ou ${packPrice(offer)}` : `💎 ${it.diamonds}`;
 }
-const shopImg = (src, cls = "") => `<img class="${cls}" src="${e(src)}" alt="" loading="lazy" decoding="async" draggable="false">`;
+// Logo officiel superposé aux cinq dos payants, sans altérer les fichiers originaux.
+const PRESTIGE_BACK_BRANDS = Object.freeze({"/shop/backs/back-vert.webp":"paris","/shop/backs/back-bleu.webp":"cannes","/shop/backs/back-violet.webp":"monaco","/shop/backs/back-rouge.webp":"dubai","/shop/backs/back-ivoire.webp":"vegas"});
+const shopImg = (src, cls = "") => {
+  const city = PRESTIGE_BACK_BRANDS[src];
+  return city
+    ? `<span class="shop-branded-back branded-${city} ${cls}" aria-hidden="true"></span>`
+    : `<img class="${cls}" src="${e(src)}" alt="" loading="lazy" decoding="async" draggable="false">`;
+};
 function shopCategoryArt(cat) {
   // Photos et illustrations des véritables objets du catalogue.
   if (cat === "felt") return `<span class="category-table-art">${shopImg("/shop/felts/felt-violet.webp")}${shopImg("/shop/felts/felt-vert.webp","table-second")}</span>`;
@@ -561,7 +568,7 @@ function boutiqueApply(id, source) {
 function shopPreview(it) {
   const p = state.player;
   if (it.kind === "avatar") return `<div class="pv-scene felt-scene"><div class="pv-seat">${avatar(it.source === "shop" ? it.id.slice(7) : it.id, "pv-av")}<b>${e(p.name)}</b></div></div>`;
-  if (it.kind === "back") return `<div class="pv-scene felt-scene"><div class="pv-backs-fan">${[0, 1, 2, 3, 4].map((i) => `<img class="b${i}" src="${it.img}" alt="">`).join("")}</div></div>`;
+  if (it.kind === "back") return `<div class="pv-scene felt-scene"><div class="pv-backs-fan">${[0, 1, 2, 3, 4].map((i) => shopImg(it.img,`b${i}`)).join("")}</div></div>`;
   if (it.kind === "felt") return `<div class="pv-scene"><div class="pv-table"><img class="pv-felt-img" src="${it.img}" alt=""><span class="pv-cards">${["AS", "10H", "KD", "9C"].map((c) => `<img ${cardAttrs(c)} alt="">`).join("")}</span></div></div>`;
   // Cadre : sur la table, aperçu avec son avatar — visible par toute la table, comme en jeu.
   if (it.kind === "frame") return `<div class="pv-scene felt-scene"><div class="pv-avatar ${it.id}"><div class="seat-avatar">${avatar(p.avatar)}</div></div><b>${e(p.name)}</b></div>`;
@@ -588,7 +595,7 @@ function shopItemModal(id) {
             : btn("Utiliser", "shopUse", "gold-btn wide", `data-id="${it.id}"`);
   modal(
     `<div class="shop-modal"><h2>${e(it.name)}</h2><p class="muted">${e(state.player.shop.categories.find((c) => c.id === it.cat)?.name ?? "")}</p>
-      ${it.kind === "felt" || it.kind === "reaction" || it.kind === "effect" || it.kind === "frame" ? "" : `<div class="shop-modal-art sa-${it.cat}"><img src="${it.img}" alt=""></div>`}
+      ${it.kind === "felt" || it.kind === "reaction" || it.kind === "effect" || it.kind === "frame" ? "" : `<div class="shop-modal-art sa-${it.cat}">${shopImg(it.img)}</div>`}
       ${shopPreview(it)}
       <div class="shop-modal-meta"><span><i class="coin"></i>${jetons(it.price)}${euroOf(it.price)}</span><span class="status ${st}">${STATUS_LABEL[st]}</span></div>
       ${action}

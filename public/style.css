@@ -3975,3 +3975,25 @@ button.prestige-challenge:active { transform: translateY(1px); }
 .screen.game.back-bordeaux-classique .seat .backs i, .screen.game.back-bordeaux-classique .trick .tcard::after {background-image:url(/shop/backs/back-bordeaux-classique.webp);}
 .screen.game.back-bleu-deco .seat .backs i, .screen.game.back-bleu-deco .trick .tcard::after {background-image:url(/shop/backs/back-bleu-deco.webp);}
 .screen.game.back-ivoire-retro .seat .backs i, .screen.game.back-ivoire-retro .trick .tcard::after {background-image:url(/shop/backs/back-ivoire-retro.webp);}
+
+
+/* Belote Prestige : logo original, intégré à chaque dos payant sans toucher aux dos gratuits. */
+.branded-paris,.screen.game.back-paris,.screen.game.dos-vert {--prestige-card-image:url(/shop/backs/back-vert.webp);--prestige-card-ink:#0c3025;}
+.branded-cannes,.screen.game.back-cannes,.screen.game.dos-bleu {--prestige-card-image:url(/shop/backs/back-bleu.webp);--prestige-card-ink:#0b294b;}
+.branded-monaco,.screen.game.back-monaco,.screen.game.dos-violet {--prestige-card-image:url(/shop/backs/back-violet.webp);--prestige-card-ink:#301136;}
+.branded-dubai,.screen.game.back-dubai,.screen.game.dos-rouge {--prestige-card-image:url(/shop/backs/back-rouge.webp);--prestige-card-ink:#4b1019;}
+.branded-vegas,.screen.game.back-vegas,.screen.game.dos-ivoire {--prestige-card-image:url(/shop/backs/back-ivoire.webp);--prestige-card-ink:#49321f;}
+.shop-branded-back,.screen.game:is(.back-paris,.back-cannes,.back-monaco,.back-dubai,.back-vegas,.dos-vert,.dos-bleu,.dos-violet,.dos-rouge,.dos-ivoire) .seat .backs i,.screen.game:is(.back-paris,.back-cannes,.back-monaco,.back-dubai,.back-vegas,.dos-vert,.dos-bleu,.dos-violet,.dos-rouge,.dos-ivoire) .trick .tcard::after {
+  background-image:url(/decor/logo.webp),radial-gradient(ellipse at center,var(--prestige-card-ink) 0 58%,transparent 75%),var(--prestige-card-image);
+  background-repeat:no-repeat;
+  background-position:center;
+  background-size:82% auto,105% 51%,100% 100%;
+}
+.shop-branded-back {display:block;position:relative;aspect-ratio:218/360;flex:none;border-radius:6% / 4%;filter:drop-shadow(0 4px 5px #0006);}
+.catalog-art>.shop-branded-back,.catalog-detail-art>.shop-branded-back,.shop-modal-art>.shop-branded-back,.shop-card .sart>.shop-branded-back {height:100%;max-height:100%;width:auto;max-width:100%;min-width:0;}
+.category-stack>.shop-branded-back {position:absolute;left:30%;top:13%;height:70%;width:auto;}
+.shop-redesign .category-stack>.shop-branded-back {left:29%;top:15%;height:72%;}
+.pv-backs-fan>.shop-branded-back {position:absolute;left:50%;bottom:0;height:110px;width:auto;transform-origin:50% 120%;translate:-50% 0;filter:drop-shadow(0 3px 5px #0006);}
+.boutique-detail .pv-backs-fan>.shop-branded-back {height:150px;}
+.ville-card .sart.sa-ville>.shop-branded-back {height:46px;width:auto;opacity:.85;}
+.ville-card .sart.sa-ville>.shop-branded-back.on {opacity:1;box-shadow:0 0 0 2px var(--gold);}
