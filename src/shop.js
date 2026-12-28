@@ -40,6 +40,10 @@ export const SHOP_ITEMS = [
   ...CITIES.map((v) => ({ id: `felt-${v}`, cat: "felt", ville: v, gamme: GAMME[v], name: `Tapis ${CITY_NAME[v]}`, price: { paris: 2000, cannes: 4000, monaco: 15000, dubai: 25000, vegas: 100000 }[v], img: `/shop/felts/felt-${CITY_COLOR[v]}.webp` })),
   // Dos de cartes par ville.
   ...CITIES.map((v) => ({ id: `back-${v}`, cat: "back", ville: v, gamme: GAMME[v], name: `Dos ${CITY_NAME[v]}`, price: { paris: 2000, cannes: 4000, monaco: 10000, dubai: 20000, vegas: 75000 }[v], img: `/shop/backs/back-${CITY_COLOR[v]}.webp` })),
+  // Collection Signature : nouveaux modèles, indépendants des cinq collections de villes.
+  { id: "back-signature-or", cat: "back", ville: null, gamme: "Prestige", name: "Signature Noir & Or", price: 4000, diamonds: 2, img: "/shop/backs/back-signature-or.webp" },
+  { id: "back-signature-rubis", cat: "back", ville: null, gamme: "Prestige", name: "Signature Rubis", price: 4000, diamonds: 2, img: "/shop/backs/back-signature-rubis.webp" },
+  { id: "back-signature-emeraude", cat: "back", ville: null, gamme: "Prestige", name: "Signature Émeraude", price: 4000, diamonds: 2, img: "/shop/backs/back-signature-emeraude.webp" },
   // Cadres par ville (le dernier, animé, pour Las Vegas) + 3 cadres génériques.
   ...CITIES.map((v) => ({ id: `frame-v-${v}`, cat: "frame", ville: v, gamme: GAMME[v], name: `Cadre ${CITY_NAME[v]}`, price: { paris: 3000, cannes: 5000, monaco: 15000, dubai: 25000, vegas: 150000 }[v], img: CITY_FRAME_IMG[v] })),
   { id: "frame-dore", cat: "frame", ville: null, gamme: "Classique", name: "Cadre doré", price: 5000, img: "/shop/frames/cadre-or-1.webp" },
