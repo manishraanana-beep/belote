@@ -426,15 +426,11 @@ function shopStateLabel(it) {
   return offer ? `💎 ${it.diamonds} ou ${packPrice(offer)}` : `💎 ${it.diamonds}`;
 }
 const shopImg = (src, cls = "") => `<img class="${cls}" src="${e(src)}" alt="" loading="lazy" decoding="async" draggable="false">`;
-function shopCategoryArt(cat, scope, items) {
-  if (scope === "free") {
-    const item = items.find(x => shopGroup(x) === cat);
-    if (item) return `<span class="shop-free-category-art">${shopVisual(item)}</span>`;
-  }
+function shopCategoryArt(cat) {
   // Photos et illustrations des véritables objets du catalogue.
   if (cat === "felt") return `<span class="category-table-art">${shopImg("/shop/felts/felt-violet.webp")}${shopImg("/shop/felts/felt-vert.webp","table-second")}</span>`;
   if (cat === "back") return `<span class="category-stack">${["vert","violet","ivoire"].map((x,i) => shopImg("/shop/backs/back-"+x+".webp", "fan-"+i)).join("")}</span>`;
-  if (cat === "avatar") return `<span class="category-portraits">${["marcel","ginette","papi-jo"].map((x,i) => shopImg("/avatars/"+x+".webp", "portrait-"+i)).join("")}</span>`;
+  if (cat === "avatar") return `<span class="category-portraits">${["claire","marc","raoul"].map((x,i) => shopImg(avatarUrl(x), "portrait-"+i)).join("")}</span>`;
   return `<span class="category-emojis">${["emo-02","emo-07","emo-04"].map((x,i) => shopImg("/shop/emoji/"+x+".webp", "emo-"+i)).join("")}</span>`;
 }
 function shopVisual(it) {
@@ -487,26 +483,31 @@ function membershipDetail(plan) {
 }
 function boutiquePage() {
   const cat = BOUTIQUE_CATS.find(c => c.id === page.params.cat);
-  const scope = ["premium","owned"].includes(page.params.f) ? page.params.f : "free";
-  const ownedOnly = scope === "owned";
+  const ownedOnly = page.params.f === "owned";
   const items = boutiqueItems();
-  const filtered = items.filter(it => (!cat || shopGroup(it) === cat.id) && (ownedOnly ? it.owned : shopTier(it) === scope))
+  const filtered = items.filter(it => (!cat || shopGroup(it) === cat.id) && (!ownedOnly || it.owned))
     .sort((a,b) => Number(shopActive(b))-Number(shopActive(a)) || Number(b.owned)-Number(a.owned));
   const root = !cat && !ownedOnly;
   const count = items.filter(it=>it.owned).length;
-  const tabs = [{id:"free",name:"Gratuits",detail:"Inclus ou gagnés",symbol:"✓"},{id:"premium",name:"Premium",detail:"Diamants ou euros",symbol:"♦"}];
-  const accessTabs = `<div class="shop-access-tabs" role="group" aria-label="Type d’objet">${tabs.map(t=>`<button type="button" class="shop-access-tab access-${t.id} ${scope===t.id?"on":""}" data-action="shopFilter" data-f="${t.id}" aria-pressed="${scope===t.id}"><span class="access-symbol" aria-hidden="true">${t.symbol}</span><span><b>${t.name}</b><small>${t.detail}</small></span></button>`).join("")}</div>`;
-  const explanation = scope === "premium" ? `<p class="shop-access-note">Débloquez avec des diamants gagnés en jouant, ou achetez en euros lorsque disponible.</p>` : "";
   const catTabs = `<nav class="boutique-tabs" aria-label="Rayons de la boutique">${[{id:"all",name:"Tout"},...BOUTIQUE_CATS].map(c => `<button type="button" data-action="shopCat" data-cat="${c.id}" aria-pressed="${(cat?.id ?? "all") === c.id}" class="${(cat?.id ?? "all") === c.id ? "on" : ""}">${c.name}</button>`).join("")}</nav>`;
-  const collectionButton = `<button type="button" class="shop-collection-btn ${ownedOnly?"on":""}" data-action="shopFilter" data-f="owned" aria-pressed="${ownedOnly}">${icon("cards")}<span>Ma collection</span><small>${count}</small>${icon("chevron","tiny")}</button>`;
-  const groups = cat?.id === "avatar" ? [["avatar","Avatars"],["frame","Cadres"]] : cat?.id === "emoji" ? [["emoji","Emojis"],["reaction","Packs de réactions"],["effect","Effets de victoire"]] : [[null,cat?.name]];
-  const section = (list,title) => list.length ? `<section class="catalog-section">${title?`<h2>${e(title)}</h2>`:""}<div class="boutique-catalog">${list.map(shopCatalogCard).join("")}</div></section>` : "";
-  const content = root ? `<div class="boutique-categories">${BOUTIQUE_CATS.filter(c=>filtered.some(x=>shopGroup(x)===c.id)).map(c=>`<button type="button" data-action="shopCat" data-cat="${c.id}" class="boutique-category category-${c.id}"><span class="category-art">${shopCategoryArt(c.id,scope,filtered)}</span><span class="category-copy"><span><b>${c.name}</b><small>${c.subtitle}</small></span><span class="category-link" aria-hidden="true">${icon("chevron")}</span></span></button>`).join("")}</div>` : cat ? groups.map(([kind,title]) => section(filtered.filter(x => !kind || x.kind === kind),groups.length>1?title:"")).join("") : BOUTIQUE_CATS.map(c=>section(filtered.filter(x=>shopGroup(x)===c.id),c.name)).join("");
-  const empty = `<div class="boutique-empty">${ownedOnly ? "Vous ne possédez aucun objet dans ce rayon." : scope==="free" ? "Aucun objet gratuit dans ce rayon pour le moment." : "Aucun objet Premium dans ce rayon pour le moment."}</div>`;
-  const header = `${!root ? `<div class="shop-toolbar shop-back-toolbar"><button type="button" class="shop-back-link" ${cat ? `data-action="shopCat" data-cat="all"` : `data-action="go" data-page="boutique"`}>${icon("back","tiny")} Boutique</button>${collectionButton}</div>` : `<div class="shop-toolbar shop-root-toolbar"><h2>Votre style de jeu</h2>${collectionButton}</div>`}${accessTabs}${explanation}${!root ? `${catTabs}<div class="shop-toolbar"><span class="shop-count">${filtered.length} objet${filtered.length!==1?"s":""}</span></div>` : ""}`;
+  const collection = `<div class="shop-toolbar"><div class="boutique-filter" role="group" aria-label="Objets affichés"><button type="button" data-action="shopFilter" data-f="all" aria-pressed="${!ownedOnly}" class="${!ownedOnly?"on":""}">Tous les objets</button><button type="button" data-action="shopFilter" data-f="owned" aria-pressed="${ownedOnly}" class="${ownedOnly?"on":""}">Mes objets</button></div><span class="shop-count">${filtered.length} objet${filtered.length!==1?"s":""}</span></div>`;
+  const groups = id => id === "avatar" ? [["avatar","Avatars"],["frame","Cadres"]] : id === "emoji" ? [["emoji","Emojis"],["reaction","Packs de réactions"],["effect","Effets de victoire"]] : [[null,null]];
+  const section = (list,title) => list.length ? `<div class="catalog-section">${title?`<h3 class="catalog-subheading">${e(title)}</h3>`:""}<div class="boutique-catalog">${list.map(shopCatalogCard).join("")}</div></div>` : "";
+  const tierSection = (list,id,tier) => {
+    const matches = list.filter(x => shopTier(x) === tier);
+    if (!matches.length) return "";
+    const subgroups = groups(id).filter(([kind])=>matches.some(x=>!kind||x.kind===kind));
+    const free = tier === "free";
+    return `<section class="catalog-tier tier-${tier}"><div class="catalog-tier-heading"><h2>${free?"Objets gratuits":"Objets payants"}</h2>${free?"":`<small>Diamants ou euros selon disponibilité</small>`}</div>${subgroups.map(([kind,title])=>section(matches.filter(x=>!kind||x.kind===kind),subgroups.length>1?title:"")).join("")}</section>`;
+  };
+  const byTier = (list,id) => tierSection(list,id,"free")+tierSection(list,id,"premium");
+  const content = root ? `<div class="boutique-categories">${BOUTIQUE_CATS.map(c=>`<button type="button" data-action="shopCat" data-cat="${c.id}" class="boutique-category category-${c.id}"><span class="category-art">${shopCategoryArt(c.id)}</span><span class="category-copy"><span><b>${c.name}</b><small>${c.subtitle}</small></span><span class="category-link" aria-hidden="true">${icon("chevron")}</span></span></button>`).join("")}</div>` : cat ? byTier(filtered,cat.id) : BOUTIQUE_CATS.map(c=>{const list=filtered.filter(x=>shopGroup(x)===c.id);return list.length?`<section class="catalog-rayon"><h2>${e(c.name)}</h2>${byTier(list,c.id)}</section>`:"";}).join("");
+  const header = root
+    ? `<div class="shop-toolbar shop-root-toolbar"><h2>Votre style de jeu</h2><button type="button" class="shop-collection-btn" data-action="shopFilter" data-f="owned">${icon("cards")}<span>Ma collection</span><small>${count}</small>${icon("chevron","tiny")}</button></div>`
+    : `<div class="shop-toolbar shop-back-toolbar"><button type="button" class="shop-back-link" data-action="go" data-page="boutique">${icon("back","tiny")} Boutique</button></div>${catTabs}${collection}`;
   return shell(`<div class="shop-head boutique-head">${coinHead()}<header class="boutique-intro"><h1>${root?"Boutique Prestige":cat?.name??"Ma collection"}</h1><p class="diamond-balance">💎 ${fmt(state.player.shop?.diamonds ?? 0)} diamant${(state.player.shop?.diamonds ?? 0) > 1 ? "s" : ""} · 1 toutes les 10 victoires</p></header></div>
     ${header}
-    ${filtered.length ? content : empty}
+    ${content || '<div class="boutique-empty">Aucun objet dans ce rayon de votre collection.<br>Découvrez les autres objets en sélectionnant « Tous les objets ».</div>'}
     ${isIosApp() && shopConfig?.apple ? `<p class="shop-restore">${btn("Restaurer mes achats", "restorePurchases", "text-link")}</p>` : ""}
   `, {backBtn:false,tabs:true,cls:"page-boutique page-coinhead shop-redesign"});
 }
@@ -3390,7 +3391,7 @@ document.addEventListener("click", async (ev) => {
     case "piggyBreak":
       break;
     case "shopFilter":
-      setPage({ ...page, params: { ...page.params, f: el.dataset.f, ...(el.dataset.f === "owned" ? {cat:undefined} : {}) } });
+      setPage({ ...page, params: { ...page.params, f: el.dataset.f } });
       render();
       break;
     case "shopCat":
