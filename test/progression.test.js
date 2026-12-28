@@ -67,3 +67,22 @@ test("Vainqueur à Las Vegas et objets Membre Prestige", () => {
   p.prestige.until = Date.now() - 1; // abonnement terminé : retour à la voix de base
   assert.equal(prog.shown(p, "voice"), null);
 });
+
+test("dos de cartes : trois nouveaux styles gratuits sans achat, Nuit étoilée retirée du catalogue", () => {
+  const { prog } = setup();
+  const p = { id: "p", diamonds: 0 };
+  for (const id of ["back-bordeaux-classique","back-bleu-deco","back-ivoire-retro"]) {
+    const item = prog.view(p).cosmetics.find(c=>c.id===id);
+    assert.equal(item.kind,"back");
+    assert.equal(item.unlock.type,"free");
+    assert.equal(item.owned,true);
+    prog.equip(p,id);
+    assert.equal(prog.shown(p,"back"),id);
+    assert.equal(p.diamonds,0);
+  }
+  p.progress.xp = 10000;
+  assert.equal(prog.view(p).cosmetics.some(c=>c.id==="back-nuit"),false);
+  // Les anciennes données sauvegardées restent compatibles.
+  p.progress.equipped.back="back-nuit";
+  assert.equal(prog.shown(p,"back"),"back-nuit");
+});

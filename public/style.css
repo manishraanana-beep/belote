@@ -3970,3 +3970,8 @@ button.prestige-challenge:active { transform: translateY(1px); }
 .shop-redesign .catalog-rayon {display:grid;gap:14px;}
 .shop-redesign .catalog-rayon>h2 {font:800 26px/1.15 var(--title);color:#ffe0a0;margin:0;}
 .shop-redesign .catalog-rayon+.catalog-rayon {margin-top:15px;padding-top:17px;border-top:1px solid #c1a46750;}
+
+/* Dos de cartes gratuits : mêmes visuels dans la boutique, les mains adverses et le retournement. */
+.screen.game.back-bordeaux-classique .seat .backs i, .screen.game.back-bordeaux-classique .trick .tcard::after {background-image:url(/shop/backs/back-bordeaux-classique.webp);}
+.screen.game.back-bleu-deco .seat .backs i, .screen.game.back-bleu-deco .trick .tcard::after {background-image:url(/shop/backs/back-bleu-deco.webp);}
+.screen.game.back-ivoire-retro .seat .backs i, .screen.game.back-ivoire-retro .trick .tcard::after {background-image:url(/shop/backs/back-ivoire-retro.webp);}

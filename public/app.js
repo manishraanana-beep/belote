@@ -385,10 +385,11 @@ const BOUTIQUE_CATS = [
 ];
 const AVATAR_LABELS = { marc: "Marc", isabelle: "Isabelle", david: "David", claire: "Claire", pierre: "Pierre", lea: "Léa", raoul: "Raoul", tony: "Tony", rosa: "Rosa" };
 const PROG_TABLE_ART = { "felt-emeraude": "/decor/salle-table.webp", "felt-ocean": "/decor/salle-table-ocean.webp", "felt-bordeaux": "/decor/salle-table-bordeaux.webp", "felt-lagon": "/decor/salle-table-lagon.webp", "felt-velours": "/decor/salle-table-velours.webp" };
+const PROG_BACK_ART = { "back-prune": "/decor/dos.svg?v=bleu", "back-bordeaux-classique": "/shop/backs/back-bordeaux-classique.webp", "back-bleu-deco": "/shop/backs/back-bleu-deco.webp", "back-ivoire-retro": "/shop/backs/back-ivoire-retro.webp" };
 const REACTION_NAMES = { bravo: "Bravo", merci: "Merci", belle: "Belle partie", dommage: "Pas de chance", rire: "Mort de rire", feu: "En feu", wow: "Surprise", coeur: "Cœur" };
 function boutiqueItems() {
   const p = state.player, owned = p.progress?.cosmetics ?? [], catalog = p.shop?.items ?? [];
-  const fromProgress = owned.filter(x => ["felt","back"].includes(x.kind) && x.unlock?.type !== "shop" && !["felt-ocean","felt-bordeaux","back-soleil"].includes(x.id) && !catalog.some(c => c.id === x.id)).map(x => ({...x, source:"progress", img: PROG_TABLE_ART[x.id] || (x.id === "back-prune" ? "/decor/dos.svg?v=bleu" : null)}));
+  const fromProgress = owned.filter(x => ["felt","back"].includes(x.kind) && x.unlock?.type !== "shop" && !["felt-ocean","felt-bordeaux","back-soleil","back-nuit"].includes(x.id) && !catalog.some(c => c.id === x.id)).map(x => ({...x, source:"progress", img: PROG_TABLE_ART[x.id] || PROG_BACK_ART[x.id] || null}));
   const fromShop = catalog.filter(x => !(x.kind === "emoji" && !x.price)).map(x => ({...x, source:"shop"}));
   const portraits = AVATARS.map(id => ({id, name:AVATAR_LABELS[id], kind:"avatar", source:"avatar", owned:true, img:avatarUrl(id)}));
   const reactions = REACTIONS.map(x => ({...x, name:REACTION_NAMES[x.id] ?? x.text, kind:"emoji", source:"reaction", owned:true}));
@@ -531,7 +532,7 @@ function boutiqueDetail(id, source) {
     action += euroOffers(it);
   }
   else action = `<p class="catalog-detail-note">${icon("lock")} ${e(shopStateLabel(it))}</p>`;
-  const preview = (it.source === "shop" && ["felt","back","emoji","frame","reaction","effect","avatar"].includes(it.kind)) || it.source === "avatar" || it.source === "progress" && it.kind === "frame" ? shopPreview(it) : `<div class="catalog-detail-art kind-${it.kind}">${shopVisual(it)}</div>`;
+  const preview = (it.source === "shop" && ["felt","back","emoji","frame","reaction","effect","avatar"].includes(it.kind)) || it.source === "avatar" || it.source === "progress" && (it.kind === "frame" || it.kind === "back" && it.img) ? shopPreview(it) : `<div class="catalog-detail-art kind-${it.kind}">${shopVisual(it)}</div>`;
   modal(`<div class="shop-modal boutique-detail"><header class="catalog-detail-head"><h2>${e(it.name)}</h2><span class="catalog-status status-${active?"equipped":it.owned?"owned":"locked"}">${e(shopStateLabel(it))}</span></header>${preview}<div class="catalog-detail-actions">${action}</div></div>`,"sheet-modal shop-item-modal");
 }
 // Avatars aussi vendus en euros (Apple / Google, ou carte sur le site), seulement quand les achats sont ouverts.

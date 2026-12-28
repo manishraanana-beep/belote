@@ -40,7 +40,11 @@ export const COSMETICS = [
   { id: "back-prune", kind: "back", name: "Prune classique", unlock: { type: "free" } },
   { id: "back-menthe", kind: "back", name: "Menthe à l’eau", unlock: { type: "challenge", value: "practice1", label: "Défi entraînement" } },
   { id: "back-soleil", kind: "back", name: "Soleil", unlock: { type: "badge", value: "games-10", label: "Badge Dix parties" } },
-  { id: "back-nuit", kind: "back", name: "Nuit étoilée", unlock: { type: "level", value: 3, label: "Niveau Expert" } },
+  // Ancien dos retiré du catalogue, conservé pour les joueurs qui l’avaient équipé.
+  { id: "back-nuit", kind: "back", retired: true, name: "Nuit étoilée", unlock: { type: "level", value: 3, label: "Niveau Expert" } },
+  { id: "back-bordeaux-classique", kind: "back", name: "Bordeaux classique", unlock: { type: "free" } },
+  { id: "back-bleu-deco", kind: "back", name: "Bleu Art déco", unlock: { type: "free" } },
+  { id: "back-ivoire-retro", kind: "back", name: "Ivoire rétro", unlock: { type: "free" } },
   { id: "felt-emeraude", kind: "felt", name: "Émeraude", unlock: { type: "free" } },
   { id: "felt-ocean", kind: "felt", name: "Océan", unlock: { type: "level", value: 1, label: "Niveau Habitué" } },
   { id: "felt-bordeaux", kind: "felt", name: "Bordeaux", unlock: { type: "badge", value: "first-rubicon", label: "Badge Premier rubicon" } },
@@ -147,7 +151,7 @@ export function createProgression({ db, economy, env = process.env, maxSameLineu
         wins: g.wins,
         badges: BADGES.map((b) => ({ ...b, at: g.badges[b.id] ?? null })),
         equipped: g.equipped,
-        cosmetics: COSMETICS.map((c) => ({ ...c, owned: unlocked(p, c) })),
+        cosmetics: COSMETICS.filter((c) => !c.retired).map((c) => ({ ...c, owned: unlocked(p, c) })),
         challenges: challenges.map((c) => ({ ...c, progress: Math.min(c.goal, today[c.id] ?? 0), done: !!today["done:" + c.id] })),
         nextReset: nextReset(Date.now(), economy.config.dayStartUtc),
       };
