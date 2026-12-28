@@ -3956,3 +3956,21 @@ button.prestige-challenge:active { transform: translateY(1px); }
   .sheet-menu .pm-utility {min-height:41px;}
 }
 @media(prefers-reduced-motion:reduce) {.sheet-menu .pm-switch,.sheet-menu .pm-switch::after {transition:none;}}
+
+
+/* Boutique : deux rayons distincts, sans changer les produits ni les achats. */
+.shop-redesign .shop-access-tabs {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;}
+.shop-redesign .shop-access-tab {display:flex;align-items:center;gap:12px;text-align:left;min-width:0;min-height:65px;padding:10px 14px;border:1px solid #7e9d8b70;border-radius:13px;background:#102f31;color:#e9dfc6;font:600 15px/1.2 var(--ui);}
+.shop-redesign .shop-access-tab>span:last-child {display:grid;gap:4px;min-width:0;}
+.shop-redesign .shop-access-tab b {font:800 clamp(18px,2.4vw,25px)/1.1 var(--title);}
+.shop-redesign .shop-access-tab small {font:500 13px/1.2 var(--ui);color:#bed8cb;}
+.shop-redesign .access-symbol {display:grid;place-items:center;flex:none;width:34px;height:34px;border-radius:50%;border:1px solid #9cbd9f80;background:#214d40;color:#bce9c8;font-size:22px;}
+.shop-redesign .access-premium .access-symbol {color:#ffe09a;background:#473925;border-color:#c8a86b;}
+.shop-redesign .access-free.on {border-color:#8bcaa9;background:linear-gradient(125deg,#235547,#173e39);box-shadow:inset 0 0 0 1px #8bcaa944;}
+.shop-redesign .access-premium.on {border-color:#f5d18a;background:linear-gradient(125deg,#513b20,#302c25);box-shadow:inset 0 0 0 1px #ffe0a044;color:#ffe4aa;}
+.shop-redesign .shop-access-note {margin:0;color:#c6dcd1;font:500 14px/1.4 var(--ui);}
+.shop-redesign .shop-collection-btn.on {background:#315247;border-color:#ffe0a0;}
+.shop-redesign .shop-free-category-art {width:82%;height:85%;display:grid;place-items:center;min-height:0;}
+.shop-redesign .shop-free-category-art img {width:100%;height:100%;max-height:100%;object-fit:contain;}
+.shop-redesign .shop-free-category-art .catalog-big-emoji {font-size:clamp(44px,9vw,88px);}
+@media(max-width:480px){.shop-redesign .shop-access-tab{gap:7px;min-height:60px;padding:8px;}.shop-redesign .access-symbol{width:28px;height:28px;font-size:18px;}.shop-redesign .shop-access-tab small{font-size:12px;}.shop-redesign .shop-access-note{font-size:12px;}}
