@@ -418,7 +418,7 @@ function response(hand, open) {
     return plus;
   }
   if (open.amount === 100) return Math.min(3, h.sideAces) * 10; // +10 par As extérieur
-  if (open.amount === 80) return h.n >= 3 ? 10 : 0; // trois atouts
+  if (open.amount === 80) return h.n >= 3 || h.J || h.nine ? 10 : 0; // trois atouts, ou le Valet, ou le 9 (non cumulé)
   return 0;
 }
 // Points de la défense contre un contrat (cahier de stratégie, section 4) : on ne compte que ce que
@@ -698,7 +698,7 @@ function botPlay(v, me) {
       const load=c=>{
         if(suit(c)===led) return value(c,t) - (master(c)&&beats(c)?23:0);
         if(suit(c)===t) return value(c,t)-35;
-        if(rank(c)==="A") return opponents.some(s=>voids[s].has(suit(c))&&canHaveTrump(s)) && v.hand.includes("10"+suit(c)) ? 14 : -45;
+        if(rank(c)==="A") return v.hand.includes("10"+suit(c)) ? 30 : -45; // As jeté = Dix gardé (devient maître) ; jamais un As seul
         if(master(c)) return value(c,t)-25;
         if(rank(c)==="10") return v.hand.includes("A"+suit(c)) ? 3 : 20;
         return value(c,t);

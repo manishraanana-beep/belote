@@ -135,7 +135,7 @@ Tous les robots utilisent le même système, qu'ils soient partenaires ou advers
 ### 5.2 Réponse au partenaire (une seule fois)
 - **Partenaire à 90** : **+10** s'il a le Valet ou le 9 **ou** 3 atouts (non cumulés) ; **+10 de plus avec un As**.
 - **Partenaire à 100** : +10 par As extérieur (maximum +30).
-- **Partenaire à 80** : +10 avec 3 atouts.
+- **Partenaire à 80** : +10 avec 3 atouts, le Valet ou le 9 (non cumulé).
 - **Annonce « collée »** juste au-dessus de l'adversaire (80 → 90, 90 → 100, 100 → 110…) : c'est une **recherche**, le partenaire répond comme sur un 90 (Valet, 9 ou 3 atouts, +10 avec un As).
 - **Saut** par-dessus l'adversaire (80 → 100) : **maître**, le partenaire annonce ses As (+10 par As).
 
