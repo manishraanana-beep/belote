@@ -885,7 +885,70 @@ function botOutcome(v,me,world,first){
   // sont déjà valorisés par le barème exact de la table, y compris contre/surcontre.
   return diff+(ended?(total[ours]>total[theirs]?500:-500):0);
 }
+// Convention de Jacques : une ouverture adverse de 80 annonce deux As ; une
+// surenchère collée à 90 dans une autre couleur recherche le Valet ou le 9.
+// Garder le siège du joueur qui a formulé cette demande même après un soutien.
+function convention90(v) {
+  if (v.rules?.variant === "classique" || !v.contract || v.contract.amount === 250) return null;
+  const bids = (v.auction ?? []).filter(a => a.type === "bid");
+  const opening = bids[0], request = bids[1];
+  if (!opening || !request || opening.amount !== 80 || request.amount !== 90 ||
+      team(opening.seat) === team(request.seat) || opening.suit === request.suit ||
+      v.contract.suit !== request.suit || team(v.contract.seat) !== team(request.seat)) return null;
+  return { opening, request };
+}
+// Une enchère est un indice, pas une preuve : vérifier uniquement les cartes
+// vues, notre main et les obligations de jeu révélées par les plis précédents.
+function possiblePublicCard(v, me, card, seat, history, seen) {
+  if (seat === me || v.hand.includes(card) || seen.has(card) || v.handCounts?.[seat] === 0) return false;
+  return history.every(cards => {
+    const i = cards.findIndex(p => p.seat === seat);
+    return i < 1 || legalCards([cards[i].card, card], cards.slice(0, i),
+      v.contract.suit, seat).includes(cards[i].card);
+  });
+}
+function conventionPlay(v, me) {
+  const conv = convention90(v);
+  if (!conv || v.trick.length || team(me) !== team(conv.request.seat)) return null;
+  const t = v.contract.suit, history = (v.tricks ?? []).map(x => x.cards);
+  const seen = new Set(history.flatMap(cards => cards.map(p => p.card)));
+  const opponents = [(me + 1) % 4, (me + 3) % 4];
+  const possibleIn = (card, seat) => possiblePublicCard(v, me, card, seat, history, seen);
+  // Ne pas poursuivre une recherche déjà résolue, ni épuiser les atouts
+  // du partenaire lorsque la défense n'en possède manifestement plus.
+  if (seen.has("9" + t)) return null;
+  const enemyTrump = opponents.some(seat => RANKS.some(r => possibleIn(r + t, seat)));
+  if (!enemyTrump) return null;
+
+  if (me === conv.request.seat && history.length === 0 &&
+      v.hand.includes("J" + t) && !v.hand.includes("9" + t)) {
+    // L'entame cherche d'abord à faire sortir les As annoncés par le 80.
+    // Ne pas sacrifier un 10/As, ni jouer une couleur dont on détient l'As.
+    const small = v.legal.filter(c => suit(c) !== t && value(c, t) < 10 &&
+      possibleIn("A" + suit(c), conv.opening.seat));
+    small.sort((a, b) => Number(suit(b) === conv.opening.suit) - Number(suit(a) === conv.opening.suit) ||
+      value(a, t) - value(b, t) || strength(a, t) - strength(b, t));
+    if (small.length) return small[0];
+  }
+
+  // Le partenaire a pris la main avec un As extérieur : retour atout.
+  // Le demandeur pourra faire travailler son Valet (ou son 9), au lieu de
+  // subir une nouvelle relance extérieure sans rapport avec l'annonce.
+  if (me === (conv.request.seat + 2) % 4 && history.length) {
+    const last = v.tricks.at(-1);
+    const wonWith = last.cards.find(p => p.seat === me)?.card;
+    if (last.winner === me && wonWith && rank(wonWith) === "A" && suit(wonWith) !== t) {
+      const trumps = v.legal.filter(c => suit(c) === t)
+        .sort((a, b) => strength(a, t) - strength(b, t));
+      if (trumps.length) return trumps.includes("J" + t) ? "J" + t : trumps[0];
+    }
+  }
+  return null;
+}
 function searchedPlay(v,me){
+  // Une convention explicite a priorité sur une estimation aléatoire des plis.
+  const convention = conventionPlay(v, me);
+  if (convention && v.legal.includes(convention)) return convention;
   const baseline=botPlay(v,me);
   if(v.legal.length<=1)return baseline;
   // Echantillons bornés pour ne jamais bloquer le serveur de jeu.
@@ -933,4 +996,5 @@ export function botAction(v) {
   if (v.phase === "bidding") return botBid(v, me);
   return null;
 }
+
 

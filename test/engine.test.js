@@ -508,3 +508,31 @@ test("enchères : ne pas augmenter un contrat partenaire qui suffit déjà à ga
   // Le partenaire adverse est encore devant à la réussite minimale : le robot répond normalement.
   assert.deepEqual(botAction({...v,scores:[550,740]}),{type:"bid",amount:120,suit:"S"});
 });
+
+
+test("convention 80 adverse puis 90 autre couleur : entame pour sortir les As et retour atout du partenaire", () => {
+  // Distribution complète ; 80 coeur (deux As), 90 pique (Valet, recherche du 9).
+  const g=newGame({target:750});
+  const h0=["JS","7S","7H","8H","7D","8C","7C","10D"];
+  const h1=["AH","AD","9S","8S","10H","KH","8D","9C"];
+  const h2=["AC","QS","KS","9H","JD","QD","10C","KC"];
+  const h3=SUITS.flatMap(s=>["7","8","9","J","Q","K","10","A"].map(r=>r+s))
+    .filter(c=>![...h0,...h1,...h2].includes(c));
+  g.hands=[h0,h1,h2,h3];
+  Object.assign(g,{phase:"playing",turn:0,contract:{seat:0,amount:90,suit:"S"},
+    auction:[{seat:1,type:"bid",amount:80,suit:"H"},{seat:0,type:"bid",amount:90,suit:"S"}]});
+  // Le demandeur ne gaspille ni son Valet ni un 10 : il cherche d'abord l'As annoncé.
+  assert.deepEqual(botAction(view(g,0)),{type:"play",card:"7H"});
+  for(const [seat,card] of [[0,"7H"],[1,"AH"],[2,"9H"],[3,"JH"]])act(g,seat,{type:"play",card});
+  // Le partenaire prend le pli suivant à l'As de trèfle.
+  for(const [seat,card] of [[1,"9C"],[2,"AC"],[3,"JC"],[0,"7C"]])act(g,seat,{type:"play",card});
+  assert.equal(g.turn,2);
+  assert.deepEqual(botAction(view(g,2)),{type:"play",card:"QS"});
+  // Un soutien ultérieur change le preneur officiel mais pas le demandeur initial.
+  const supported={...view(g,2),contract:{seat:2,amount:100,suit:"S"},
+    auction:[...g.auction,{seat:2,type:"bid",amount:100,suit:"S"}]};
+  assert.deepEqual(botAction(supported),{type:"play",card:"QS"});
+  // Même décision avec une autre répartition des cartes invisibles.
+  [g.hands[0][0],g.hands[1][0]]=[g.hands[1][0],g.hands[0][0]];
+  assert.deepEqual(botAction(view(g,2)),{type:"play",card:"QS"});
+});
