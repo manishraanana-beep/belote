@@ -153,6 +153,7 @@ Tous les robots utilisent le même système, qu'ils soient partenaires ou advers
 - Sur le pli sûr du partenaire : il défausse l'As s'il garde le Dix, sinon le Dix ; jamais un As seul.
 - **Garder le 9** : sur l'entame atout du partenaire (Valet), il fournit son plus petit atout et garde le 9 maître (dès 2 atouts).
 - **Cartes maîtresses gardées** pour faire le maximum de plis (jamais jetées sur un pli déjà gagné).
+- **Ne pas faire couper le preneur** : le partenaire ne rejoue pas une couleur que le preneur a coupée (il garde ses atouts) ; en défense, faire couper le partenaire reste permis.
 - **Appels indirects** : quand il ne peut pas fournir, il défausse une petite carte de la couleur sœur d'un As qu'il tient (carreau ↔ cœur, pique ↔ trèfle), jamais vers l'atout ; à la main, il rejoue la couleur appelée par son partenaire.
 
 ### 5.5 Belote classique

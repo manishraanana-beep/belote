@@ -652,7 +652,10 @@ function botPlay(v, me) {
     if(takers && me!==v.contract.seat && v.contract.amount>=90 && v.tricks.length<=1 && myTrumps.length && oppsHaveTrump)
       return masters[0] ?? [...myTrumps].sort((a,b)=>strength(a,t)-strength(b,t))[0];
     if(takers && me===v.contract.seat && oppsHaveTrump && masters.length) return masters[0];
-    const side=byCheap.filter(c=>suit(c)!==t);
+    // Le preneur partenaire a coupé cette couleur : ne pas la rejouer pour le faire couper (il garde ses atouts).
+    const takerCuts=c=>partner===v.contract.seat&&voids[partner].has(suit(c))&&canHaveTrump(partner);
+    const allSide=byCheap.filter(c=>suit(c)!==t);
+    const side=allSide.some(c=>!takerCuts(c))?allSide.filter(c=>!takerCuts(c)):allSide;
     const cutRisk=c=>opponents.some(s=>voids[s].has(suit(c))&&canHaveTrump(s));
     const sideMasters=side.filter(c=>master(c)&&value(c,t)>=10&&!cutRisk(c) && (!oppsHaveTrump || [...played].filter(x=>suit(x)===suit(c)).length<=3)).sort((a,b)=>value(b,t)-value(a,t));
     if(sideMasters.length) return sideMasters[0];

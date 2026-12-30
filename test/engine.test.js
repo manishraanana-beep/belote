@@ -491,3 +491,13 @@ test("robots : réponse à 80 (Valet, 9 ou 3 atouts, non cumulé), As jeté qui 
     trick: [{ seat: 3, card: "7S" }, { seat: 0, card: "AS" }, { seat: 1, card: "8S" }], hand: h, legal: h });
   assert.equal(b.card, "AD");
 });
+
+test("robots : ne pas rejouer la couleur que le preneur partenaire a coupée", () => {
+  const t1 = { cards: [{ seat: 1, card: "AD" }, { seat: 2, card: "7D" }, { seat: 3, card: "8D" }, { seat: 0, card: "7S" }], winner: 0 };
+  const t2 = { cards: [{ seat: 0, card: "AH" }, { seat: 1, card: "7H" }, { seat: 2, card: "KH" }, { seat: 3, card: "8H" }], winner: 0 };
+  const t3 = { cards: [{ seat: 0, card: "9C" }, { seat: 1, card: "7C" }, { seat: 2, card: "AC" }, { seat: 3, card: "8C" }], winner: 2 };
+  const h = ["9D", "10D", "QH", "8C", "QC", "JD"];
+  const a = botAction({ phase: "playing", rules: { target: 1000 }, scores: [0, 0], turn: 2, contract: { seat: 0, suit: "S", amount: 80 },
+    handCounts: [5, 5, 6, 5], tricks: [t1, t2, t3], trick: [], hand: h, legal: h });
+  assert.notEqual(a.card.slice(-1), "D", "le robot ne fait pas couper le preneur à carreau");
+});
