@@ -248,9 +248,9 @@ test("robots : soutien du partenaire, pas de coupe sur le partenaire maître, pa
   const lost = [{ seat: 0, card: "AH" }, { seat: 1, card: "7H" }, { seat: 2, card: "8H" }];
   a = botAction({ ...play, contract: { seat: 1, amount: 80, suit: "S" }, trick: lost, hand: ["9H", "10H"], legal: ["9H", "10H"] });
   assert.equal(a.card, "9H");
-  // Défausse sur le pli sûr du partenaire : protéger son As, même accompagné du Dix.
+  // Défausse sur le pli sûr du partenaire (règle de Jacques) : l'As accompagné du Dix est jeté, le Dix devient maître.
   a = botAction({ ...play, trick, hand: ["AC", "10C", "10D"], legal: ["AC", "10C", "10D"] });
-  assert.equal(a.card, "10D", "le robot charge avec le Dix non maître et conserve son As et son Dix de trèfle");
+  assert.equal(a.card, "AC", "le robot charge l'As et garde le Dix de trèfle, qui devient maître");
   // Sans le Dix, le robot ne jette pas son As : il donne le Dix d'une autre couleur.
   a = botAction({ ...play, trick, hand: ["AC", "9C", "10D"], legal: ["AC", "9C", "10D"] });
   assert.equal(a.card, "10D");
@@ -477,4 +477,27 @@ test("capot annoncé : le partenaire protège le pli avec le 9 plutôt que la Da
   // Même règle en attaque quand l'adversaire est temporairement maître.
   const opposing=[{seat:0,card:"7S"},{seat:1,card:"KS"}];
   assert.equal(botAction({...v,trick:opposing,legal:legalCards(hand,opposing,"S",2)}).card,"9S");
+});
+
+test("robots : réponse à 80 (Valet, 9 ou 3 atouts, non cumulé), As jeté qui garde le Dix maître", () => {
+  const bid = { phase: "bidding", rules: { target: 1000 }, scores: [0, 0], turn: 2, contract: { seat: 0, suit: "H", amount: 80 },
+    auction: [{ type: "bid", seat: 0, amount: 80, suit: "H" }, { type: "pass", seat: 1 }] };
+  assert.deepEqual(botAction({ ...bid, hand: ["JH", "7H", "7S", "8S", "7C", "8C", "9D", "7D"] }), { type: "bid", amount: 90, suit: "H" });
+  assert.deepEqual(botAction({ ...bid, hand: ["9H", "JH", "7S", "8S", "7C", "8C", "9D", "7D"] }), { type: "bid", amount: 90, suit: "H" });
+  assert.equal(botAction({ ...bid, hand: ["7H", "8H", "7S", "8S", "7C", "8C", "9D", "7D"] }).type, "pass");
+  const play = { phase: "playing", rules: { target: 1000 }, scores: [0, 0] };
+  const h = ["AD", "10D", "7C", "8C", "KH", "QH", "9C", "JC"];
+  const b = botAction({ ...play, turn: 2, contract: { seat: 0, suit: "H", amount: 90 }, handCounts: [8, 8, 8, 8], tricks: [],
+    trick: [{ seat: 3, card: "7S" }, { seat: 0, card: "AS" }, { seat: 1, card: "8S" }], hand: h, legal: h });
+  assert.equal(b.card, "AD");
+});
+
+test("robots : ne pas rejouer la couleur que le preneur partenaire a coupée", () => {
+  const t1 = { cards: [{ seat: 1, card: "AD" }, { seat: 2, card: "7D" }, { seat: 3, card: "8D" }, { seat: 0, card: "7S" }], winner: 0 };
+  const t2 = { cards: [{ seat: 0, card: "AH" }, { seat: 1, card: "7H" }, { seat: 2, card: "KH" }, { seat: 3, card: "8H" }], winner: 0 };
+  const t3 = { cards: [{ seat: 0, card: "9C" }, { seat: 1, card: "7C" }, { seat: 2, card: "AC" }, { seat: 3, card: "8C" }], winner: 2 };
+  const h = ["9D", "10D", "QH", "8C", "QC", "JD"];
+  const a = botAction({ phase: "playing", rules: { target: 1000 }, scores: [0, 0], turn: 2, contract: { seat: 0, suit: "S", amount: 80 },
+    handCounts: [5, 5, 6, 5], tricks: [t1, t2, t3], trick: [], hand: h, legal: h });
+  assert.notEqual(a.card.slice(-1), "D", "le robot ne fait pas couper le preneur à carreau");
 });

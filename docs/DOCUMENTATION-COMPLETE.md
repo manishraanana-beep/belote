@@ -135,7 +135,7 @@ Tous les robots utilisent le même système, qu'ils soient partenaires ou advers
 ### 5.2 Réponse au partenaire (une seule fois)
 - **Partenaire à 90** : **+10** s'il a le Valet ou le 9 **ou** 3 atouts (non cumulés) ; **+10 de plus avec un As**.
 - **Partenaire à 100** : +10 par As extérieur (maximum +30).
-- **Partenaire à 80** : +10 avec 3 atouts.
+- **Partenaire à 80** : +10 avec 3 atouts, le Valet ou le 9 (non cumulé).
 - **Annonce « collée »** juste au-dessus de l'adversaire (80 → 90, 90 → 100, 100 → 110…) : c'est une **recherche**, le partenaire répond comme sur un 90 (Valet, 9 ou 3 atouts, +10 avec un As).
 - **Saut** par-dessus l'adversaire (80 → 100) : **maître**, le partenaire annonce ses As (+10 par As).
 
@@ -153,6 +153,7 @@ Tous les robots utilisent le même système, qu'ils soient partenaires ou advers
 - Sur le pli sûr du partenaire : il défausse l'As s'il garde le Dix, sinon le Dix ; jamais un As seul.
 - **Garder le 9** : sur l'entame atout du partenaire (Valet), il fournit son plus petit atout et garde le 9 maître (dès 2 atouts).
 - **Cartes maîtresses gardées** pour faire le maximum de plis (jamais jetées sur un pli déjà gagné).
+- **Ne pas faire couper le preneur** : le partenaire ne rejoue pas une couleur que le preneur a coupée (il garde ses atouts) ; en défense, faire couper le partenaire reste permis.
 - **Appels indirects** : quand il ne peut pas fournir, il défausse une petite carte de la couleur sœur d'un As qu'il tient (carreau ↔ cœur, pique ↔ trèfle), jamais vers l'atout ; à la main, il rejoue la couleur appelée par son partenaire.
 
 ### 5.5 Belote classique

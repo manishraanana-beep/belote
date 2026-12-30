@@ -418,7 +418,7 @@ function response(hand, open) {
     return plus;
   }
   if (open.amount === 100) return Math.min(3, h.sideAces) * 10; // +10 par As extérieur
-  if (open.amount === 80) return h.n >= 3 ? 10 : 0; // trois atouts
+  if (open.amount === 80) return h.n >= 3 || h.J || h.nine ? 10 : 0; // trois atouts, ou le Valet, ou le 9 (non cumulé)
   return 0;
 }
 // Points de la défense contre un contrat (cahier de stratégie, section 4) : on ne compte que ce que
@@ -652,7 +652,10 @@ function botPlay(v, me) {
     if(takers && me!==v.contract.seat && v.contract.amount>=90 && v.tricks.length<=1 && myTrumps.length && oppsHaveTrump)
       return masters[0] ?? [...myTrumps].sort((a,b)=>strength(a,t)-strength(b,t))[0];
     if(takers && me===v.contract.seat && oppsHaveTrump && masters.length) return masters[0];
-    const side=byCheap.filter(c=>suit(c)!==t);
+    // Le preneur partenaire a coupé cette couleur : ne pas la rejouer pour le faire couper (il garde ses atouts).
+    const takerCuts=c=>partner===v.contract.seat&&voids[partner].has(suit(c))&&canHaveTrump(partner);
+    const allSide=byCheap.filter(c=>suit(c)!==t);
+    const side=allSide.some(c=>!takerCuts(c))?allSide.filter(c=>!takerCuts(c)):allSide;
     const cutRisk=c=>opponents.some(s=>voids[s].has(suit(c))&&canHaveTrump(s));
     const sideMasters=side.filter(c=>master(c)&&value(c,t)>=10&&!cutRisk(c) && (!oppsHaveTrump || [...played].filter(x=>suit(x)===suit(c)).length<=3)).sort((a,b)=>value(b,t)-value(a,t));
     if(sideMasters.length) return sideMasters[0];
@@ -698,7 +701,7 @@ function botPlay(v, me) {
       const load=c=>{
         if(suit(c)===led) return value(c,t) - (master(c)&&beats(c)?23:0);
         if(suit(c)===t) return value(c,t)-35;
-        if(rank(c)==="A") return opponents.some(s=>voids[s].has(suit(c))&&canHaveTrump(s)) && v.hand.includes("10"+suit(c)) ? 14 : -45;
+        if(rank(c)==="A") return v.hand.includes("10"+suit(c)) ? 30 : -45; // As jeté = Dix gardé (devient maître) ; jamais un As seul
         if(master(c)) return value(c,t)-25;
         if(rank(c)==="10") return v.hand.includes("A"+suit(c)) ? 3 : 20;
         return value(c,t);
