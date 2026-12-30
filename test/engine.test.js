@@ -478,3 +478,33 @@ test("capot annoncé : le partenaire protège le pli avec le 9 plutôt que la Da
   const opposing=[{seat:0,card:"7S"},{seat:1,card:"KS"}];
   assert.equal(botAction({...v,trick:opposing,legal:legalCards(hand,opposing,"S",2)}).card,"9S");
 });
+
+
+test("simulation : capot protégé et aucune dépendance à la distribution privée", () => {
+  const g=newGame({target:750});
+  Object.assign(g,{contract:{seat:0,amount:250,suit:"S"},phase:"playing",turn:0});
+  const hand2=["9S","QS","AH","7H","8D","KD","7C","8C"];
+  const h0=["7S","JS","10H","KH","AD","JD","AC","JC"];
+  const h1=["8S","9H","JH","QH","7D","9D","9C","QC"];
+  const h3=SUITS.flatMap(s=>["7","8","9","J","Q","K","10","A"].map(r=>r+s)).filter(c=>![...h0,...h1,...hand2].includes(c));
+  g.hands=[h0,h1,hand2,h3];
+  act(g,0,{type:"play",card:"7S"});
+  act(g,1,{type:"play",card:"8S"});
+  const observed=view(g,2);
+  assert.equal(botAction(observed).card,"9S");
+  // Deux donnes réellement différentes, mais la même observation du siège 2.
+  [g.hands[1][0],g.hands[3][3]]=[g.hands[3][3],g.hands[1][0]];
+  assert.deepEqual(view(g,2),observed);
+  assert.deepEqual(botAction(view(g,2)),botAction(observed));
+  assert.ok(observed.legal.includes(botAction(observed).card));
+});
+
+test("enchères : ne pas augmenter un contrat partenaire qui suffit déjà à gagner", () => {
+  const v={phase:"bidding",turn:2,hand:["AH","AD","7S","8S","8H","9D","7C","8C"],
+    contract:{seat:0,amount:100,suit:"S"},auction:[{seat:0,type:"bid",amount:100,suit:"S"}],
+    rules:{target:750,scoring:"added"},scores:[100,100]};
+  assert.deepEqual(botAction(v),{type:"bid",amount:120,suit:"S"});
+  assert.deepEqual(botAction({...v,scores:[650,200]}),{type:"pass"});
+  // Le partenaire adverse est encore devant à la réussite minimale : le robot répond normalement.
+  assert.deepEqual(botAction({...v,scores:[550,740]}),{type:"bid",amount:120,suit:"S"});
+});

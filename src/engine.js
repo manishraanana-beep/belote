@@ -486,6 +486,14 @@ export function botSurcounter(v, me) {
   if (oppScore + loss >= target && own < c.amount + 40) return null;
   return { type: "surcounter" };
 }
+function bidAlreadyWins(v, me, c) {
+  if(!v.scores || !v.rules?.target || c.amount===250)return false;
+  const us=team(me), them=1-us;
+  const base=c.amount, minPoints=Math.min(162,base);
+  const ours=v.scores[us]+base+(v.rules.scoring==="contract"?0:minPoints);
+  const theirs=v.scores[them]+162-minPoints+20; // marge pour une belote adverse
+  return ours>=v.rules.target&&ours>theirs;
+}
 function botBid(v, me) {
   const partner = (me + 2) % 4,
     c = v.contract,
@@ -508,6 +516,8 @@ function botBid(v, me) {
     const glued = before && team(before.seat) !== team(me) && c.amount === before.amount + 10;
     const plus = response(v.hand, glued ? { ...c, amount: 90 } : c);
     const target = c.amount + plus;
+    // Si le contrat actuel suffit à finir la partie, inutile d'en augmenter le risque.
+    if(bidAlreadyWins(v,me,c))return {type:"pass"};
     if (plus && target <= 160) return { type: "bid", amount: target, suit: c.suit };
     return { type: "pass" };
   }
@@ -534,7 +544,17 @@ function botBid(v, me) {
     const amount = roundBid(Math.min(mine.amount, c.amount + 20));
     if (amount && amount > c.amount) return { type: "bid", amount, suit: mine.s };
   }
-  const counter = c.amount <= 160 && shouldCounter(v.hand, c);
+  let counter = c.amount <= 160 && shouldCounter(v.hand, c);
+  if(counter && v.scores && v.rules?.target){
+    const us=team(me), them=1-us;
+    const gain=(v.rules.scoring==="contract"?c.amount:c.amount+Math.max(c.amount,100));
+    const ordinary=v.scores[them]+gain;
+    const doubled=v.scores[them]+gain*2;
+    const other=v.scores[us]+Math.max(0,162-Math.max(c.amount,100));
+    // Ne pas faire cadeau de la partie par un contre marginal.
+    if(!(ordinary>=v.rules.target&&ordinary>other)&&doubled>=v.rules.target&&doubled>other&&
+       defensePoints(v.hand,c.suit)<163-c.amount+35)counter=false;
+  }
   // Si réussir ce contrat donne déjà la victoire à l'adversaire et qu'une chute simple
   // ne suffit pas à notre équipe, on peut contrer avec une défense crédible mais moins confortable.
   // Ne jamais contrer au hasard : le Valet/9 d'atout ou plusieurs plis probables restent nécessaires.
@@ -723,6 +743,172 @@ function botPlay(v, me) {
   }
   return signal() ?? discard(legal);
 }
+// Recherche par simulation de donnes compatibles avec les seules informations publiques.
+// Toutes les cartes non vues sont redistribuées, jamais lues dans l'état privé du serveur.
+const BOT_DECK = SUITS.flatMap(s => RANKS.map(r => r+s));
+function botWorlds(v, me, count) {
+  if (!Array.isArray(v.handCounts) || v.handCounts.length !== 4 ||
+      !Array.isArray(v.tricks) || !Array.isArray(v.trick) ||
+      !v.rules || !v.points || !v.scores ||
+      v.handCounts[me] !== v.hand.length) return [];
+  const history = [...v.tricks.map(x=>x.cards), v.trick];
+  const seen = [...v.hand, ...history.flatMap(cards=>cards.map(p=>p.card))];
+  if (new Set(seen).size !== seen.length || seen.some(c=>!BOT_DECK.includes(c))) return [];
+  const unknown = BOT_DECK.filter(c=>!seen.includes(c));
+  if (unknown.length !== v.handCounts.reduce((n,x,i)=>n+(i===me?0:x),0)) return [];
+  const t=v.contract.suit;
+  const seats=[0,1,2,3].filter(s=>s!==me);
+  const mask=unknown.map(c=>seats.filter(s=>{
+    if (!v.handCounts[s]) return false;
+    // Une annonce de belote publique révèle la possession du roi/de la dame correspondant.
+    const other = (rank(c)==="K" ? "Q" : "K")+t;
+    if(suit(c)===t && ["K","Q"].includes(rank(c))) {
+      const call=v.beloteCalls?.find(p=>p.card===other);
+      if(call && call.seat!==s) return false;
+    }
+    // Une carte encore en main était aussi présente lors de chaque pli précédent.
+    // Vérifier que la carte effectivement jouée serait restée autorisée avec elle.
+    return history.every(cards=>{
+      const i=cards.findIndex(p=>p.seat===s);
+      if(i<1) return true;
+      return legalCards([cards[i].card,c],cards.slice(0,i),t,s).includes(cards[i].card);
+    });
+  }));
+  if(mask.some(m=>!m.length)) return [];
+  // Graine reproductible exclusivement issue de l'observation publique. Aucun usage de dailySeed.
+  let seed=2166136261;
+  for(const ch of JSON.stringify([v.hand,history,v.contract,v.handCounts])) seed=Math.imul(seed^ch.charCodeAt(0),16777619);
+  const rnd=()=>{seed^=seed<<13;seed^=seed>>>17;seed^=seed<<5;return (seed>>>0)/4294967296;};
+  const worlds=[];
+  for(let n=0;n<count;n++){
+    const rem=[...v.handCounts]; rem[me]=0;
+    const hands=Array.from({length:4},()=>[]);hands[me]=[...v.hand];
+    const order=unknown.map((_,i)=>({i,r:rnd()})).sort((a,b)=>mask[a.i].length-mask[b.i].length||a.r-b.r);
+    let budget=350;
+    const assign=k=>{
+      if(k===order.length) return true;
+      if(--budget<0) return false;
+      const i=order[k].i;
+      const choices=mask[i].filter(s=>rem[s]>0).map(s=>({s,r:Math.pow(rnd(),1/rem[s])})).sort((a,b)=>b.r-a.r);
+      for(const {s} of choices){
+        rem[s]--;hands[s].push(unknown[i]);
+        // Vérification de capacité, évite les impasses coûteuses.
+        let feasible=true;
+        for(const q of seats) if(rem[q]>0){
+          let avail=0;for(let j=k+1;j<order.length;j++) if(mask[order[j].i].includes(q)) avail++;
+          if(avail<rem[q]){feasible=false;break;}
+        }
+        if(feasible&&assign(k+1))return true;
+        hands[s].pop();rem[s]++;
+      }
+      return false;
+    };
+    if(assign(0))worlds.push(hands);
+  }
+  return worlds;
+}
+// Politique de simulation légère. Pour chaque siège, seules sa main et les cartes
+// déjà jouées sont utilisées pour estimer ses choix ; pas de vision double-mort.
+function rolloutCard(hand,trick,t,seat,takers,remaining,capotLive){
+  const legal=legalCards(hand,trick,t,seat);
+  if(legal.length===1)return legal[0];
+  const isT=c=>suit(c)===t, st=c=>strength(c,t);
+  const master=c=>!remaining.some(x=>suit(x)===suit(c)&&st(x)>st(c)&&!hand.includes(x)&&!trick.some(p=>p.card===x));
+  const cost=c=>value(c,t)+(isT(c)?26:0)+(master(c)?14:0)+st(c)*.15;
+  const low=cards=>cards.reduce((a,b)=>cost(b)<cost(a)?b:a);
+  const high=(cards,fn)=>cards.reduce((a,b)=>fn(b)>fn(a)?b:a);
+  if(!trick.length){
+    const tr=legal.filter(isT), side=legal.filter(c=>!isT(c));
+    const outsideTrump=remaining.some(c=>isT(c)&&!hand.includes(c));
+    const mt=tr.filter(master);
+    if(takers&&outsideTrump&&mt.length)return high(mt,st);
+    const aces=side.filter(c=>master(c)&&value(c,t)>=10);
+    if(aces.length)return high(aces,c=>value(c,t));
+    if(takers&&outsideTrump&&tr.length>=3)return low(tr);
+    return low(side.length?side:legal);
+  }
+  const w=winner(trick,t), wc=trick.find(p=>p.seat===w).card, last=trick.length===3;
+  const wins=legal.filter(c=>winner([...trick,{seat,card:c}],t)===seat);
+  if(team(w)===team(seat)){
+    if(!last&&wins.length&&(capotLive||!master(wc))){
+      const protect=wins.filter(c=>master(c)&&(!isT(c)||suit(trick[0].card)===t||capotLive));
+      if(protect.length&&!master(wc))return low(protect);
+    }
+    if(suit(trick[0].card)===t&&legal.some(isT))return low(legal.filter(isT));
+    if(last||master(wc)){
+      return high(legal,c=>value(c,t)-(isT(c)?35:0)-(master(c)?24:0)-(rank(c)==="A"?15:0));
+    }
+    return low(legal);
+  }
+  if(wins.length){
+    if(last)return low(wins);
+    const sure=wins.filter(master);
+    if(sure.length)return low(sure);
+    if(capotLive||trick.reduce((n,p)=>n+value(p.card,t),0)>=12)return high(wins,c=>st(c)+(isT(c)?8:0));
+    return low(wins);
+  }
+  return low(legal);
+}
+function botOutcome(v,me,world,first){
+  const t=v.contract.suit, taker=team(v.contract.seat);
+  const hands=world.map(h=>[...h]);
+  let trick=v.trick.map(p=>({...p})), turn=me, card=first;
+  const tricks=v.tricks.slice(), points=[...v.points], belote=[...v.belote];
+  const calls=(v.beloteCalls??[]).slice();
+  let remaining=hands.flat();
+  let capotLive=v.contract.amount===250&&tricks.every(x=>team(x.winner)===taker);
+  while(remaining.length){
+    if(!card)card=rolloutCard(hands[turn],trick,t,turn,team(turn)===taker,remaining,capotLive);
+    hands[turn].splice(hands[turn].indexOf(card),1);
+    remaining=remaining.filter(c=>c!==card);
+    trick.push({seat:turn,card});
+    if(suit(card)===t&&["K","Q"].includes(rank(card))){
+      const other=(rank(card)==="K"?"Q":"K")+t;
+      if(hands[turn].includes(other)||calls.some(p=>p.seat===turn&&p.card===other)){
+        calls.push({seat:turn,card});
+        if(calls.filter(p=>p.seat===turn).length===2)belote[team(turn)]=20;
+      }
+    }
+    if(trick.length===4){
+      turn=winner(trick,t);const p=trick.reduce((n,x)=>n+value(x.card,t),0)+(tricks.length===7?10:0);
+      points[team(turn)]+=p;
+      tricks.push({winner:turn});trick=[];
+      if(team(turn)!==taker)capotLive=false;
+    }else turn=(turn+1)%4;
+    card=null;
+  }
+  const result=scoreDeal({...v,points,belote,tricks});
+  const ours=team(me), theirs=1-ours, total=v.scores.map((s,i)=>s+result.score[i]);
+  const diff=result.score[ours]-result.score[theirs];
+  const ended=Math.max(...total)>=v.rules.target && total[ours]!==total[theirs];
+  // La victoire réelle prime sur quelques points supplémentaires ; une chute ou un capot
+  // sont déjà valorisés par le barème exact de la table, y compris contre/surcontre.
+  return diff+(ended?(total[ours]>total[theirs]?500:-500):0);
+}
+function searchedPlay(v,me){
+  const baseline=botPlay(v,me);
+  if(v.legal.length<=1)return baseline;
+  // Echantillons bornés pour ne jamais bloquer le serveur de jeu.
+  const n=v.hand.length<=4?20:12;
+  const worlds=botWorlds(v,me,n);
+  if(worlds.length<Math.min(n,8))return baseline;
+  const base=worlds.map(w=>botOutcome(v,me,w,baseline));
+  let best=baseline,bestGain=0;
+  for(const c of v.legal){
+    if(c===baseline)continue;
+    let gain=0,positive=0,negative=0;
+    for(let i=0;i<worlds.length;i++){
+      const d=botOutcome(v,me,worlds[i],c)-base[i];
+      gain+=d;if(d>0)positive++;else if(d<0)negative++;
+    }
+    gain/=worlds.length;
+    // Il faut un avantage mesurable sur les mêmes donnes hypothétiques, pas juste
+    // une distribution favorable isolée. En cas d'incertitude, conserver la convention.
+    if(gain>bestGain&&gain>=8&&positive>=negative&&positive>=3){best=c;bestGain=gain;}
+  }
+  return best;
+}
+
 // Belote classique : prendre avec une bonne main dans la couleur (5 cartes + la carte retournée).
 function classicStrength(hand, s, withUp) {
   const h = withUp ? [...hand, withUp] : hand;
@@ -742,8 +928,9 @@ function botClassic(v) {
 }
 export function botAction(v) {
   const me = v.turn;
-  if (v.phase === "playing") return { type: "play", card: botPlay(v, me) };
+  if (v.phase === "playing") return { type: "play", card: searchedPlay(v, me) };
   if (v.phase === "bidding" && v.rules?.variant === "classique") return botClassic(v);
   if (v.phase === "bidding") return botBid(v, me);
   return null;
 }
+
